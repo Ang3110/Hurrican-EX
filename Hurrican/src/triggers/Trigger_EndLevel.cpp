@@ -12,7 +12,7 @@
 // Konstruktor
 // --------------------------------------------------------------------------------------
 
-GegnerEndLevel::GegnerEndLevel(int Wert1, int Wert2, bool Light) {
+GegnerEndLevel::GegnerEndLevel(int Wert1, int Wert2, bool Light, int edge) : sceneryEdge(edge) {
     Handlung = GEGNER::STEHEN;
     Value1 = Wert1;
     Value2 = Wert2;
@@ -31,28 +31,48 @@ void GegnerEndLevel::DoKI() {
         return;
 
     const auto &rect = GegnerRect[ENDLEVEL];
-    const bool needsPartner = CoopNeedsPartner();
-    if (!needsPartner && !RunningTutorial && !TileEngine.IsInPlayerViews(xPos, yPos, xPos + rect.right, yPos + rect.bottom, false))
+    const bool tutorialPipe = IsTutorialPipe(Value1, Value2);
+    const bool needsPartner = !tutorialPipe && CoopNeedsPartner();
+    if (!needsPartner && !RunningTutorial && !entered[0] && !entered[1] &&
+        !TileEngine.IsInPlayerViews(xPos, yPos, xPos + rect.right, yPos + rect.bottom, false))
         return;
 
-    // Notice a co-op arrival before the suit crosses the doorway. The original
-    // trigger still starts the exit sequence once the party has gathered.
+    auto passage = rect;
     auto approach = rect;
-    if (needsPartner) {
+    if (sceneryEdge >= 0) {
+        const int xEdge = sceneryEdge - static_cast<int>(xPos);
+        const int yEdge = sceneryEdge - static_cast<int>(yPos);
         switch (Value2) {
-            case AKTION_LINKS:  approach.right += 4 * TILESIZE_X; break;
-            case AKTION_RECHTS: approach.left -= 4 * TILESIZE_X; break;
-            case AKTION_OBEN:   approach.bottom += 4 * TILESIZE_Y; break;
-            case AKTION_UNTEN:  approach.top -= 4 * TILESIZE_Y; break;
+            case AKTION_LINKS:
+                passage.left = std::min(passage.left, xEdge);
+                approach.right += 4 * TILESIZE_X;
+                break;
+            case AKTION_RECHTS:
+                passage.right = std::max(passage.right, xEdge);
+                approach.left -= 4 * TILESIZE_X;
+                break;
+            case AKTION_OBEN:
+                passage.top = std::min(passage.top, yEdge);
+                approach.bottom += 4 * TILESIZE_Y;
+                break;
+            case AKTION_UNTEN:
+                passage.bottom = std::max(passage.bottom, yEdge);
+                approach.top -= 4 * TILESIZE_Y;
+                break;
         }
     }
     const auto overlaps = [](const PlayerClass &player, const GegnerClass &exit, const RECT_struct &area) {
         return CoopPlayerReady(player) &&
                SpriteCollision(exit.xPos, exit.yPos, area, player.xpos, player.ypos, player.CollideRect);
     };
-    int first = 0;
-    while (first < NUMPLAYERS && !overlaps(Player[first], *this, approach))
-        ++first;
+    // Keep an arrival while that suit stays in this corridor. A player on the
+    // far side of the sign can still regroup, retreat, or finish as a survivor.
+    int first = NUMPLAYERS;
+    for (int p = 0; p < NUMPLAYERS; ++p) {
+        entered[p] = overlaps(Player[p], *this, rect) || (entered[p] && overlaps(Player[p], *this, passage));
+        if (first == NUMPLAYERS && (entered[p] || (needsPartner && overlaps(Player[p], *this, approach))))
+            first = p;
+    }
     if (first == NUMPLAYERS)
         return;
 
@@ -77,7 +97,7 @@ void GegnerEndLevel::DoKI() {
             partnerArea.top = std::min(partnerArea.top, rect.top - 2 * TILESIZE_Y);
             partnerArea.bottom = std::max(partnerArea.bottom, rect.bottom + 2 * TILESIZE_Y);
         }
-        bool partnerArrived = overlaps(partner, *this, partnerArea);
+        bool partnerArrived = entered[1 - first] || overlaps(partner, *this, partnerArea);
         if (exitLift) {
             // The Temple exit sets both players to crouch as the lift descends.
             partnerArrived = CoopPlayerReady(partner) && Player[first].AufPlattform == exitLift &&
@@ -93,19 +113,19 @@ void GegnerEndLevel::DoKI() {
         }
 
         if (!partnerArrived) {
-            // Keep three tiles between the waiting suit and the doorway.
             const auto &body = Player[first].CollideRect;
+            // Leave one tile of footing between the waiting suit and the unfinished area.
             switch (Value2) {
-                case AKTION_LINKS:  WaitForCoopPartner(first, CoopGateSide::Left, xPos + approach.right - body.left - TILESIZE_X); break;
-                case AKTION_RECHTS: WaitForCoopPartner(first, CoopGateSide::Right, xPos + approach.left - body.right + TILESIZE_X); break;
-                case AKTION_OBEN:   WaitForCoopPartner(first, CoopGateSide::Top, yPos + approach.bottom - body.top - TILESIZE_Y); break;
-                case AKTION_UNTEN:  WaitForCoopPartner(first, CoopGateSide::Bottom, yPos + approach.top - body.bottom + TILESIZE_Y); break;
+                case AKTION_LINKS:  WaitForCoopPartner(first, CoopGateSide::Left, sceneryEdge + TILESIZE_X - body.left); break;
+                case AKTION_RECHTS: WaitForCoopPartner(first, CoopGateSide::Right, sceneryEdge - TILESIZE_X - body.right); break;
+                case AKTION_OBEN:   WaitForCoopPartner(first, CoopGateSide::Top, sceneryEdge + TILESIZE_Y - body.top); break;
+                case AKTION_UNTEN:  WaitForCoopPartner(first, CoopGateSide::Bottom, sceneryEdge - TILESIZE_Y - body.bottom); break;
                 default: WaitForCoopPartner(first); break;
             }
             return;
         }
 
-        if (!overlaps(Player[first], *this, rect) && !overlaps(partner, *this, rect))
+        if (!entered[first] && !entered[1 - first])
             return;
 
         if (!exitLift) {
@@ -128,7 +148,7 @@ void GegnerEndLevel::DoKI() {
     }
     NewStage = Value1;
 
-    if (RunningTutorial && Value1 <= 9) {
+    if (tutorialPipe) {
         SoundManager.PlayWave(100, 128, 11025, SOUND::MARIO);
         StageClear(false);
     } else
