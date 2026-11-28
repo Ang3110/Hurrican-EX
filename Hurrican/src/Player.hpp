@@ -81,15 +81,18 @@ enum {
   AKTION_GRANATE = 9,
   AKTION_SMARTBOMB = 10,
   AKTION_WAFFEN_CYCLE = 11,
-  AKTION_WAFFE_SPREAD = 12,
-  AKTION_WAFFE_LASER = 13,
-  AKTION_WAFFE_BOUNCE = 14,
+  // Leave the three former direct-selection slots in saved controls and demos.
   AKTION_WAFFEN_PREV = 15,
   ACTION_SUMMARY,
   ACTION_LOOK_LEFT,
   ACTION_LOOK_RIGHT,
   MAX_AKTIONEN
 };
+
+constexpr int RetiredWeaponSlots = AKTION_WAFFEN_PREV - AKTION_WAFFEN_CYCLE - 1;
+constexpr bool IsRetiredWeaponSlot(int action) {
+    return action > AKTION_WAFFEN_CYCLE && action < AKTION_WAFFEN_PREV;
+}
 
 constexpr bool IsDirectionalAction(int action) {
     return action >= AKTION_LINKS && action <= AKTION_UNTEN;
@@ -277,6 +280,7 @@ class PlayerClass {
     float BronsonCounter;  // Counter, wann der Hurri anfängt zu pullern =)
     int FesteAktion;       // Was soll der Spieler von alleine Machen?
     bool DoFesteAktion;
+    Uint32 stageClearStarted = 0;
     bool StageClearRunning;
     const DirectJoystickClass *GetJoystick() const;
     bool UsingJoystick() const { return GetJoystick() != nullptr; }
@@ -284,6 +288,7 @@ class PlayerClass {
 
     int JoystickIndex;       // Welcher Joystick wird benutzt?
     int ControlType;
+    float stickDeadzone = DefaultStickDeadzone;
     RumbleStrength rumbleStrength = RumbleStrength::Off;
     float ExplodingTimer;
 

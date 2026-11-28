@@ -109,6 +109,10 @@ void OfferTutorialLesson(int player, int lesson, float distanceSquared) {
         candidate = {lesson, distanceSquared};
 }
 
+bool IsTutorialPipe(int destination, int action) {
+    return RunningTutorial && action == AKTION_DUCKEN && destination >= 1 && destination <= 9;
+}
+
 bool CoopNeedsPartner() {
     return NUMPLAYERS == 2 && Player[0].Handlung != PlayerActionEnum::TOT &&
            Player[1].Handlung != PlayerActionEnum::TOT;
@@ -1451,12 +1455,6 @@ OldBindings ImportOldControls(int p, const LegacyControls &old, const int *oldCa
             key = {};
         bindings[action] = {key, InputBinding::Pad(pad)};
     }
-    // Older releases also listened for these P1 shortcuts outside the input system.
-    if (p == 0)
-        for (int i = 0; i < 3; ++i)
-            if (old.keys[AKTION_WAFFE_SPREAD + i] == 0)
-                bindings[AKTION_WAFFE_SPREAD + i][0] = InputBinding::Key(DIK_1 + i);
-
     auto &down = bindings[AKTION_UNTEN];
     const auto &crouch = bindings[AKTION_DUCKEN];
     for (int slot = 0; slot < 2; ++slot) {
@@ -1493,13 +1491,13 @@ ControlLayouts DefaultBindings(int p) {
     constexpr int keys[2][MAX_AKTIONEN] = {
 #if defined(PANDORA)
         {DIK_LEFT, DIK_RIGHT, DIK_DOWN, DIK_UP, DIK_V, DIK_NEXT, DIK_HOME, DIK_PRIOR, DIK_LSHIFT,
-         DIK_END, DIK_RCONTROL, DIK_RETURN, DIK_1, DIK_2, DIK_3, DIK_BACK},
+         DIK_END, DIK_RCONTROL, DIK_RETURN, 0, 0, 0, DIK_BACK},
 #else
         {DIK_LEFT, DIK_RIGHT, DIK_DOWN, DIK_UP, DIK_NEXT, DIK_LALT, DIK_LCONTROL, DIK_LSHIFT, DIK_SPACE,
-         DIK_RCONTROL, DIK_RSHIFT, DIK_RETURN, DIK_1, DIK_2, DIK_3, DIK_BACK},
+         DIK_RCONTROL, DIK_RSHIFT, DIK_RETURN, 0, 0, 0, DIK_BACK},
 #endif
         {DIK_A, DIK_D, DIK_S, DIK_W, DIK_X, DIK_G, DIK_H, DIK_J, DIK_T,
-         DIK_Z, DIK_U, DIK_Q, DIK_7, DIK_8, DIK_9, DIK_E}
+         DIK_Z, DIK_U, DIK_Q, 0, 0, 0, DIK_E}
     };
     int pads[MAX_AKTIONEN] = {
         AutomaticPadBinding(PadDirection::Left), AutomaticPadBinding(PadDirection::Right),
@@ -1520,6 +1518,8 @@ ControlLayouts DefaultBindings(int p) {
     }
 #endif
     for (int action = 0; action < oldActionCount; ++action) {
+        if (IsRetiredWeaponSlot(action))
+            continue;
         const auto key = InputBinding::Key(keys[p][action]);
         layouts.keyboard[action][0] = key;
         layouts.controller[action][0] = pads[action] < 0 ? key : InputBinding::Pad(pads[action]);
@@ -1545,12 +1545,13 @@ ControlLayouts DefaultBindings(int p) {
 ControlLayouts UpgradeBindings(int p, const OldBindings &saved) {
     auto layouts = DefaultBindings(p);
     for (int action = 0; action < oldActionCount; ++action) {
+        if (IsRetiredWeaponSlot(action))
+            continue;
         const auto &pair = saved[action];
         const bool movement = action <= AKTION_OBEN;
-        const bool directWeapon = action >= AKTION_WAFFE_SPREAD && action <= AKTION_WAFFE_BOUNCE;
-        const auto oldKey = (p == 1 && directWeapon) ? InputBinding{} : layouts.keyboard[action][0];
+        const auto oldKey = layouts.keyboard[action][0];
         const auto oldPad = movement ? InputBinding::Pad(AutomaticPadBinding(DefaultPadDirection(action))) :
-                            directWeapon ? InputBinding{} : layouts.controller[action][0];
+                                      layouts.controller[action][0];
         const auto same = [](InputBinding a, InputBinding b) { return a.kind == b.kind && a.code == b.code; };
         if (same(pair[0], oldKey) && same(pair[1], oldPad))
             continue;
@@ -1583,6 +1584,7 @@ void CreateDefaultControlsConfig(int p) {
         return;
     auto &player = Player[p];
     player.controls = DefaultBindings(p);
+    player.stickDeadzone = DefaultStickDeadzone;
     player.JoystickIndex = p;
     player.ControlType = CONTROLTYPE_KEYBOARD;
     player.rumbleStrength = RumbleStrength::Off;
@@ -1681,13 +1683,12 @@ bool LoadConfig() {
     int oldJoystickMode[2] = {};
     Datei.read(reinterpret_cast<char *>(&Player[0].ControlType), sizeof(Player[0].ControlType));
     Datei.read(reinterpret_cast<char *>(&oldJoystickMode[0]), sizeof(oldJoystickMode[0]));
-    // This field used to store a user-adjustable stick sensitivity.
-    float oldSensitivity;
-    Datei.read(reinterpret_cast<char *>(&oldSensitivity), sizeof(oldSensitivity));
+    float savedDeadzones[2]{};
+    Datei.read(reinterpret_cast<char *>(&savedDeadzones[0]), sizeof(float));
 
     Datei.read(reinterpret_cast<char *>(&Player[1].ControlType), sizeof(Player[1].ControlType));
     Datei.read(reinterpret_cast<char *>(&oldJoystickMode[1]), sizeof(oldJoystickMode[1]));
-    if (!Datei.read(reinterpret_cast<char *>(&oldSensitivity), sizeof(oldSensitivity)))
+    if (!Datei.read(reinterpret_cast<char *>(&savedDeadzones[1]), sizeof(float)))
         return false;
 
     // Older files end here. Keep their bindings and use the original slot defaults.
@@ -1735,6 +1736,9 @@ bool LoadConfig() {
 #endif
         player.JoystickIndex = joystickSlots[i];
         player.rumbleStrength = rumbleStrengths[i];
+        const float deadzone = savedDeadzones[i];
+        player.stickDeadzone = std::isfinite(deadzone) && deadzone >= MinStickDeadzone && deadzone <= MaxStickDeadzone
+            ? deadzone : DefaultStickDeadzone;
 
         // Convert the former group-wide stick selections into individual bindings.
         for (int action = AKTION_LINKS; action <= AKTION_UNTEN; ++action) {
@@ -1796,6 +1800,11 @@ bool LoadConfig() {
         else
             Player[p].controls = UpgradeBindings(p, hasPairs ? oldPairs[p] :
                 ImportOldControls(p, old[p], hasCameraBinding ? cameraBindings[p] : nullptr));
+        // Release the old keys and buttons without shifting any of the remaining slots.
+        for (int action = AKTION_WAFFEN_CYCLE + 1; action < AKTION_WAFFEN_PREV; ++action) {
+            Player[p].controls.keyboard[action] = {};
+            Player[p].controls.controller[action] = {};
+        }
     }
     if (format != playerLayoutFormat) {
         // An existing remap has priority over a newly introduced camera default.
@@ -1848,7 +1857,6 @@ void SaveConfig() {
     const LegacyControls old[] = {ExportLegacyControls(Player[0].controls), ExportLegacyControls(Player[1].controls)};
     constexpr bool automaticDirection = false;
     constexpr int legacyJumpWithButton = 1;
-    constexpr float legacySensitivity = JoystickDeadzone;
     Datei.write(reinterpret_cast<const char *>(&old[0].keys), legacyBindingBytes);
     Datei.write(reinterpret_cast<const char *>(&old[0].pads), legacyBindingBytes);
     Datei.write(reinterpret_cast<const char *>(&automaticDirection), sizeof(automaticDirection));
@@ -1867,11 +1875,11 @@ void SaveConfig() {
 
     Datei.write(reinterpret_cast<char *>(&Player[0].ControlType), sizeof(Player[0].ControlType));
     Datei.write(reinterpret_cast<const char *>(&legacyJumpWithButton), sizeof(legacyJumpWithButton));
-    Datei.write(reinterpret_cast<const char *>(&legacySensitivity), sizeof(legacySensitivity));
+    Datei.write(reinterpret_cast<const char *>(&Player[0].stickDeadzone), sizeof(float));
 
     Datei.write(reinterpret_cast<char *>(&Player[1].ControlType), sizeof(Player[1].ControlType));
     Datei.write(reinterpret_cast<const char *>(&legacyJumpWithButton), sizeof(legacyJumpWithButton));
-    Datei.write(reinterpret_cast<const char *>(&legacySensitivity), sizeof(legacySensitivity));
+    Datei.write(reinterpret_cast<const char *>(&Player[1].stickDeadzone), sizeof(float));
 
     const int joystickSlots[] = {Player[0].JoystickIndex, Player[1].JoystickIndex};
     Datei.write(reinterpret_cast<const char *>(joystickSlots), sizeof(joystickSlots));
@@ -1965,7 +1973,9 @@ bool DisplayLoadInfo(const char Text[100]) {
 // --------------------------------------------------------------------------------------
 
 void StageClear(bool PlaySong) {
+    const Uint32 started = SDL_GetTicks();
     for (int p = 0; p < NUMPLAYERS; p++) {
+        Player[p].stageClearStarted = started;
         Player[p].StageClearRunning = true;
         Player[p].CanBeDamaged = false;
         Player[p].PunisherActive = false;

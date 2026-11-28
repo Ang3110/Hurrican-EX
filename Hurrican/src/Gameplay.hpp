@@ -38,6 +38,7 @@ void GameLoop();                           // Haupt-Spielablauf
 void ShakeScreen(float strength, float worldX, float worldY, bool rumble = false);
 void StageClear(bool PlaySong = true);         // Spieler aus dem Level abgehen lassen
 enum class CoopGateSide { None, Left, Right, Top, Bottom };
+bool IsTutorialPipe(int destination, int action);
 bool CoopNeedsPartner();
 bool CoopPlayerReady(const PlayerClass &player);
 void WaitForCoopPartner(int player, CoopGateSide side = CoopGateSide::None, float limit = 0.0f);

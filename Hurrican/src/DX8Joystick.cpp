@@ -31,9 +31,14 @@ int HatAngle(Uint8 directions) {
 constexpr float STICK_SCALE = 1000.0f / 32768.0f;
 constexpr Uint8 directionBits[] = {SDL_HAT_LEFT, SDL_HAT_RIGHT, SDL_HAT_DOWN, SDL_HAT_UP};
 
+int StickAxis(Sint16 raw, float deadzone) {
+    const int axis = static_cast<int>(raw * STICK_SCALE);
+    return std::abs(axis) > deadzone ? axis : 0;
+}
+
 Uint8 StickDirections(int x, int y) {
-    return (x < -JoystickDeadzone ? SDL_HAT_LEFT : 0) | (x > JoystickDeadzone ? SDL_HAT_RIGHT : 0) |
-           (y < -JoystickDeadzone ? SDL_HAT_UP : 0) | (y > JoystickDeadzone ? SDL_HAT_DOWN : 0);
+    return (x < 0 ? SDL_HAT_LEFT : 0) | (x > 0 ? SDL_HAT_RIGHT : 0) |
+           (y < 0 ? SDL_HAT_UP : 0) | (y > 0 ? SDL_HAT_DOWN : 0);
 }
 
 #if SDL_VERSION_ATLEAST(2, 0, 0)
@@ -146,7 +151,7 @@ bool DirectJoystickClass::IsAttached() const {
 #endif
 }
 
-bool DirectJoystickClass::Update() {
+bool DirectJoystickClass::Update(float deadzone) {
     const bool wasLT = buttons[CONTROLLER_LT];
     const bool wasRT = buttons[CONTROLLER_RT];
     buttons.reset();
@@ -180,8 +185,8 @@ bool DirectJoystickClass::Update() {
             SDL_GameControllerGetBindForAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT).bindType == SDL_CONTROLLER_BINDTYPE_AXIS)
             buttons[legacy] = buttons[CONTROLLER_RT];
 
-        JoystickX = static_cast<int>(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTX) * STICK_SCALE);
-        JoystickY = static_cast<int>(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTY) * STICK_SCALE);
+        JoystickX = StickAxis(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTX), deadzone);
+        JoystickY = StickAxis(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTY), deadzone);
 
         Uint8 dpad = SDL_HAT_CENTERED;
         if (buttons[ControllerButton(SDL_CONTROLLER_BUTTON_DPAD_UP)])    dpad |= SDL_HAT_UP;
@@ -192,20 +197,20 @@ bool DirectJoystickClass::Update() {
         directions[static_cast<int>(PadDirectionSource::DPad)] = dpad;
         directions[static_cast<int>(PadDirectionSource::LeftStick)] = StickDirections(JoystickX, JoystickY);
         directions[static_cast<int>(PadDirectionSource::RightStick)] = StickDirections(
-            static_cast<int>(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTX) * STICK_SCALE),
-            static_cast<int>(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTY) * STICK_SCALE));
+            StickAxis(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTX), deadzone),
+            StickAxis(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTY), deadzone));
         return true;
     }
 #endif
 
     if (NumAxis >= 2) {
-        JoystickX = static_cast<int>(SDL_JoystickGetAxis(lpDIJoystick, 0) * STICK_SCALE);
-        JoystickY = static_cast<int>(SDL_JoystickGetAxis(lpDIJoystick, 1) * STICK_SCALE);
+        JoystickX = StickAxis(SDL_JoystickGetAxis(lpDIJoystick, 0), deadzone);
+        JoystickY = StickAxis(SDL_JoystickGetAxis(lpDIJoystick, 1), deadzone);
     }
     if (NumAxis >= 4)
         directions[static_cast<int>(PadDirectionSource::RightStick)] = StickDirections(
-            static_cast<int>(SDL_JoystickGetAxis(lpDIJoystick, 2) * STICK_SCALE),
-            static_cast<int>(SDL_JoystickGetAxis(lpDIJoystick, 3) * STICK_SCALE));
+            StickAxis(SDL_JoystickGetAxis(lpDIJoystick, 2), deadzone),
+            StickAxis(SDL_JoystickGetAxis(lpDIJoystick, 3), deadzone));
     const Uint8 dpad = NumHats > 0 ? SDL_JoystickGetHat(lpDIJoystick, 0) : SDL_HAT_CENTERED;
     JoystickPOV = HatAngle(dpad);
     directions[static_cast<int>(PadDirectionSource::DPad)] = dpad;

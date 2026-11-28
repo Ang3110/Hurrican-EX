@@ -570,13 +570,13 @@ void ConsoleClass::CheckInput() {
                         joystick->JoystickPOV < 4500 * 1)) {
                 up = true;
             }
-        } else if (joystick->JoystickX > JoystickDeadzone) {
+        } else if (joystick->JoystickX > 0) {
             right = true;
-        } else if (joystick->JoystickX < -JoystickDeadzone) {
+        } else if (joystick->JoystickX < 0) {
             left = true;
-        } else if (joystick->JoystickY > JoystickDeadzone) {
+        } else if (joystick->JoystickY > 0) {
             down = true;
-        } else if (joystick->JoystickY < -JoystickDeadzone) {
+        } else if (joystick->JoystickY < 0) {
             up = true;
         }
 

@@ -183,7 +183,7 @@ constexpr int ControlMenuAction(int row) {
     constexpr int actions[] = {AKTION_LINKS, AKTION_RECHTS, AKTION_DUCKEN, AKTION_OBEN, AKTION_UNTEN,
                                ACTION_LOOK_LEFT, ACTION_LOOK_RIGHT, AKTION_JUMP, AKTION_SHOOT, AKTION_BLITZ,
                                AKTION_POWERLINE, AKTION_GRANATE, AKTION_SMARTBOMB, AKTION_WAFFEN_PREV,
-                               AKTION_WAFFEN_CYCLE, AKTION_WAFFE_SPREAD, AKTION_WAFFE_LASER, AKTION_WAFFE_BOUNCE, ACTION_SUMMARY};
+                               AKTION_WAFFEN_CYCLE, ACTION_SUMMARY};
     static_assert(std::size(actions) == MENU_TASTEN_NUM_CONTROLS);
     if (row < MENU_TASTEN_NUM_NON_CONTROLS || row >= MENU_TASTEN_NUM_LINES)
         return -1;
@@ -197,9 +197,6 @@ const char *ControlActionName(int action) {
         case ACTION_SUMMARY: return "summary board";
         case AKTION_WAFFEN_PREV: return "cycle weapons left";
         case AKTION_WAFFEN_CYCLE: return "cycle weapons right";
-        case AKTION_WAFFE_SPREAD: return "select spread";
-        case AKTION_WAFFE_LASER: return "select laser";
-        case AKTION_WAFFE_BOUNCE: return "select bounce";
         default: return TextArray[TEXT::TASTEN_L + action];
     }
 }
@@ -566,10 +563,10 @@ void MenuClass::ShowMenu() {
         case MENUZUSTAND_TASTEN: {
             const int scale = pDefaultFont->GetScaleFactor();
             const bool large = scale > 1;
-            const int line = large ? 24 : 14;
-            const int firstY = large ? 8 : 117;
+            const float line = large ? 24.0f : 13.5f;
+            const int firstY = large ? 8 : 115;
             constexpr int firstAction = MENU_TASTEN_NUM_NON_CONTROLS;
-            const int visible = large ? 13 : MENU_TASTEN_NUM_CONTROLS;
+            const int visible = std::min<int>(MENU_TASTEN_NUM_CONTROLS, static_cast<int>(((large ? 429 : 440) - firstY) / line) - firstAction);
             const int scroll = std::clamp(AktuellerPunkt - firstAction - visible + 1, 0, MENU_TASTEN_NUM_CONTROLS - visible);
             const auto rowY = [&](int row) { return firstY + (row - (row >= firstAction ? scroll : 0)) * line; };
             const auto rowColor = [&](int row) { return AktuellerPunkt == row ? 0xFFFFFFFF : 0xBBFFFFFF; };
@@ -586,7 +583,7 @@ void MenuClass::ShowMenu() {
                 if (row >= firstAction && (row < firstAction + scroll || row >= firstAction + scroll + visible))
                     continue;
                 int action = ControlMenuAction(row);
-                const char *labels[] = {"Reset controls", "Player", TextArray[TEXT::TYP], "Rumble"};
+                const char *labels[] = {"Reset controls", "Player", TextArray[TEXT::TYP], "Rumble", TextArray[TEXT::EMPFINDLICHKEIT]};
                 const char *label = action >= 0 ? ControlActionName(action) : labels[row];
                 const auto fit = [&](const std::string &text, float x, float end, D3DCOLOR color) {
                     MenuCell(pDefaultFont, text.c_str(), x, rowY(row), end-x-5, line, color, 0);
@@ -611,7 +608,18 @@ void MenuClass::ShowMenu() {
                         else if (player.ControlType == CONTROLTYPE_JOY) value = std::string(MenuText("Pad")) + " " + std::to_string(player.JoystickIndex + 1) + " (" + MenuText("disconnected") + ")";
                         else value = TextArray[TEXT::KEYBOARD];
                         if (player.ControlType == CONTROLTYPE_AUTO) value = std::string(MenuText("AUTO")) + ": " + value;
-                    } else if (row == MENU_TASTEN_RUMBLE_LINE)
+                    } else if (row == MENU_TASTEN_SENSITIVITY_LINE && pad) {
+                        // A fuller bar means less travel is needed to register a direction.
+                        const float barWidth = std::min(110.0f * scale, columns[p + 1] - columns[p] - 12);
+                        const float barHeight = 6.0f * scale;
+                        const float y = rowY(row) + (line - barHeight) / 2;
+                        const float fill = (MaxStickDeadzone + 100.0f - player.stickDeadzone) / MaxStickDeadzone;
+                        RenderRect(columns[p], y, barWidth, barHeight, 0x88484848);
+                        RenderRect(columns[p], y, std::round(barWidth * fill), barHeight, color);
+                        continue;
+                    } else if (row == MENU_TASTEN_SENSITIVITY_LINE)
+                        value = "-";
+                    else if (row == MENU_TASTEN_RUMBLE_LINE)
                         value = MenuText(rumbleNames[static_cast<int>(player.rumbleStrength)]);
                     else
                         value = MenuText("Reset");
@@ -620,8 +628,10 @@ void MenuClass::ShowMenu() {
             }
             const auto &player = Player[CurrentPlayer];
             const auto *pad = player.GetJoystick();
-            std::string hint = MenuText(control_reassignment_occuring ?
-                (bindingNotice ? bindingNotice : "cancel binding") : "binding help");
+            const char *help = AktuellerPunkt == MENU_TASTEN_SENSITIVITY_LINE ? "sensitivity help" : "binding help";
+            if (control_reassignment_occuring)
+                help = bindingNotice ? bindingNotice : "cancel binding";
+            std::string hint = MenuText(help);
             ReplaceAll(hint, "{nav}", MenuText(pad ? "pad sides" : "key sides"));
             ReplaceAll(hint, "{ok}", MenuPrompt(pad, MenuPadButton::Select, DIK_RETURN));
             ReplaceAll(hint, "{del}", MenuPrompt(pad, MenuPadButton::Remove, DIK_DELETE));
@@ -934,11 +944,11 @@ void MenuClass::DoMenu() {
             up    = pov == 0;
         }
 #if !defined(GCW)
-        else if (std::abs(joystick.JoystickX) > JoystickDeadzone &&
+        else if (joystick.JoystickX != 0 &&
                  std::abs(joystick.JoystickX) >= std::abs(joystick.JoystickY)) {
             right = joystick.JoystickX > 0;
             left  = joystick.JoystickX < 0;
-        } else if (std::abs(joystick.JoystickY) > JoystickDeadzone) {
+        } else if (joystick.JoystickY != 0) {
             down = joystick.JoystickY > 0;
             up   = joystick.JoystickY < 0;
         }
@@ -1442,7 +1452,12 @@ void MenuClass::DoMenu() {
             const bool right = KeyDown(DIK_NUMPAD6) || KeyDown(DIK_RIGHT) || joy_right;
             const bool left = KeyDown(DIK_NUMPAD4) || KeyDown(DIK_LEFT) || joy_left;
             if (!selected && AuswahlPossible && (left || right)) {
-                CurrentPlayer = right ? 1 : 0;
+                if (AktuellerPunkt == MENU_TASTEN_SENSITIVITY_LINE && joystick) {
+                    const float step = right ? -100.0f : 100.0f;
+                    player.stickDeadzone = std::clamp(player.stickDeadzone + step, float(MinStickDeadzone), float(MaxStickDeadzone));
+                } else {
+                    CurrentPlayer = right ? 1 : 0;
+                }
                 AuswahlPossible = false;
             }
 
@@ -1464,6 +1479,7 @@ void MenuClass::DoMenu() {
                         DirectInput.AssignPlayerJoysticks();
                         break;
                     case MENU_TASTEN_PLAYER_LINE:
+                    case MENU_TASTEN_SENSITIVITY_LINE:
                         CurrentPlayer = 1 - CurrentPlayer;
                         break;
                     case MENU_TASTEN_TYPE_LINE:

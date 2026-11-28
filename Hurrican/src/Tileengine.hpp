@@ -427,7 +427,12 @@ class TileEngineClass {
     float CloudMovement;
     int TileAnimPhase;                      // Phase der Tile Animation
     float ScrollSpeedX, ScrollSpeedY;       // Scrollspeed
-    std::vector<LevelObjectStruct> walkoutExits;
+    struct WalkoutExit {
+        int axis, sign;
+        float entry, sceneryEdge;
+        float crossMin, crossMax;
+    };
+    std::vector<WalkoutExit> walkoutExits;
     static constexpr float maxCoopViewScale = 1.16f;
     std::vector<VERTEX2D> TilesToRender;
     VERTEX2D v1, v2, v3, v4;                // Vertices zum Sprite rendern
@@ -562,6 +567,7 @@ class TileEngineClass {
     void AdvanceCoopTransition(float frameSeconds);
     float CoopSplitAmount() const { return coopSplitAmount; }
     float CoopViewScale() const { return coopViewScale; }
+    int RegisterWalkoutExit(int x, int y, int action);
     glm::vec2 ExitViewOrigin(glm::vec2 origin, glm::vec2 size, glm::vec2 focus) const;
     glm::vec2 SharedViewOrigin(float worldScale) const;
     glm::vec2 CoopSplitNormal() const;

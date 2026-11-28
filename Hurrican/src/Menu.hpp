@@ -88,8 +88,9 @@ enum {
   MENU_TASTEN_PLAYER_LINE = 1,
   MENU_TASTEN_TYPE_LINE = 2,
   MENU_TASTEN_RUMBLE_LINE = 3,
-  MENU_TASTEN_NUM_NON_CONTROLS = 4,  // Number of non-controls lines (before assignable controls begin)
-  MENU_TASTEN_NUM_CONTROLS = MAX_AKTIONEN,     // Number of assignable-controls lines
+  MENU_TASTEN_SENSITIVITY_LINE,
+  MENU_TASTEN_NUM_NON_CONTROLS,  // Number of non-controls lines (before assignable controls begin)
+  MENU_TASTEN_NUM_CONTROLS = MAX_AKTIONEN - RetiredWeaponSlots,     // Number of assignable-controls lines
   MENU_TASTEN_NUM_LINES = (MENU_TASTEN_NUM_CONTROLS + MENU_TASTEN_NUM_NON_CONTROLS)
 };
 

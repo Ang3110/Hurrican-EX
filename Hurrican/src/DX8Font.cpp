@@ -14,6 +14,7 @@
 // --------------------------------------------------------------------------------------
 
 #include <stdio.h>
+#include <cmath>
 #include <string>
 #include "DX8Texture.hpp"
 #include "Globals.hpp"
@@ -83,6 +84,40 @@ uint8_t smallfont_charwidths[256] = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
 };
 
+namespace {
+enum Accent { Grave, Acute, Circumflex, Tilde, Diaeresis, Ring, Dot };
+struct CapitalAccent {
+    unsigned char code;
+    char base;
+    Accent mark;
+};
+// The language files use Latin-1 and spare atlas cells for the Polish alphabet.
+constexpr CapitalAccent capitalAccents[] = {
+    {0x82, 'C', Acute}, {0x88, 'N', Acute}, {0x8a, 'S', Acute}, {0x8c, 'Z', Acute}, {0x8e, 'Z', Dot},
+    {0xc0, 'A', Grave}, {0xc1, 'A', Acute}, {0xc2, 'A', Circumflex}, {0xc3, 'A', Tilde},
+    {0xc4, 'A', Diaeresis}, {0xc5, 'A', Ring},
+    {0xc8, 'E', Grave}, {0xc9, 'E', Acute}, {0xca, 'E', Circumflex}, {0xcb, 'E', Diaeresis},
+    {0xcc, 'I', Grave}, {0xcd, 'I', Acute}, {0xce, 'I', Circumflex}, {0xcf, 'I', Diaeresis},
+    {0xd1, 'N', Tilde}, {0xd2, 'O', Grave}, {0xd3, 'O', Acute}, {0xd4, 'O', Circumflex},
+    {0xd5, 'O', Tilde}, {0xd6, 'O', Diaeresis}, {0xd9, 'U', Grave}, {0xda, 'U', Acute},
+    {0xdb, 'U', Circumflex}, {0xdc, 'U', Diaeresis}, {0xdd, 'Y', Acute}
+};
+
+struct MarkStrip {
+    unsigned char source;
+    int left, width, height;
+};
+// Each strip contains only the accent from the original bitmap, above the letter.
+constexpr MarkStrip menuMarks[] = {
+    {0xc8, 1, 11, 5}, {0xc9, 3, 10, 5}, {0xca, 1, 13, 5}, {0xc3, 4, 13, 5},
+    {0xc4, 4, 12, 3}, {0xc5, 7, 6, 4}, {0x8e, 5, 7, 4}
+};
+constexpr MarkStrip smallMarks[] = {
+    {0xc8, 1, 4, 3}, {0xc9, 2, 4, 3}, {0xca, 1, 5, 3}, {0xc3, 1, 5, 3},
+    {0xc4, 1, 6, 3}, {0xc5, 1, 6, 4}, {0x8e, 3, 2, 3}
+};
+} // namespace
+
 DirectGraphicsFont::DirectGraphicsFont() {
     // DKS - Added support for font scaling
     mScaleFactor = 1;
@@ -145,6 +180,10 @@ bool DirectGraphicsFont::LoadFont(const char *Filename,
     //      so most of the rest of the function is now disabled and mCharLength just points to one
     //      of the three new hard-coded charwidths arrays defined at the top of this file.
     mCharLength = charwidths;
+    if (charwidths == menufont_charwidths || charwidths == smallfont_charwidths) {
+        for (const auto &capital : capitalAccents)
+            mCharLength[capital.code - '!'] = mCharLength[capital.base - '!'];
+    }
 
 #if 0
     // Länge der einzelnen Zeichen aus der Grafik bestimmen
@@ -288,6 +327,22 @@ bool DirectGraphicsFont::DrawGlyph(float x, float y, int glyph, D3DCOLOR color, 
     if (glyph < 0 || glyph >= mGlyphCount)
         return false;
 
+    // Draw capitals on their regular baseline. Only the mark extends above it.
+    if (glyph + '!' >= 0x80 && (mCharLength == menufont_charwidths || mCharLength == smallfont_charwidths)) {
+        for (const auto &capital : capitalAccents) {
+            if (capital.code != glyph + '!')
+                continue;
+            const bool menu = mCharLength == menufont_charwidths;
+            const auto &mark = (menu ? menuMarks : smallMarks)[capital.mark];
+            const auto &frame = mTexture->itsPreCalcedRects[mark.source - '!'];
+            mTexture->SetRect(frame.left + mark.left, frame.top, frame.left + mark.left + mark.width, frame.top + mark.height);
+            glyph = capital.base - '!';
+            const float left = x + std::floor((mCharLength[glyph] - mark.width) / 2.0f) * scale;
+            const float top = y - (mark.height + (menu ? 1 : 0)) * scale;
+            mTexture->RenderSpriteScaled(left, top, mark.width * scale, mark.height * scale, color);
+            break;
+        }
+    }
     if (scale == 1)
         mTexture->RenderSprite(x, y, glyph, color);
     else

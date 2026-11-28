@@ -20,7 +20,10 @@ constexpr int CONTROLLER_BUTTON_BASE = MAX_RAW_JOYSTICKBUTTONS;
 constexpr int CONTROLLER_LT = CONTROLLER_BUTTON_BASE + 32;
 constexpr int CONTROLLER_RT = CONTROLLER_LT + 1;
 constexpr int MAX_JOYSTICKBUTTONS = CONTROLLER_RT + 1;
-constexpr int JoystickDeadzone = 500;
+// Stick displacement is measured on a 0..1000 scale.
+constexpr int MinStickDeadzone = 100;
+constexpr int DefaultStickDeadzone = 500;
+constexpr int MaxStickDeadzone = 900;
 
 enum class PadDirection { Left, Right, Down, Up, Count };
 enum class PadDirectionSource { DPad, LeftStick, RightStick, Count };
@@ -107,7 +110,7 @@ class DirectJoystickClass {
 
     void Exit(int joy);
 
-    bool Update();
+    bool Update(float deadzone);
 
     bool AnyButtonDown() const { return buttons.any(); }
     bool ButtonPressed(int binding) const;

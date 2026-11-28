@@ -2083,7 +2083,8 @@ GegnerClass* GegnerListClass::PushGegner(float x, float y, int Art, int Value1, 
         } break;
 
         case ENDLEVEL: {
-            pNew = new GegnerEndLevel(Value1, Value2, Light);
+            pNew = new GegnerEndLevel(Value1, Value2, Light,
+                                      TileEngine.RegisterWalkoutExit(static_cast<int>(x), static_cast<int>(y), Value2));
         } break;
 
         case PLATTFORM: {

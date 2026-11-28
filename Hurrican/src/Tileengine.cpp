@@ -719,9 +719,6 @@ loadfile:
 
                 // Gegner bei aktuellem Skill level überhaupt erzeugen ?
                 if (LoadObject.Skill <= Skill) {
-                    if (LoadObject.ObjectID == ENDLEVEL && (LoadObject.Value2 == AKTION_LINKS ||
-                        LoadObject.Value2 == AKTION_RECHTS || LoadObject.Value2 == AKTION_OBEN || LoadObject.Value2 == AKTION_UNTEN))
-                        walkoutExits.push_back(LoadObject);
                     Gegner.PushGegner(static_cast<float>(LoadObject.XPos),
                                       static_cast<float>(LoadObject.YPos), LoadObject.ObjectID,
                                       LoadObject.Value1, LoadObject.Value2, LoadObject.ChangeLight);
@@ -999,28 +996,65 @@ void TileEngineClass::AdvanceCoopTransition(float frameSeconds) {
     }
 }
 
-glm::vec2 TileEngineClass::ExitViewOrigin(glm::vec2 origin, glm::vec2 size, glm::vec2 focus) const {
+// A walkout trigger indicates where the exit starts. The map may still have a
+// long stretch of finished passage beyond it. Locate its end once at load time.
+int TileEngineClass::RegisterWalkoutExit(int x, int y, int action) {
+    const bool sideways = action == AKTION_LINKS || action == AKTION_RECHTS;
+    if (!sideways && action != AKTION_OBEN && action != AKTION_UNTEN)
+        return -1;
+
     const auto &rect = GegnerRect[ENDLEVEL];
+    const int axis = sideways ? 0 : 1;
+    const int cross = 1 - axis;
+    const int sign = action == AKTION_RECHTS || action == AKTION_UNTEN ? 1 : -1;
+    const glm::ivec2 low(x + rect.left, y + rect.top), high(x + rect.right, y + rect.bottom);
+    const glm::ivec2 grid(LEVELSIZE_X, LEVELSIZE_Y), tile(TILESIZE_X, TILESIZE_Y);
+    const int entry = sign > 0 ? low[axis] : high[axis];
+    const int start = std::clamp((sign > 0 ? entry : entry - 1) / tile[axis], 0, grid[axis] - 1);
+    const int first = std::max(0, low[cross] / tile[cross] - 1);
+    const int last = std::min(grid[cross] - 1, (high[cross] - 1) / tile[cross] + 1);
+    const auto hasScenery = [&](int slice) {
+        for (int c = first; c <= last; ++c) {
+            const auto &t = sideways ? Tiles[slice][c] : Tiles[c][slice];
+            if ((t.BackArt || t.FrontArt) && t.Alpha && (t.Red || t.Green || t.Blue))
+                return true;
+        }
+        return false;
+    };
+
+    // Empty tiles, transparent art, and black filler all occur in unused areas.
+    // Look across the passage, including its floor and ceiling, and require a
+    // full door's depth of blank slices to avoid clipping gaps in platforms.
+    int edge = sign > 0 ? grid[axis] * tile[axis] : 0;
+    if (hasScenery(start) || hasScenery(std::clamp(start - sign, 0, grid[axis] - 1))) {
+        const int blankDepth = std::max(2, (high[axis] - low[axis] + tile[axis] - 1) / tile[axis]);
+        int empty = 0;
+        for (int i = start; i >= 0 && i < grid[axis]; i += sign) {
+            if (hasScenery(i)) {
+                empty = 0;
+            } else if (++empty == blankDepth) {
+                const int firstBlank = i - (empty - 1) * sign;
+                edge = (sign > 0 ? firstBlank : firstBlank + 1) * tile[axis];
+                break;
+            }
+        }
+    }
+    walkoutExits.push_back({axis, sign, static_cast<float>(entry), static_cast<float>(edge),
+                            static_cast<float>(low[cross]), static_cast<float>(high[cross])});
+    return edge;
+}
+
+glm::vec2 TileEngineClass::ExitViewOrigin(glm::vec2 origin, glm::vec2 size, glm::vec2 focus) const {
     for (const auto &exit : walkoutExits) {
-        const bool sideways = exit.Value2 == AKTION_LINKS || exit.Value2 == AKTION_RECHTS;
-        const bool forward = exit.Value2 == AKTION_RECHTS || exit.Value2 == AKTION_UNTEN;
-        const int axis = sideways ? 0 : 1;
-        const int cross = 1 - axis;
-        const glm::vec2 low(exit.XPos + rect.left, exit.YPos + rect.top);
-        const glm::vec2 high(exit.XPos + rect.right, exit.YPos + rect.bottom);
-        const float entry = forward ? low[axis] : high[axis];
-        const float depth = (focus[axis] - entry) * (forward ? 1 : -1);
-        // Keep the doorway framed while the automatic walk carries the suits offscreen.
-        const bool leaving = Player[0].StageClearRunning && NewStage == exit.Value1 &&
-            origin[axis] < high[axis] && origin[axis] + size[axis] > low[axis];
-        if (depth < -size[axis] || (depth > high[axis] - low[axis] + 80 && !leaving))
+        const int axis = exit.axis, cross = 1 - axis;
+        if ((focus[axis] - exit.entry) * exit.sign < -size[axis] ||
+            (focus[axis] - exit.sceneryEdge) * exit.sign > 120.0f)
             continue;
-        const float distance = std::max(low[cross] - focus[cross], focus[cross] - high[cross]);
+        const float distance = std::max(exit.crossMin - focus[cross], focus[cross] - exit.crossMax);
         const float influence = 1.0f - glm::smoothstep(40.0f, 140.0f, distance);
-        // The first two tiles of the trigger are visible. The rest is the offscreen run-out.
-        const float reach = 2.0f * (sideways ? TILESIZE_X : TILESIZE_Y);
-        const float edge = forward ? std::min(origin[axis], entry + reach - size[axis]) : std::max(origin[axis], entry - reach);
-        origin[axis] = glm::mix(origin[axis], edge, influence);
+        const float originAtEdge = exit.sign > 0 ? std::min(origin[axis], exit.sceneryEdge - size[axis])
+                                                : std::max(origin[axis], exit.sceneryEdge);
+        origin[axis] = glm::mix(origin[axis], originAtEdge, influence);
     }
     return glm::clamp(origin, glm::vec2(0), glm::max(glm::vec2(0), glm::vec2(LEVELPIXELSIZE_X, LEVELPIXELSIZE_Y) - size));
 }

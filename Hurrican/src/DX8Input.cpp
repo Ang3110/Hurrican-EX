@@ -299,9 +299,19 @@ void DirectInputClass::AcquireKeyboard() {}
 void DirectInputClass::UpdateJoysticks() {
     SDL_PumpEvents();
     SDL_JoystickUpdate();
-    for (int i = 0; i < JoysticksFound; i++)
-        if (Joysticks[i].Active)
-            Joysticks[i].Update();
+    for (int i = 0; i < JoysticksFound; ++i) {
+        auto &pad = Joysticks[i];
+        if (!pad.Active)
+            continue;
+        float deadzone = DefaultStickDeadzone;
+        for (const auto &player : Player) {
+            if (player.GetJoystick() == &pad) {
+                deadzone = player.stickDeadzone;
+                break;
+            }
+        }
+        pad.Update(deadzone);
+    }
 }
 
 // --------------------------------------------------------------------------------------

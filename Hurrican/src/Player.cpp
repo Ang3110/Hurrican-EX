@@ -655,7 +655,7 @@ bool PlayerClass::GetPlayerInput() {
         else {
             const auto *joystick = GetJoystick();
             for (int action = 0; action < MAX_AKTIONEN; ++action)
-                Aktion[action] = ActionPressed(action, joystick);
+                Aktion[action] = !IsRetiredWeaponSlot(action) && ActionPressed(action, joystick);
 
             // Bewegungen aufnehmen ?
             if (DEMORecording)
@@ -4147,6 +4147,11 @@ void PlayerClass::CalcAustrittsPunkt() {
 // --------------------------------------------------------------------------------------
 
 bool PlayerClass::CheckLevelExit() const {
+    // The pipe carries the whole party after its entry cue, even when both
+    // suits are still visible in a shared camera.
+    if (IsTutorialPipe(NewStage, FesteAktion))
+        return SDL_GetTicks() - stageClearStarted >= 350u;
+
     // Spieler aus Level draussen?
     return xpos + CollideRect.right < TileEngine.XOffset ||
            xpos + CollideRect.left > TileEngine.XOffset + RENDERWIDTH ||
@@ -4264,10 +4269,10 @@ void PlayerClass::ScrollFlugsack() {
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::checkWeaponSwitch() {
-    // Direct weapon selection follows the same per-player bindings as cycling.
-    if (!Console.Showing) {
-        for (int weapon = 0; weapon < 3; ++weapon)
-            if (Aktion[AKTION_WAFFE_SPREAD + weapon] && (weapon == 0 || CurrentWeaponLevel[weapon] > 0))
+    // Recordings from older builds can contain a direct weapon choice.
+    if (DEMOPlaying && !Console.Showing) {
+        for (int weapon = 0; weapon < RetiredWeaponSlots; ++weapon)
+            if (Aktion[AKTION_WAFFEN_CYCLE + 1 + weapon] && (weapon == 0 || CurrentWeaponLevel[weapon] > 0))
                 SelectedWeapon = weapon;
     }
     const bool next = Aktion[AKTION_WAFFEN_CYCLE];
