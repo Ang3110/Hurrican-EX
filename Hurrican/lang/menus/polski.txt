@@ -114,6 +114,17 @@ D-pad/LS Up-Left=Krzyżak/LS Góra-Lewo
 D-pad/LS Up-Right=Krzyżak/LS Góra-Prawo
 D-pad/LS Down-Left=Krzyżak/LS Dół-Lewo
 D-pad/LS Down-Right=Krzyżak/LS Dół-Prawo
+SOUND OPTIONS=OPCJE DŹWIĘKU
+SOUND EFFECTS=EFEKTY DŹWIĘKOWE
+MENU SOUNDS=DŹWIĘKI MENU
+back help={back} powrót
+select help={nav}    {ok} wybór
+volume help={nav}    {sides} regulacja    {back} powrót
+dismiss help={ok} / {back}
+browse help={nav}    {back} powrót
+player help={nav}: gracz
+pad name help=(Góra/Dół) litera    {sides} edycja    {ok} zapisz
+key name help=Wpisz imię    {ok} zapisz
 [credits]
 - Hurrican -
 

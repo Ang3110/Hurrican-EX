@@ -114,6 +114,17 @@ D-pad/LS Up-Left=Steuerkreuz/LS Oben-Links
 D-pad/LS Up-Right=Steuerkreuz/LS Oben-Rechts
 D-pad/LS Down-Left=Steuerkreuz/LS Unten-Links
 D-pad/LS Down-Right=Steuerkreuz/LS Unten-Rechts
+SOUND OPTIONS=AUDIOOPTIONEN
+SOUND EFFECTS=SOUNDEFFEKTE
+MENU SOUNDS=MENÜTÖNE
+back help={back} zurück
+select help={nav}    {ok} wählen
+volume help={nav}    {sides} anpassen    {back} zurück
+dismiss help={ok} / {back}
+browse help={nav}    {back} zurück
+player help={nav}: Spieler
+pad name help=(Hoch/Runter) Zeichen    {sides} ändern    {ok} speichern
+key name help=Namen eingeben    {ok} speichern
 [credits]
 - Hurrican -
 

@@ -114,6 +114,17 @@ D-pad/LS Up-Left=D-pad/LS Up-Left
 D-pad/LS Up-Right=D-pad/LS Up-Right
 D-pad/LS Down-Left=D-pad/LS Down-Left
 D-pad/LS Down-Right=D-pad/LS Down-Right
+SOUND OPTIONS=SOUND OPTIONS
+SOUND EFFECTS=SOUND EFFECTS
+MENU SOUNDS=MENU SOUNDS
+back help={back} back
+select help={nav}    {ok} select
+volume help={nav}    {sides} adjust    {back} back
+dismiss help={ok} / {back}
+browse help={nav}    {back} back
+player help={nav}: player
+pad name help=(Up/Down) letter    {sides} edit    {ok} save
+key name help=Type name    {ok} save
 [credits]
 - Hurrican -
 

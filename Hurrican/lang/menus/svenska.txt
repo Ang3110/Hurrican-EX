@@ -114,6 +114,17 @@ D-pad/LS Up-Left=Styrkors/LS Upp-Vänster
 D-pad/LS Up-Right=Styrkors/LS Upp-Höger
 D-pad/LS Down-Left=Styrkors/LS Ned-Vänster
 D-pad/LS Down-Right=Styrkors/LS Ned-Höger
+SOUND OPTIONS=LJUDINSTÄLLNINGAR
+SOUND EFFECTS=LJUDEFFEKTER
+MENU SOUNDS=MENYLJUD
+back help={back} tillbaka
+select help={nav}    {ok} välj
+volume help={nav}    {sides} justera    {back} tillbaka
+dismiss help={ok} / {back}
+browse help={nav}    {back} tillbaka
+player help={nav}: spelare
+pad name help=(Upp/Ned) bokstav    {sides} ändra    {ok} spara
+key name help=Skriv namn    {ok} spara
 [credits]
 - Hurrican -
 
