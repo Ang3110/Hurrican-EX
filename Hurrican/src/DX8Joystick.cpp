@@ -452,13 +452,18 @@ int DirectJoystickClass::MenuBinding(MenuPadButton action) const {
         switch (action) {
             case MenuPadButton::Select: return ControllerButton(HasNintendoLayout() ? SDL_CONTROLLER_BUTTON_B : SDL_CONTROLLER_BUTTON_A);
             case MenuPadButton::Back:   return ControllerButton(HasNintendoLayout() ? SDL_CONTROLLER_BUTTON_A : SDL_CONTROLLER_BUTTON_B);
+            // In Credits the south button advances and the east button goes back.
+            case MenuPadButton::CreditsForward: return ControllerButton(SDL_CONTROLLER_BUTTON_A);
+            case MenuPadButton::CreditsBack:    return ControllerButton(SDL_CONTROLLER_BUTTON_B);
             case MenuPadButton::Remove: return ControllerButton(SDL_CONTROLLER_BUTTON_Y);
             case MenuPadButton::Pause:  return ControllerButton(SDL_CONTROLLER_BUTTON_START);
         }
     }
 #endif
     switch (action) {
+        case MenuPadButton::CreditsForward:
         case MenuPadButton::Select: return RAW_ENTER;
+        case MenuPadButton::CreditsBack:
         case MenuPadButton::Back:   return RAW_BACK;
         case MenuPadButton::Remove: return RAW_DELETE;
         case MenuPadButton::Pause:
@@ -474,12 +479,12 @@ bool DirectJoystickClass::ButtonEnterPressed() const {
     return buttons[MenuBinding(MenuPadButton::Select)];
 }
 
-bool DirectJoystickClass::ButtonEscapePressed() const {
+bool DirectJoystickClass::ButtonEscapePressed(MenuPadButton action) const {
 #if SDL_VERSION_ATLEAST(2, 0, 0)
     if (controller && buttons[ControllerButton(SDL_CONTROLLER_BUTTON_BACK)])
         return true;
 #endif
-    return buttons[MenuBinding(MenuPadButton::Back)];
+    return buttons[MenuBinding(action)];
 }
 
 bool DirectJoystickClass::ButtonDeletePressed() const {

@@ -19,6 +19,9 @@
 #include <stdio.h>
 #include <time.h>
 #include <array>
+#include <chrono>
+#include <filesystem>
+#include <unordered_set>
 #include <cmath>
 #include <string>
 #include "Console.hpp"
@@ -229,6 +232,20 @@ void DrawControlBindings(const PlayerClass &player, const DirectJoystickClass *p
     MenuCell(pDefaultFont, labels.empty() ? "-" : labels.c_str(), x, y, width, rowHeight, color, 0);
 }
 
+// The frame is 360 px wide. The bright right edge is at x=339, inside the glow.
+void DrawVolumeBar(DirectGraphicsSprite &frame, DirectGraphicsSprite &fill, float right, float centerY,
+                   float scale, float fraction, D3DCOLOR color) {
+    const float x = std::round(right - 340 * scale);
+    const float y = std::round(centerY - 30 * scale);
+    const int amount = std::lround(318 * std::clamp(fraction, 0.0f, 1.0f));
+    frame.RenderSpriteScaled(x, y, std::lround(360 * scale), std::lround(60 * scale), color);
+    if (amount > 0) {
+        fill.SetRect(0, 0, amount, 19);
+        fill.RenderSpriteScaled(x + std::round(21 * scale), y + std::round(20 * scale),
+                                std::lround(amount * scale), std::lround(19 * scale), color);
+    }
+}
+
 std::string MenuPrompt(const DirectJoystickClass *pad, MenuPadButton action, int key) {
     return pad ? InputBinding::Pad(pad->MenuBinding(action)).Label(pad) : InputBinding::Key(key).Label(nullptr);
 }
@@ -285,18 +302,6 @@ MenuClass::MenuClass() {
     ShowLanguageInfoCounter = 0.0f;
     control_reassignment_occuring = false;
 
-    // DKS - Initialize NewName with just the cursor char
-    strcpy_s(NewName, "_");
-}
-
-// --------------------------------------------------------------------------------------
-// Konstruktor : Menu Grafiken freigeben
-// --------------------------------------------------------------------------------------
-
-MenuClass::~MenuClass() {
-    // Aktuelle Highscoreliste speichern
-    //
-    SaveHighscore();
 }
 
 // --------------------------------------------------------------------------------------
@@ -360,13 +365,23 @@ void MenuClass::ShowMenu() {
             pDefaultFont->DrawTextCenterAlign(320.0f, 428, MenuText("OpenGL and GCW Zero port by Pickle & Senquack"), menucolor,
                                               0);
 #endif
-    } else {
-        if (AktuellerZustand != MENUPUNKT_CREDITS && AktuellerZustand != MENUZUSTAND_ENTERNAME) {
+    }
+    if (!CommandLineParams.LowRes || AktuellerZustand == MENUPUNKT_HIGHSCORES || AktuellerZustand == MENUZUSTAND_ENTERNAME) {
+        if (AktuellerZustand != MENUPUNKT_CREDITS && !control_reassignment_occuring) {
             const bool configuring = AktuellerZustand == MENUZUSTAND_TASTEN;
             const auto &selectedPlayer = Player[CurrentPlayer];
             const auto *joystick = configuring ? selectedPlayer.GetJoystick() : DirectInput.GetJoystick(lastMenuJoystick);
             if (!configuring && lastMenuJoystick == -1) joystick = Player[0].GetJoystick();
-            std::string help = MenuText("menu help");
+            const char *message = "menu help";
+            if (AktuellerZustand == MENUPUNKT_HIGHSCORES) message = "back help";
+            else if (AktuellerZustand == MENUZUSTAND_ENTERNAME) message = joystick ? "pad name help" : "key name help";
+            else if (AktuellerZustand == MENUZUSTAND_SOUND_OPTIONS) message = "volume help";
+            else if ((AktuellerZustand == MENUZUSTAND_MAINMENU && Stage < 0) || AktuellerZustand == MENUZUSTAND_SAVEGAME)
+                message = "select help";
+            else if (AktuellerZustand == MENUZUSTAND_LOADGAME && Savegames[AktuellerPunkt].Stage < 0)
+                message = "browse help";
+            std::string help = MenuText(message);
+            ReplaceAll(help, "{sides}", MenuText(joystick ? "pad sides" : "key sides"));
             ReplaceAll(help, "{nav}", MenuText(joystick ? "pad nav" : "key nav"));
             ReplaceAll(help, "{ok}", MenuPrompt(joystick, MenuPadButton::Select, DIK_RETURN));
             ReplaceAll(help, "{back}", MenuPrompt(joystick, MenuPadButton::Back, DIK_ESCAPE));
@@ -416,64 +431,31 @@ void MenuClass::ShowMenu() {
         } break;
 
         case MENUZUSTAND_VOLUMES: {
-            constexpr int OFFSET2 = 20;
+            pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET - 20, TextArray[TEXT::MENUE_EINSTELLUNGEN], menucolor, 2);
+            const char *items[] = {MenuText("SOUND OPTIONS"), TextArray[TEXT::STEUERUNG], TextArray[TEXT::SPRACHE],
+                                   TextArray[TEXT::DETAIL_LOW + options_Detail], MenuText("DISPLAY")};
+            const int count = DirectGraphics.SupportsDisplayMenu() ? std::size(items) : std::size(items) - 1;
+            for (int row = 0; row < count; ++row)
+                pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET + (row + 1) * 35 + 12, items[row],
+                                              row == AktuellerPunkt ? menucolor : menucolor2, 2);
+        } break;
 
-            float d = static_cast<float>(pMenuFont->StringLength(TextArray[TEXT::MENUE_EINSTELLUNGEN], 2));
-            pMenuFont->DrawText(320 - d / 2.0f, ypos + OFFSET - OFFSET2, TextArray[TEXT::MENUE_EINSTELLUNGEN], menucolor,
-                                2);
-
-            // Sound / Musik Lautstärke
-            for (int i = 0; i < 2; i++) {
-                float d2 = static_cast<float>(pMenuFont->StringLength(TextArray[TEXT::SOUND + i], 2));
-
-                if (i == 0)
-                    LoadingBar.SetRect(0, 0, static_cast<int>(SoundManager.g_sound_vol / 100.0f * 318.0f), 19);
-                else
-                    LoadingBar.SetRect(0, 0, static_cast<int>(SoundManager.g_music_vol / 100.0f * 318.0f), 19);
-
-                if (i == AktuellerPunkt) {
-                    pMenuFont->DrawText(xpos + OFFSET - 20 - d2, ypos + OFFSET - OFFSET2 + (i + 2) * 35,
-                                        TextArray[TEXT::SOUND + i], menucolor, 2);
-                    LoadingScreen.RenderSprite(220, ypos + OFFSET - OFFSET2 + (i + 2) * 35 - 18, menucolor);
-                    LoadingBar.RenderSprite(241, ypos + OFFSET - OFFSET2 + (i + 2) * 35 + 2, menucolor);
-                } else {
-                    pMenuFont->DrawText(xpos + OFFSET - 20 - d2, ypos + OFFSET - OFFSET2 + (i + 2) * 35,
-                                        TextArray[TEXT::SOUND + i], menucolor2, 2);
-                    LoadingScreen.RenderSprite(220, ypos + OFFSET - OFFSET2 + (i + 2) * 35 - 18, menucolor2);
-                    LoadingBar.RenderSprite(241, ypos + OFFSET - OFFSET2 + (i + 2) * 35 + 2, menucolor2);
-                }
+        case MENUZUSTAND_SOUND_OPTIONS: {
+            pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET - 20, MenuText("SOUND OPTIONS"), menucolor, 2);
+            const char *labels[] = {MenuText("SOUND EFFECTS"), TextArray[TEXT::MUSIK], MenuText("MENU SOUNDS")};
+            const float volumes[] = {SoundManager.g_sound_vol, SoundManager.g_music_vol, SoundManager.g_menu_vol};
+            const float left = viewLeft + viewWidth * 0.08f;
+            const float right = viewLeft + viewWidth * 0.92f;
+            const float scale = std::min(1.0f, (right - left) * 0.50f / 320.0f);
+            const float labelWidth = right - left - 320 * scale - 18;
+            for (int row = 0; row < SOUND_ROW_COUNT; ++row) {
+                const float y = 216 + row * 40;
+                const auto color = row == AktuellerPunkt ? menucolor : menucolor2;
+                MenuCell(pMenuFont, labels[row], left, y, labelWidth, pMenuFont->GetYCharSize(), color, 2);
+                DrawVolumeBar(LoadingScreen, LoadingBar, right, y + pMenuFont->GetYCharSize() * 0.5f,
+                              scale, volumes[row] / 100.0f, color);
             }
-
-            // Sonstige Menu-Punkte anzeigen
-            for (int i = 2; i < 4; i++) {
-                float d2 = static_cast<float>(pMenuFont->StringLength(TextArray[TEXT::SOUND + i], 2));
-
-                // Schrift anzeigen
-                //
-                if (i == AktuellerPunkt)
-                    pMenuFont->DrawText(320.0f - d2 / 2.0f, ypos + OFFSET - OFFSET2 + (i + 2) * 35,
-                                        TextArray[TEXT::SOUND + i], menucolor, 2);
-                else
-                    pMenuFont->DrawText(320.0f - d2 / 2.0f, ypos + OFFSET - OFFSET2 + (i + 2) * 35,
-                                        TextArray[TEXT::SOUND + i], menucolor2, 2);
-            }
-
-            // Detailstufe
-            d = static_cast<float>(pMenuFont->StringLength(TextArray[TEXT::DETAIL_LOW + options_Detail], 2));
-            if (4 == AktuellerPunkt)
-                pMenuFont->DrawText(320.0f - d / 2.0f, ypos + OFFSET - OFFSET2 + (4 + 2) * 35,
-                                    TextArray[TEXT::DETAIL_LOW + options_Detail], menucolor, 2);
-            else
-                pMenuFont->DrawText(320.0f - d / 2.0f, ypos + OFFSET - OFFSET2 + (4 + 2) * 35,
-                                    TextArray[TEXT::DETAIL_LOW + options_Detail], menucolor2, 2);
-
-            if (DirectGraphics.SupportsDisplayMenu()) {
-                const auto color = AktuellerPunkt == MENUPUNKT_VOLUMES_DISPLAY ? menucolor : menucolor2;
-                pMenuFont->DrawTextCenterAlign(320.0f, ypos + OFFSET - OFFSET2 + (MENUPUNKT_VOLUMES_DISPLAY + 2) * 35,
-                                               MenuText("DISPLAY"), color, 2);
-            }
-
-        } break;  // MENUZUSTAND_VOLUMES
+        } break;
 
         case MENUZUSTAND_DISPLAY: {
             constexpr const char *aspects[] = {"AUTO", "16:9", "16:10", "4:3", "STRETCHED 4:3"};
@@ -507,14 +489,8 @@ void MenuClass::ShowMenu() {
                 const float valueWidth = std::max(216.0f, (valueRight - labelX) * 0.42f);
                 MenuCell(pMenuFont, MenuText(labels[row]), labelX, y, valueRight-labelX-valueWidth-8, pMenuFont->GetYCharSize(), color, 2);
                 if (row == DISPLAY_BRIGHTNESS) {
-                    // Use the same frame and white fill as the sound and music controls.
-                    constexpr float scale = 0.60f;
-                    const float x = std::round(valueRight - 360 * scale);
-                    const float top = std::round(y + (pMenuFont->GetYCharSize() - 60 * scale) * 0.5f);
-                    const int fill = 318 * (pendingDisplay.brightnessLevel + 1) / DisplaySettings::brightnessGains.size();
-                    LoadingScreen.RenderSpriteScaled(x, top, 216, 36, color);
-                    LoadingBar.SetRect(0, 0, fill, 19);
-                    LoadingBar.RenderSpriteScaled(x + 13, top + 12, static_cast<int>(std::round(fill * scale)), 12, color);
+                    DrawVolumeBar(LoadingScreen, LoadingBar, valueRight, y + pMenuFont->GetYCharSize() * 0.5f,
+                                  0.60f, float(pendingDisplay.brightnessLevel + 1) / DisplaySettings::brightnessGains.size(), color);
                 } else
                     MenuCell(pMenuFont, MenuText(values[row]), valueRight-valueWidth, y, valueWidth, pMenuFont->GetYCharSize(), color, 2, 1);
             }
@@ -628,7 +604,8 @@ void MenuClass::ShowMenu() {
             }
             const auto &player = Player[CurrentPlayer];
             const auto *pad = player.GetJoystick();
-            const char *help = AktuellerPunkt == MENU_TASTEN_SENSITIVITY_LINE ? "sensitivity help" : "binding help";
+            const char *help = AktuellerPunkt < MENU_TASTEN_NUM_NON_CONTROLS ? "player help" : "binding help";
+            if (AktuellerPunkt == MENU_TASTEN_SENSITIVITY_LINE && pad) help = "sensitivity help";
             if (control_reassignment_occuring)
                 help = bindingNotice ? bindingNotice : "cancel binding";
             std::string hint = MenuText(help);
@@ -644,29 +621,20 @@ void MenuClass::ShowMenu() {
             float d = static_cast<float>(pMenuFont->StringLength(TextArray[TEXT::MENUE_HIGHSCORES], 2));
             pMenuFont->DrawText(320 - d / 2.0f, ypos, TextArray[TEXT::MENUE_HIGHSCORES], menucolor, 2);
 
-            // pMenuFont->DrawText(xpos-120,  ypos+55, TextArray [TEXT::HIGHSCORE_PLATZ],  0xFFFFFFFF, 2);
             pMenuFont->DrawText(xpos - 120, ypos + 55, TextArray[TEXT::HIGHSCORE_NAME], 0xFFFFFFFF, 2);
             pMenuFont->DrawTextRightAlign(xpos + 270, ypos + 55, TextArray[TEXT::HIGHSCORE_PUNKTE], 0xFFFFFFFF, 2);
             pMenuFont->DrawTextCenterAlign(xpos + 350, ypos + 55, TextArray[TEXT::HIGHSCORE_STAGE], 0xFFFFFFFF, 2);
             pMenuFont->DrawText(xpos + 420, ypos + 55, TextArray[TEXT::HIGHSCORE_SKILL], 0xFFFFFFFF, 2);
 
-            for (int i = 0; i < MAX_HIGHSCORES; i++) {
-
-                D3DCOLOR Color = HighscoreColors[i + BlinkOffset];
-
-                //_itoa_s(i+1, Buffer, 10);
-                // pMenuFont->DrawText(xpos-90, ypos+static_cast<float>(105+i*26), Buffer, Color, 2);
-
-                pMenuFont->DrawText(xpos - 120, ypos + static_cast<float>(105 + i * 26), (strcmp(Highscores[i].Name, "!!! CHEATER !!!") == 0 ? MenuText("!!! CHEATER !!!") : Highscores[i].Name), Color, 2);
-
-                std::string strbuf = std::to_string(Highscores[i].Score);
-                pMenuFont->DrawTextRightAlign(xpos + 270, ypos + static_cast<float>(105 + i * 26), strbuf.c_str(), Color, 2);
-
-                strbuf = std::to_string(Highscores[i].Stage);
-                pMenuFont->DrawTextCenterAlign(xpos + 350, ypos + static_cast<float>(105 + i * 26), strbuf.c_str(), Color, 2);
-
-                Skills.RenderSpriteScaled(xpos + 422, ypos + static_cast<float>(105 + i * 26), 30, 30, Highscores[i].Skill,
-                                          0xFFFFFFFF);
+            for (int i = 0; i < MAX_HIGHSCORES && firstScoreRow + i < Highscores.size(); ++i) {
+                const auto &entry = Highscores[firstScoreRow + i];
+                const auto color = HighscoreColors[i + BlinkOffset];
+                const float y = ypos + 105 + i * 26;
+                const char *name = strcmp(entry.Name, "!!! CHEATER !!!") == 0 ? MenuText("!!! CHEATER !!!") : entry.Name;
+                MenuCell(pMenuFont, name, xpos - 120, y, 230, pMenuFont->GetYCharSize(), color, 2);
+                pMenuFont->DrawTextRightAlign(xpos + 270, y, std::to_string(entry.Score).c_str(), color, 2);
+                pMenuFont->DrawTextCenterAlign(xpos + 350, y, std::to_string(entry.Stage).c_str(), color, 2);
+                Skills.RenderSpriteScaled(xpos + 422, y, 30, 30, entry.Skill, 0xFFFFFFFF);
             }
 
             // Highscore-Farben blinken lassen
@@ -681,16 +649,13 @@ void MenuClass::ShowMenu() {
         } break;  // HIGHSCORE
 
         case MENUZUSTAND_ENTERNAME: {
-            pMenuFont->DrawTextCenterAlign(320, ypos + 90, TextArray[TEXT::WAHNSINN], D3DCOLOR_RGBA(255, 255, 255, 255),
-                                           2);
-
-            pMenuFont->DrawTextCenterAlign(320, ypos + 180, TextArray[TEXT::NAMEN_EINGEBEN],
-                                           D3DCOLOR_RGBA(255, 255, 255, 255), 2);
-
-            std::string Buffer(TextArray[TEXT::NEUE_HIGHSCORE]);
-            Buffer.append(std::to_string(NewRank + 1));
-
-            pMenuFont->DrawTextCenterAlign(320, ypos + 150, Buffer.c_str(), D3DCOLOR_RGBA(255, 255, 255, 255), 2);
+            pMenuFont->DrawTextCenterAlign(320, ypos + 90, TextArray[TEXT::MENUE_HIGHSCORES], menucolor, 2);
+            const std::string score = std::string(TextArray[TEXT::HIGHSCORE_PUNKTE]) + "  " + std::to_string(NewScore);
+            pMenuFont->DrawTextCenterAlign(320, ypos + 150, score.c_str(), menucolor, 2);
+            pMenuFont->DrawTextCenterAlign(320, ypos + 180, TextArray[TEXT::NAMEN_EINGEBEN], menucolor, 2);
+            const std::string name = NewName + (nameLetter ? nameLetter : '_');
+            pMenuFont->DrawTextCenterAlign(321, ypos + 231, name.c_str(), 0xff000080, 2);
+            pMenuFont->DrawTextCenterAlign(320, ypos + 230, name.c_str(), menucolor, 2);
         } break;  // ENTERNAME
 
         case MENUPUNKT_CREDITS: {
@@ -729,35 +694,12 @@ void MenuClass::ShowMenu() {
                                                   lines[row].c_str(), Color, 0);
             }
 
-            // Credits scrollen
-            CreditsCounter -= Timer.sync(0.7f * scale_factor);  // Credits-Delay veringern
-
-            // Bei Taste nach unten schneller scrollen
-            //
-            if (KeyDown(DIK_DOWN) || KeyDown(DIK_NUMPAD2))
-                CreditsCounter -= Timer.sync(2.0f * scale_factor);
-
-            // Bei Taste nach oben langsamer werden
-            //
-            if (KeyDown(DIK_UP) || KeyDown(DIK_NUMPAD8))
-                CreditsCounter = (0.5f * scale_factor);
-
-            while (CreditsCounter < 0.0f)  // Ein Pixel weiterscrollen ?
-            {
-                CreditsCounter += (0.5f * scale_factor);  // Dann neues Delay setzen
-                CreditsPosition += 1.0f * scale_factor;   // und Pixel weiterscrollen
-                if (CreditsPosition >= yoff_inc)          // 12 Pixelgrenze überschritten ?
-                {
-                    CreditsPosition = 0;  // Dann wieder zurücksetzen
-                    CreditsOffset++;      // Und im Char-Array eine zeile weiter
-
-                    // Credits zuende ?
-                    // Dann von vorne beginnen
-                    //
-                    if (CreditsOffset >= num_lines + static_cast<int>(lines.size()))
-                        CreditsOffset = 0;
-                }
-            }
+            const float speed = creditsFastForward ? 5.0f : 1.0f;
+            const float pos = CreditsOffset * yoff_inc + CreditsPosition + Timer.sync(1.4f * scale_factor * speed);
+            const float length = (num_lines + lines.size()) * yoff_inc;
+            const float wrapped = std::fmod(pos, length);
+            CreditsOffset = static_cast<int>(wrapped / yoff_inc);
+            CreditsPosition = wrapped - CreditsOffset * yoff_inc;
         } break;  // CREDITS
 
         case MENUZUSTAND_TUTORIAL: {
@@ -927,14 +869,27 @@ void MenuClass::DoMenu() {
 
     bool selected = false;
 
-    const bool musicSelected = AktuellerZustand == MENUZUSTAND_VOLUMES && AktuellerPunkt == MENUPUNKT_VOLUMES_MUSIC;
-    if (!musicSelected)
-        musicAdjustmentDirection = 0;
+    const bool sliders = AktuellerZustand == MENUZUSTAND_SOUND_OPTIONS;
+    const bool credits = AktuellerZustand == MENUPUNKT_CREDITS;
+    const bool hasRows = !credits && AktuellerZustand != MENUPUNKT_HIGHSCORES && AktuellerZustand != MENUZUSTAND_ENTERNAME;
+    if (!sliders) volumeAdjustmentDirection = 0;
+    bool creditsForwardHeld = KeyDown(DIK_RETURN) || KeyDown(DIK_SPACE) || KeyDown(DIK_DOWN) || KeyDown(DIK_NUMPAD2);
 
     bool menuControllersReleased = true;
     int navigationSlot = -1;
     for (int slot = DirectInput.NextJoystick(-1); slot >= 0; slot = DirectInput.NextJoystick(slot)) {
         const auto &joystick = DirectInput.Joysticks[slot];
+        if (credits) {
+            const bool forward = joystick.ButtonPressed(joystick.MenuBinding(MenuPadButton::CreditsForward));
+            const bool back = joystick.ButtonEscapePressed(MenuPadButton::CreditsBack);
+            creditsForwardHeld |= forward;
+            if (forward || back) menuControllersReleased = false;
+            if (back) {
+                joy_escape = true;
+                lastMenuJoystick = slot;
+            }
+            continue;
+        }
         bool right = false, left = false, down = false, up = false;
         const int pov = joystick.JoystickPOV;
         if (pov != -1) {
@@ -963,7 +918,7 @@ void MenuClass::DoMenu() {
 
         menuControllersReleased = false;
         if (navigationSlot >= 0 || control_reassignment_occuring ||
-            (input_counter < INPUT_DELAY && !(musicSelected && (left || right))))
+            (input_counter < INPUT_DELAY && !(sliders && (left || right))))
             continue;
         navigationSlot = slot;
         lastMenuJoystick = slot;
@@ -975,7 +930,9 @@ void MenuClass::DoMenu() {
         joy_escape = escape;
     }
 
-    if ((KeyDown(DIK_SPACE) || KeyDown(DIK_RETURN) || joy_enter) && AuswahlPossible && !control_reassignment_occuring) {
+    creditsFastForward = credits && creditsForwardHeld;
+
+    if (hasRows && (KeyDown(DIK_SPACE) || KeyDown(DIK_RETURN) || joy_enter) && AuswahlPossible && !control_reassignment_occuring) {
         input_counter = 0.0f;
         selected = true;
     }
@@ -1019,7 +976,7 @@ void MenuClass::DoMenu() {
         return;  // Do not accept menu input until language counter reaches 0
     }
 
-    if (AuswahlPossible && !control_reassignment_occuring && (KeyDown(DIK_NUMPAD8) || KeyDown(DIK_UP) || joy_up)) {
+    if (hasRows && AuswahlPossible && !control_reassignment_occuring && (KeyDown(DIK_NUMPAD8) || KeyDown(DIK_UP) || joy_up)) {
         input_counter = 0.0f;
         AuswahlPossible = false;
         AktuellerPunkt--;
@@ -1037,7 +994,7 @@ void MenuClass::DoMenu() {
         }
     }
 
-    if (AuswahlPossible && !control_reassignment_occuring && (KeyDown(DIK_NUMPAD2) || KeyDown(DIK_DOWN) || joy_down)) {
+    if (hasRows && AuswahlPossible && !control_reassignment_occuring && (KeyDown(DIK_NUMPAD2) || KeyDown(DIK_DOWN) || joy_down)) {
         input_counter = 0.0f;
         AuswahlPossible = false;
         AktuellerPunkt++;
@@ -1113,13 +1070,14 @@ void MenuClass::DoMenu() {
                         SoundManager.FadeSong(MUSIC::MENU, -5.0f, 0, false);
                         SoundManager.FadeSong(MUSIC::HIGHSCORE, 5.0f, 100, false);
                         AktuellerZustand = MENUPUNKT_HIGHSCORES;
-                        AktuellerPunkt = MENUZUSTAND_ENTERNAME;
+                        firstScoreRow = 0;
+                        AktuellerPunkt = 0;
                         break;
                     case MENUPUNKT_CREDITS:
                         SoundManager.StopSong(MUSIC::MENU, false);
                         SoundManager.PlaySong(MUSIC::CREDITS, false);
                         SoundManager.SetSongVolume(MUSIC::CREDITS, 100);
-                        CreditsCounter = 0.0f;
+                        creditsFastForward = false;
                         AktuellerZustand = MENUPUNKT_CREDITS;
                         break;
                     case MENUPUNKT_END:
@@ -1145,74 +1103,35 @@ void MenuClass::DoMenu() {
             if (AktuellerPunkt > last)
                 AktuellerPunkt = 0;
 
-            if (AktuellerPunkt == MENUPUNKT_VOLUMES_SOUND || AktuellerPunkt == MENUPUNKT_VOLUMES_MUSIC) {
-                const bool lower = KeyDown(DIK_NUMPAD4) || KeyDown(DIK_LEFT) || joy_left;
-                const bool raise = KeyDown(DIK_NUMPAD6) || KeyDown(DIK_RIGHT) || joy_right;
-                if (AktuellerPunkt == MENUPUNKT_VOLUMES_MUSIC) {
-                    const int direction = static_cast<int>(raise) - static_cast<int>(lower);
-                    const Uint32 now = SDL_GetTicks();
-                    if (direction != 0 && (direction != musicAdjustmentDirection || now - musicAdjustmentTime >= 150)) {
-                        constexpr float step = 5.0f;
-                        const float position = SoundManager.g_music_vol / step;
-                        const float index = direction > 0 ? std::floor(position) : std::ceil(position);
-                        SoundManager.SetVolumes(SoundManager.g_sound_vol, (index + direction) * step);
-                        musicAdjustmentTime = now;
-                    }
-                    musicAdjustmentDirection = direction;
-                } else if (lower != raise) {
-                    const float change = Timer.sync(lower ? -5.0f : 5.0f);
-                    SoundManager.SetVolumes(SoundManager.g_sound_vol + change, SoundManager.g_music_vol);
-                }
-            }
-
-            // Punkt gewählt
-            //
             if (selected) {
                 AuswahlPossible = false;
-
-                // Keyboard konfigurieren
-                //
-                if (AktuellerPunkt == 2) {
-                    CurrentPlayer = 0;
-                    AktuellerZustand = MENUZUSTAND_TASTEN;
-                    AktuellerPunkt = 0;
-                    control_reassignment_occuring = false;
+                switch (AktuellerPunkt) {
+                    case MENUPUNKT_VOLUMES_SOUND:
+                        AktuellerZustand = MENUZUSTAND_SOUND_OPTIONS;
+                        AktuellerPunkt = SOUND_EFFECTS_ROW;
+                        break;
+                    case MENUPUNKT_VOLUMES_TASTEN:
+                        CurrentPlayer = 0;
+                        AktuellerZustand = MENUZUSTAND_TASTEN;
+                        AktuellerPunkt = 0;
+                        control_reassignment_occuring = false;
+                        break;
+                    case MENUPUNKT_VOLUMES_LANGUAGE:
+                        AktuellerZustand = MENUZUSTAND_LANGUAGE;
+                        AktuellerPunkt = 0;
+                        break;
+                    case MENUPUNKT_VOLUMES_DETAILS:
+                        options_Detail = options_Detail == DETAIL_MAXIMUM ? DETAIL_LOW : options_Detail + 1;
+                        PartikelSystem.SetParticleCount();
+                        break;
+                    case MENUPUNKT_VOLUMES_DISPLAY:
+                        pendingDisplay = DirectGraphics.GetDisplaySettings();
+                        displayStatus = nullptr;
+                        AktuellerZustand = MENUZUSTAND_DISPLAY;
+                        AktuellerPunkt = DISPLAY_MODE;
+                        break;
                 }
-
-                // DKS - This was already commented out:
-                /*
-                                // Joystick Optionen
-                                //
-                                if (AktuellerPunkt == 3 && JoystickFound == true)
-                                {
-                                    AktuellerZustand = MENUZUSTAND_BUTTONS;
-                                    AktuellerPunkt   = 0;
-                                    locked			 = false;
-                                }
-                */
-
-                // Sprache wählen
-                //
-                if (AktuellerPunkt == 3) {
-                    AktuellerZustand = MENUZUSTAND_LANGUAGE;
-                    AktuellerPunkt = 0;
-                }
-
-                // Sprache wählen
-                //
-                if (AktuellerPunkt == MENUPUNKT_VOLUMES_DISPLAY) {
-                    pendingDisplay = DirectGraphics.GetDisplaySettings();
-                    displayStatus = nullptr;
-                    AktuellerZustand = MENUZUSTAND_DISPLAY;
-                    AktuellerPunkt = DISPLAY_MODE;
-                } else if (AktuellerPunkt == MENUPUNKT_VOLUMES_DETAILS) {
-                    options_Detail++;
-
-                    if (options_Detail > DETAIL_MAXIMUM)
-                        options_Detail = DETAIL_LOW;
-
-                    PartikelSystem.SetParticleCount();
-                }
+                SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
             }
 
             // zurück zum Hauptmenu ?
@@ -1225,6 +1144,35 @@ void MenuClass::DoMenu() {
                 SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
             }
         } break;  // Sound / Musik Lautstärke
+
+        case MENUZUSTAND_SOUND_OPTIONS: {
+            AktuellerPunkt = (AktuellerPunkt + SOUND_ROW_COUNT) % SOUND_ROW_COUNT;
+            if ((KeyDown(DIK_ESCAPE) || joy_escape) && AuswahlPossible) {
+                SaveConfig();
+                AuswahlPossible = false;
+                input_counter = 0.0f;
+                AktuellerZustand = MENUZUSTAND_VOLUMES;
+                AktuellerPunkt = MENUPUNKT_VOLUMES_SOUND;
+                SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
+                break;
+            }
+            const bool left = KeyDown(DIK_LEFT) || KeyDown(DIK_NUMPAD4) || joy_left;
+            const bool right = KeyDown(DIK_RIGHT) || KeyDown(DIK_NUMPAD6) || joy_right;
+            const int direction = int(right) - int(left);
+            const Uint32 now = SDL_GetTicks();
+            if (direction && (direction != volumeAdjustmentDirection || now - volumeAdjustmentTime >= 150)) {
+                float volumes[] = {SoundManager.g_sound_vol, SoundManager.g_music_vol, SoundManager.g_menu_vol};
+                constexpr float step = 5.0f;
+                const float previous = volumes[AktuellerPunkt];
+                const float index = direction > 0 ? std::floor(previous / step) : std::ceil(previous / step);
+                volumes[AktuellerPunkt] = std::clamp((index + direction) * step, 0.0f, 100.0f);
+                SoundManager.SetVolumes(volumes[0], volumes[1], volumes[2]);
+                if (AktuellerPunkt == SOUND_MENU_ROW && previous != volumes[AktuellerPunkt])
+                    SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
+                volumeAdjustmentTime = now;
+            }
+            volumeAdjustmentDirection = direction;
+        } break;
 
         case MENUZUSTAND_DISPLAY: {
             constexpr int rowCount = DISPLAY_LAST + 1;
@@ -1521,7 +1469,6 @@ void MenuClass::DoMenu() {
                     SoundManager.SetSongVolume(MUSIC::MENU, 0);
                     SoundManager.FadeSong(MUSIC::CREDITS, -5.0f, 0, false);
                     SoundManager.FadeSong(MUSIC::MENU, 5.0f, 100, false);
-                    CreditsCounter = 0.0f;
                     AktuellerPunkt = 4;
                 }
 
@@ -1539,13 +1486,7 @@ void MenuClass::DoMenu() {
         } break;  // Credits und Highscore
 
         case MENUZUSTAND_ENTERNAME: {
-            // DKS - Modified extensively to allow joystick name entry
-            static unsigned char Taste;
-            static bool possible = false;
-
-            int newname_len = strlen(NewName);
-            int newname_maxlen = 16;
-
+            constexpr size_t maxNameLength = 16;
             if (CommandLineParams.Arcade)
             {
                 for (int i = 0; i < 2; i++)
@@ -1564,142 +1505,61 @@ void MenuClass::DoMenu() {
                         joy_enter = true;
                 }
             }
-            if (joy_right) {
+            if (((!CommandLineParams.Arcade && KeyDown(DIK_RETURN)) || joy_enter) && AuswahlPossible) {
+                AuswahlPossible = false;
                 input_counter = 0.0f;
-                if (newname_len < newname_maxlen && newname_len > 0 && NewName[newname_len - 1] != '_') {
-                    NewName[newname_len] = '_';  // Add prompt char
-                    NewName[newname_len + 1] = '\0';
-                    newname_len++;
+                std::string name = NewName;
+                if (nameLetter) name += nameLetter;
+                const auto end = name.find_last_not_of(' ');
+                if (end != std::string::npos) {
+                    SubmitScore(name.substr(0, end + 1));
+                    AktuellerZustand = MENUPUNKT_HIGHSCORES;
+                    SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
                 }
-            } else if (joy_left) {
+                break;
+            }
+
+            if (joy_up || joy_down || joy_left || joy_right) {
                 input_counter = 0.0f;
-                if (newname_len > 1) {
-                    NewName[newname_len - 2] = '_';
-                    NewName[newname_len - 1] = '\0';
-                    newname_len--;
-                }
-            } else if (joy_up) {
-                input_counter = 0.0f;
-                if (newname_len > 0) {
-                    // Chars 97-122 are a..z, Chars 48-57 are 0..9, Space is 32
-                    if (NewName[newname_len - 1] == 'Z') {
-                        NewName[newname_len - 1] = '0';  // Number '0'
-                    } else if (NewName[newname_len - 1] == '9' || NewName[newname_len - 1] == '_') {
-                        NewName[newname_len - 1] = 'A';
-                    } else {
-                        NewName[newname_len - 1]++;
-                    }
-                }
-            } else if (joy_down) {
-                input_counter = 0.0f;
-                if (newname_len > 0) {
-                    // Chars 97-122 are a..z, Chars 48-57 are 0..9, Space is 32
-                    if (NewName[newname_len - 1] == 'A' || NewName[newname_len - 1] == '_') {
-                        NewName[newname_len - 1] = '9';
-                    } else if (NewName[newname_len - 1] == '0') {
-                        NewName[newname_len - 1] = 'Z';
-                    } else {
-                        NewName[newname_len - 1]--;
-                    }
+                if (joy_left) {
+                    if (nameLetter) nameLetter = 0;
+                    else if (!NewName.empty()) NewName.pop_back();
+                } else if (joy_right && nameLetter) {
+                    NewName += nameLetter;
+                    nameLetter = 0;
+                } else if ((joy_up || joy_down) && NewName.size() < maxNameLength) {
+                    const std::string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+                    const auto current = letters.find(nameLetter);
+                    const size_t next = current == std::string::npos ? (joy_up ? 0 : letters.size() - 1)
+                        : (current + (joy_up ? 1 : letters.size() - 1)) % letters.size();
+                    nameLetter = letters[next];
                 }
             }
 
-            if (!KeyDown(DIK_RETURN) && !joy_enter)
-                AuswahlPossible = true;
-
-            if (((!CommandLineParams.Arcade && KeyDown(DIK_RETURN)) || joy_enter) && AuswahlPossible == true) {
-                input_counter = 0.0f;
-                // Strip trailing cursor char
-                if (newname_len > 0 && NewName[newname_len - 1] == '_') {
-                    NewName[newname_len - 1] = '\0';
-                    newname_len--;
+            if (CommandLineParams.Arcade) break;
+            if (lastNameKey >= 0 && KeyDown(lastNameKey)) break;
+            lastNameKey = -1;
+            for (int key = 0; key < 256; ++key) {
+                if (!KeyDown(key)) continue;
+                if (key == DIK_BACK) {
+                    if (nameLetter) nameLetter = 0;
+                    else if (!NewName.empty()) NewName.pop_back();
+                } else if (key == DIK_SPACE) {
+                    if (NewName.empty() || NewName.size() >= maxNameLength || NewName.back() == ' ') continue;
+                    NewName += ' ';
+                } else {
+                    const char *label = GetKeyName(key);
+                    if (!label || strlen(label) != 1 || NewName.size() >= maxNameLength) continue;
+                    const int ch = std::toupper(static_cast<unsigned char>(label[0]));
+                    if (!((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9'))) continue;
+                    NewName += static_cast<char>(ch);
+                    nameLetter = 0;
                 }
-
-                // Neuen Namen an die neue Position setzen
-                strcpy_s(Highscores[NewRank].Name, 32-1, NewName);
-
-                Highscores[NewRank].Stage = NewStage;
-                Highscores[NewRank].Skill = NewSkill;
-
-                // Und zurück ins Hauptmenu und dort die Highscores anzeigen
-                SpielZustand = GameStateEnum::MAINMENU;
-                AktuellerZustand = MENUPUNKT_HIGHSCORES;
-
-                SoundManager.SetSongVolume(MUSIC::MENU, 0.0f);
-
-                // Highscore noch sichern
-                SaveHighscore();
+                lastNameKey = key;
+                lastMenuJoystick = -2;
+                SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
+                break;
             }
-
-            DirectInput.UpdateTastatur();
-
-            if (possible == false) {
-                possible = true;
-
-                // Test whether the pressed key was released
-                if ((!CommandLineParams.Arcade && (KeyDown(Taste) || KeyDown(DIK_BACK) || KeyDown(DIK_SPACE))) || joy_left || joy_right || joy_up ||
-                    joy_down)
-                    possible = false;
-            }
-
-            for (int i = 0; i < 256; i++)  // Puffer durchgehen
-                if (!CommandLineParams.Arcade && KeyDown(i) && possible == true) {
-                    possible = false;
-
-                    if (KeyDown(DIK_BACK)) {
-                        // DKS - added in missing/disabled backspace support
-                        if (newname_len > 1) {
-                            SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
-                            NewName[newname_len - 2] = '_';
-                            NewName[newname_len - 1] = '\0';
-                            newname_len--;
-                        }
-                    } else if (KeyDown(DIK_SPACE)) {
-                        // DKS - added in missing/disabled space support
-                        // Only insert a space if the string is not empty
-                        if (newname_len > 1 && NewName[newname_len - 1] == '_' && newname_len < newname_maxlen) {
-                            SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
-                            NewName[newname_len - 1] = ' ';
-                            NewName[newname_len] = '_';
-                            NewName[newname_len + 1] = '\0';
-                            newname_len++;
-                        }
-
-                    } else {
-                        Taste = i;
-                        if (strlen(GetKeyName(Taste)) == 1 && newname_len < newname_maxlen) {
-                            char keyname[2];
-                            strcpy_s(keyname, GetKeyName(Taste));
-                            keyname[0] = toupper(keyname[0]);
-                            if ((keyname[0] >= 'A' && keyname[0] <= 'Z') || (keyname[0] >= '0' && keyname[0] <= '9')) {
-                                SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
-                                // NewName should already have a trailing underscore, indicating the cursor..
-                                //  replace it with the new char and a new underscore
-                                if (newname_len > 0) {
-                                    NewName[newname_len - 1] = keyname[0];
-                                    NewName[newname_len] = '_';
-                                    NewName[newname_len + 1] = '\0';
-                                    newname_len++;
-                                } else {
-                                    NewName[0] = keyname[0];
-                                    NewName[1] = '_';
-                                    NewName[2] = '\0';
-                                    newname_len = 2;
-                                }
-                            }
-                        }
-                    }
-                }
-
-            // Aktuellen Namen azeigen
-            char Buffer[32];
-            snprintf(Buffer, 32, "%s", NewName);
-            pMenuFont->DrawTextCenterAlign(319, ypos + 230, Buffer, D3DCOLOR_RGBA(0, 0, 255, 255), 2);
-            pMenuFont->DrawTextCenterAlign(321, ypos + 230, Buffer, D3DCOLOR_RGBA(0, 0, 255, 255), 2);
-            pMenuFont->DrawTextCenterAlign(320, ypos + 229, Buffer, D3DCOLOR_RGBA(0, 0, 255, 255), 2);
-            pMenuFont->DrawTextCenterAlign(320, ypos + 231, Buffer, D3DCOLOR_RGBA(0, 0, 255, 255), 2);
-            pMenuFont->DrawTextCenterAlign(320, ypos + 230, Buffer, D3DCOLOR_RGBA(255, 255, 255, 255), 2);
-
         } break;  // Namen eingeben
 
         // Neues Spiel starten / Savegame laden
@@ -2080,140 +1940,109 @@ void MenuClass::ShowSavegames(int Highlight) {
 // --------------------------------------------------------------------------------------
 // Highscore checksum
 // --------------------------------------------------------------------------------------
-inline long CalcChecksum(const HighscoreStruct& Highscore) {
-
-    long Pruefsumme = 0;
-    unsigned int const nameLen = strlen(Highscore.Name);
-    for (unsigned int j = 0; j < nameLen; j++)
-        Pruefsumme += Highscore.Name[j];
-
-    Pruefsumme += nameLen + Highscore.Score + Highscore.Stage + Highscore.Skill;
-    return Pruefsumme;
+namespace {
+int32_t ScoreChecksum(const HighscoreStruct &entry) {
+    uint32_t sum = static_cast<uint32_t>(entry.Score) + entry.Stage + entry.Skill;
+    for (const char *ch = entry.Name; *ch; ++ch) sum += 1 + *ch;
+    return static_cast<int32_t>(sum);
 }
 
-// --------------------------------------------------------------------------------------
-// Highscore-Liste laden
-// --------------------------------------------------------------------------------------
+std::string ScoreNameKey(std::string name) {
+    const auto begin = name.find_first_not_of(' ');
+    if (begin == std::string::npos) return {};
+    name = name.substr(begin, name.find_last_not_of(' ') - begin + 1);
+    for (char &ch : name) if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
+    return name;
+}
+
+void ConvertScoreEndian(HighscoreStruct &entry) {
+    entry.Score = FixEndian(entry.Score);
+    entry.Stage = FixEndian(entry.Stage);
+    entry.Skill = FixEndian(entry.Skill);
+    entry.Pruefsumme = FixEndian(entry.Pruefsumme);
+}
+
+bool HigherScore(const HighscoreStruct &a, const HighscoreStruct &b) {
+    return a.Score > b.Score;
+}
+} // namespace
 
 void MenuClass::LoadHighscore() {
-
-    // Versuchen, die Highscore Datei zu öffnen
-    // falls sie nicht existiert oder es eine Fehler gibt, wird die Standard
-    // Highscore gesetzt
-    std::string name = g_save_ext + "/Hurrican.hsl";
-    std::ifstream Datei(name, std::ifstream::binary);
-
-    // Fehler beim Öffnen ? Dann standard Highscore setzen
-    //
-    if (!Datei)
-        ResetHighscore();
-
-    else {
-        // Ansonsten Scores auslesen
-        //
-        for (int i = 0; i < MAX_HIGHSCORES; i++)
-            Datei.read(reinterpret_cast<char *>(&Highscores[i]), sizeof(Highscores[i]));
-
-        // Und Datei wieder schliessen
-        //
-        Datei.close();
-
-        // Checken ob die Pruefsumme noch stimmt
-        // und nur wenn diese stimmt die Highscore übernehmen
-        // ansonsten wieder standard Highscore setzen
-
-        for (int i = 0; i < MAX_HIGHSCORES; i++) {
-
-            Highscores[i].Score = FixEndian(Highscores[i].Score);
-            Highscores[i].Stage = FixEndian(Highscores[i].Stage);
-            Highscores[i].Skill = FixEndian(Highscores[i].Skill);
-            Highscores[i].Pruefsumme = FixEndian(Highscores[i].Pruefsumme);
-
-            // Sanity check
-            if (Highscores[i].Skill < SKILL_EASY ||
-                Highscores[i].Skill > SKILL_HURRICAN) {
-                Highscores[i].Skill = SKILL_EASY;
-            }
-            
-            long Pruefsumme = CalcChecksum(Highscores[i]);
-
-            // Pruefsumme stimmt nicht mehr ?
-            //
-            if (Pruefsumme != Highscores[i].Pruefsumme) {
-                strcpy_s(Highscores[i].Name, "!!! CHEATER !!!");
-                Highscores[i].Stage = 0;
-            }
+    Highscores.clear();
+    std::ifstream file(std::filesystem::u8path(g_save_ext) / "Hurrican.hsl", std::ios::binary);
+    HighscoreStruct entry{};
+    while (file.read(reinterpret_cast<char *>(&entry), sizeof(entry))) {
+        ConvertScoreEndian(entry);
+        entry.Name[sizeof(entry.Name) - 1] = '\0';
+        if (entry.Skill < SKILL_EASY || entry.Skill > SKILL_HURRICAN) entry.Skill = SKILL_EASY;
+        if (entry.Pruefsumme != ScoreChecksum(entry)) {
+            strcpy_s(entry.Name, "!!! CHEATER !!!");
+            entry.Stage = 0;
         }
+        if (!ScoreNameKey(entry.Name).empty()) Highscores.push_back(entry);
     }
+    if (Highscores.empty()) {
+        ResetHighscore();
+        return;
+    }
+    std::stable_sort(Highscores.begin(), Highscores.end(), HigherScore);
+    std::unordered_set<std::string> names;
+    Highscores.erase(std::remove_if(Highscores.begin(), Highscores.end(), [&](const auto &row) {
+        return !names.insert(ScoreNameKey(row.Name)).second;
+    }), Highscores.end());
 }
-
-// --------------------------------------------------------------------------------------
-// Highscore-Liste speichern
-// --------------------------------------------------------------------------------------
 
 void MenuClass::SaveHighscore() {
-
-    // Highscore Datei öffnen
-    std::string name = g_save_ext + "/Hurrican.hsl";
-    std::ofstream Datei(name, std::ofstream::binary);
-
-    // Fehler beim Öffnen ? Dann standard Highscore setzen
-    //
-    if (!Datei)
-        ResetHighscore();
-
-    else {
-        // Ansonsten Scores speichern
-        //
-        for (int i = 0; i < MAX_HIGHSCORES; i++) {
-            // Prüfsumme erstellen
-            //
-            Highscores[i].Pruefsumme = CalcChecksum(Highscores[i]);
-
-            // SixK - SWAP TO LITTLE ENDIAN before saving (Tweaked by DKS)
-            Highscores[i].Score = FixEndian(Highscores[i].Score);
-            Highscores[i].Stage = FixEndian(Highscores[i].Stage);
-            Highscores[i].Skill = FixEndian(Highscores[i].Skill);
-            Highscores[i].Pruefsumme = FixEndian(Highscores[i].Pruefsumme);
-
-            // Und Eintrag speichern
-            //
-            Datei.write(reinterpret_cast<char *>(&Highscores[i]), sizeof(Highscores[i]));
-
-            // SixK - SWAP TO BIG ENDIAN Again once datas have been written
-            Highscores[i].Score = FixEndian(Highscores[i].Score);
-            Highscores[i].Stage = FixEndian(Highscores[i].Stage);
-            Highscores[i].Skill = FixEndian(Highscores[i].Skill);
-            Highscores[i].Pruefsumme = FixEndian(Highscores[i].Pruefsumme);
-        }
+    namespace fs = std::filesystem;
+    const auto directory = fs::u8path(g_save_ext);
+    const auto serial = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto temp = directory / ("scores-" + std::to_string(serial) + ".tmp");
+    std::ofstream file(temp, std::ios::binary);
+    for (auto entry : Highscores) {
+        entry.Pruefsumme = ScoreChecksum(entry);
+        ConvertScoreEndian(entry);
+        file.write(reinterpret_cast<const char *>(&entry), sizeof(entry));
     }
-
-    // Und Datei wieder schliessen
-    //
-    Datei.close();
+    file.close();
+    std::error_code error;
+    if (file) fs::rename(temp, directory / "Hurrican.hsl", error);
+    if (!file || error) {
+        Protokoll << "Could not save high scores in " << directory << std::endl;
+        fs::remove(temp, error);
+    }
 }
 
-// --------------------------------------------------------------------------------------
-// Highscore-Liste mit Standardwerten resetten
-// --------------------------------------------------------------------------------------
-
 void MenuClass::ResetHighscore() {
-    char HighscoreNames[MAX_HIGHSCORES][30] = {
-        "EISWUXE", "TURRI", "MANFRED", "CHRIS", "ANDREAS", "JULIAN", "RAMIRO", "PETER", "CELAL", "MARKUS",
+    constexpr const char *names[] = {
+        "EISWUXE", "TURRI", "MANFRED", "CHRIS", "ANDREAS", "JULIAN", "RAMIRO", "PETER", "CELAL", "MARKUS"
     };
-
-    for (int i = 0; i < MAX_HIGHSCORES; i++) {
-        Highscores[i].Score = (MAX_HIGHSCORES - i) * 10000;
-        Highscores[i].Skill = i % 4;
-        Highscores[i].Stage = MAX_HIGHSCORES - i;
-
-        if (Highscores[i].Stage > 9)
-            Highscores[i].Stage = 9;
-
-        strcpy_s(Highscores[i].Name, HighscoreNames[i]);
-
-        Highscores[i].Pruefsumme = CalcChecksum(Highscores[i]);
+    Highscores.resize(MAX_HIGHSCORES);
+    for (int i = 0; i < MAX_HIGHSCORES; ++i) {
+        auto &entry = Highscores[i];
+        entry = {};
+        strcpy_s(entry.Name, names[i]);
+        entry.Score = (MAX_HIGHSCORES - i) * 10000;
+        entry.Skill = i % 4;
+        entry.Stage = std::min(MAX_HIGHSCORES - i, 9);
     }
+}
+
+void MenuClass::SubmitScore(const std::string &name) {
+    const std::string key = ScoreNameKey(name);
+    auto row = std::find_if(Highscores.begin(), Highscores.end(), [&](const auto &entry) {
+        return ScoreNameKey(entry.Name) == key;
+    });
+    if (row != Highscores.end()) Highscores.erase(row);
+    HighscoreStruct entry{};
+    strcpy_s(entry.Name, name.c_str());
+    entry.Score = NewScore;
+    entry.Stage = NewStage;
+    entry.Skill = NewSkill;
+    const auto position = std::upper_bound(Highscores.begin(), Highscores.end(), entry, HigherScore);
+    const auto rank = position - Highscores.begin();
+    firstScoreRow = rank >= MAX_HIGHSCORES ? rank - (MAX_HIGHSCORES - 1) : 0;
+    Highscores.insert(position, entry);
+    SaveHighscore();
 }
 
 // --------------------------------------------------------------------------------------
@@ -2273,52 +2102,20 @@ void MenuClass::ShowLanguageInfo() {
 // --------------------------------------------------------------------------------------
 
 void MenuClass::CheckForNewHighscore() {
-    AktuellerZustand = MENUPUNKT_HIGHSCORES;
     SoundManager.StopSongs();
     SoundManager.StopSounds();
     SoundManager.PlaySong(MUSIC::HIGHSCORE, false);
-
-    // Feststellen ob wir eine neue Highscore erreicht haben
-    //
-    NewScore = 0;
-    NewRank = 0;
+    // Co-op uses the same shared score as the HUD and saved game.
+    NewScore = Player[0].Score;
+    NewStage = Stage;
+    NewSkill = Skill;
+    NewName.clear();
+    nameLetter = 0;
+    lastNameKey = -1;
+    firstScoreRow = 0;
     AktuellerPunkt = 0;
-    // DKS - Initialize NewName with just the cursor char
-    strcpy_s(NewName, "_");
-
-    // Alle Highscores durchgehen und vergleichen
-    //
-    bool besser = false;
-
-    for (int j = 0; j < MAX_HIGHSCORES; j++)
-        if (Player[0].Score >= Highscores[j].Score && besser == false) {
-            besser = true;
-
-            // Ab der Stelle wo ein Namen eingefügt wird eine Zeile runterscrollen
-            //
-            for (int k = MAX_HIGHSCORES - 1; k > j; k--) {
-                Highscores[k].Score = Highscores[k - 1].Score;
-                Highscores[k].Stage = Highscores[k - 1].Stage;
-                Highscores[k].Skill = Highscores[k - 1].Skill;
-                strcpy_s(Highscores[k].Name, Highscores[k - 1].Name);
-            }
-
-            Highscores[j].Score = Player[0].Score;
-            NewScore = Player[0].Score;
-            NewStage = Stage;
-            NewSkill = Skill;
-            Player[0].Score = 0;
-
-            // Werte für den neuen Eintrag löschen
-            NewRank = j;
-            // DKS - Initialize NewName with just the cursor char
-            strcpy_s(NewName, "_");
-            strcpy_s(Highscores[NewRank].Name, "");
-            AktuellerZustand = MENUZUSTAND_ENTERNAME;
-            break;
-        }
-
-    // The high-score entry has captured the stage. A finished game cannot be resumed.
+    AktuellerZustand = MENUZUSTAND_ENTERNAME;
+    AuswahlPossible = false;
     Stage = -1;
     SpielZustand = GameStateEnum::MAINMENU;
 }

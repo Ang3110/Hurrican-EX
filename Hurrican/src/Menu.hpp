@@ -16,6 +16,7 @@
 // Includes
 // --------------------------------------------------------------------------------------
 
+#include <vector>
 #include "DX8Sprite.hpp"
 #include "Globals.hpp"
 
@@ -43,7 +44,8 @@ enum {
   MENUZUSTAND_LANGUAGE = 12,
   MENUZUSTAND_TASTEN = 13,
   MENUZUSTAND_BUTTONS = 14,
-  MENUZUSTAND_DISPLAY = 15
+  MENUZUSTAND_DISPLAY = 15,
+  MENUZUSTAND_SOUND_OPTIONS
 };
 
 // ----- Defines für die einzelnen Menu-Punkte
@@ -60,12 +62,15 @@ enum {
 // DKS - Added missing defines (In the correct order!) for VOLUMES sub-menu, a.k.a. PREFERENCES sub-menu
 
 enum {
-  MENUPUNKT_VOLUMES_SOUND = 0,
-  MENUPUNKT_VOLUMES_MUSIC = 1,
-  MENUPUNKT_VOLUMES_TASTEN = 2,  // Controls  reconfiguration
-  MENUPUNKT_VOLUMES_LANGUAGE = 3,
-  MENUPUNKT_VOLUMES_DETAILS = 4,
-  MENUPUNKT_VOLUMES_DISPLAY = 5
+  MENUPUNKT_VOLUMES_SOUND,
+  MENUPUNKT_VOLUMES_TASTEN,
+  MENUPUNKT_VOLUMES_LANGUAGE,
+  MENUPUNKT_VOLUMES_DETAILS,
+  MENUPUNKT_VOLUMES_DISPLAY
+};
+
+enum {
+  SOUND_EFFECTS_ROW, SOUND_MUSIC_ROW, SOUND_MENU_ROW, SOUND_ROW_COUNT
 };
 
 enum {
@@ -171,8 +176,8 @@ class MenuClass {
     float BlinkCounter;                    // Offset des Blinkcounters
     int CreditsOffset;                     // Offset der Credits im StringArray
     float CreditsPosition;                 // Offset der Credits am Screen
-    float CreditsCounter;                  // Counter der Credits
-    bool AuswahlPossible;                  // Auswahl möglich ?
+    bool creditsFastForward = false;
+    bool AuswahlPossible = false;                  // Auswahl möglich ?
     float ShowLanguageInfoCounter;         // Wie lange wird das Fenster mit Infos zum Language-File angezeigt ?
     float LoadingProgress;
     float LoadingItemsToLoad;
@@ -182,8 +187,8 @@ class MenuClass {
     const char *displayStatus = nullptr;
     Uint32 displayStatusStarted = 0;
     bool showVsyncWarning = false;
-    int musicAdjustmentDirection = 0;
-    Uint32 musicAdjustmentTime = 0;
+    int volumeAdjustmentDirection = 0;
+    Uint32 volumeAdjustmentTime = 0;
     int lastMenuJoystick = -1;
     const DirectJoystickClass *remapJoystick = nullptr;
 #if SDL_VERSION_ATLEAST(2, 0, 0)
@@ -205,7 +210,8 @@ class MenuClass {
     DirectGraphicsSprite LoadingScreen;  // Splash Screen im Fullscreen
     DirectGraphicsSprite LoadingBar;     // Fortschrittsbalken
 
-    HighscoreStruct Highscores[MAX_HIGHSCORES];  // Die Top-Twenty
+    std::vector<HighscoreStruct> Highscores;
+    size_t firstScoreRow = 0;
 
     int AktuellerPunkt;    // Aktuell gewählter Menupunkt
     int AktuellerZustand;  // Aktueller Menu-Unterpunkt
@@ -213,18 +219,19 @@ class MenuClass {
     int pendingDirection = -1;
     const char *bindingNotice = nullptr;
 
-    int NewRank;                         // Neuer Platz in der Highscore
     int NewScore;                        // Neue Punktezahl
     int NewStage;                        // Neue Stage
     int NewSkill;                        // Neuer Skill
-    char NewName[32];                    // Neuer Highscore Name
+    std::string NewName;
+    char nameLetter = 0;
+    int lastNameKey = -1;
     bool control_reassignment_occuring;  // Für Tasten / Button Konfiguration
 
     float Rotation;   // Rotationsgrad
     int RotationDir;  // Rotationsrichtung
 
     MenuClass();   // Menu initialisieren und Grafiken laden
-    ~MenuClass();  // Menu freigeben
+    ~MenuClass() = default;  // Menu freigeben
 
     void ShowMenuBack();            // Hintergrund des Menus
     void ShowMenu();                // Menu anzeigen
@@ -233,6 +240,7 @@ class MenuClass {
     void LoadSavegames();           // Savegame Structs mit Daten füllen
     void ShowSavegames(int Highlight);  // Verfügbare Savegames anzeigen
     void LoadHighscore();           // Highscoreliste laden
+    void SubmitScore(const std::string &name);
     void SaveHighscore();           // Highscoreliste speichern
     void ResetHighscore();          // Highscoreliste resetten
     void ShowLanguageInfo();        // Infos aus der Language file anzeigen

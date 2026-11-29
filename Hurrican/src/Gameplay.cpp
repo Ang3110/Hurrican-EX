@@ -1311,8 +1311,10 @@ void GameLoop() {
     }
 
     // Game-Over Schrift anzeigen ?
-    if (Player[0].GameOverTimer > 0.0f)
+    if (Player[0].GameOverTimer > 0.0f) {
         ShowGameOver();
+        return;
+    }
 
     // Gameloop verlassen ?
     if ((KeyDown(DIK_ESCAPE) || DirectInput.AnyPauseButtonDown())
@@ -1608,7 +1610,7 @@ void CreateDefaultConfig() {
         return;
     }
 
-    SoundManager.SetVolumes(50, 60);
+    SoundManager.SetVolumes(50, 60, 50);
 
     CreateDefaultControlsConfig(0);  // Load default controls for Player 1
     CreateDefaultControlsConfig(1);  // Load default controls for Player 2
@@ -1658,7 +1660,8 @@ bool LoadConfig() {
     Datei.read(reinterpret_cast<char *>(&Sound), sizeof(Sound));
     if (!Datei.read(reinterpret_cast<char *>(&Musik), sizeof(Musik)))
         return false;
-    SoundManager.SetVolumes(Sound, Musik);
+    // Older profiles used the effects gain for menu clicks.
+    SoundManager.SetVolumes(Sound, Musik, Sound);
 
     // Daten für Keyboard und Joystick auslesen
     LegacyControls old[2];
@@ -1806,6 +1809,11 @@ bool LoadConfig() {
             Player[p].controls.controller[action] = {};
         }
     }
+    if (format == playerLayoutFormat && hasLayouts) {
+        float menuVolume;
+        if (Datei.read(reinterpret_cast<char *>(&menuVolume), sizeof(menuVolume)) && std::isfinite(menuVolume))
+            SoundManager.SetVolumes(Sound, Musik, menuVolume);
+    }
     if (format != playerLayoutFormat) {
         // An existing remap has priority over a newly introduced camera default.
         for (int p = 0; p < 2; ++p)
@@ -1899,6 +1907,7 @@ void SaveConfig() {
     Datei.write(reinterpret_cast<const char *>(&playerLayoutFormat), sizeof(playerLayoutFormat));
     for (const auto &player : Player)
         Datei.write(reinterpret_cast<const char *>(&player.controls), sizeof(player.controls));
+    Datei.write(reinterpret_cast<const char *>(&SoundManager.g_menu_vol), sizeof(SoundManager.g_menu_vol));
 
     Datei.close();
     std::error_code error;

@@ -363,6 +363,7 @@ void PlayerClass::runExplode() {
             // SoundManager.StopSong(MUSIC::BOSS, false);
             SoundManager.StopSongs();  // DKS - Added this to replace above 3 lines
 
+            SoundManager.StopSounds();
             SoundManager.PlaySong(MUSIC::GAMEOVER, false);
             pMenu->AktuellerZustand = 0;
         }
@@ -3880,7 +3881,8 @@ bool PlayerClass::LoadBeam(bool advanceEffects) {
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::DamagePlayer(float amount, bool Override) {
-    if (GodMode || !CanBeDamaged || (Shield > 0.0f && !Override))
+    if (Handlung == PlayerActionEnum::TOT || Handlung == PlayerActionEnum::EXPLODIEREN ||
+        GodMode || !CanBeDamaged || (Shield > 0.0f && !Override))
         return;
 
     // Skill Level berücksichtigen
