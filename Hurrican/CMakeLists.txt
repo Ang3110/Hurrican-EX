@@ -406,6 +406,7 @@ set(HURRICAN_SOURCES
 
 if(WIN32)
     enable_language(RC)
+    set_source_files_properties(hurrican.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Hurrican.ico")
     list(APPEND HURRICAN_SOURCES
         hurrican.rc
     )
