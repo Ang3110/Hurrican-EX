@@ -220,7 +220,18 @@ class ProjectileClass {
 // --------------------------------------------------------------------------------------
 
 class ProjectileListClass {
+  public:
+    struct LightSprite {
+        DirectGraphicsSprite *sprite;
+        float x, y;
+        D3DCOLOR color;
+        int width, height, frame;
+        float angle;
+        bool mirrored = false;
+    };
+
   private:
+    std::vector<LightSprite> lights;
     // DKS - New, very simple pooled memory manager decreases alloc/dealloc overhead: (see DataStructures.h)
 #ifndef USE_NO_MEMPOOLING
     MemPool<ProjectileClass, MAX_SHOTS> projectile_pool;
@@ -265,6 +276,9 @@ class ProjectileListClass {
     int GetNumProjectiles() const; // Zahl der Schüsse zurückliefern
     void DoProjectiles(bool draw = true);
     void DrawProjectiles();
+    LightSprite &QueueLight(DirectGraphicsSprite &sprite, float x, float y, D3DCOLOR color,
+                            int size = 0, int frame = 0, float angle = 0.0f);
+    void DrawLights();
 };
 
 // --------------------------------------------------------------------------------------
@@ -272,7 +286,6 @@ class ProjectileListClass {
 // --------------------------------------------------------------------------------------
 
 extern ProjectileListClass Projectiles;
-extern int CurrentShotTexture;
 extern float WinkelUebergabe;
 
 #endif

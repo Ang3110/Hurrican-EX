@@ -39,10 +39,19 @@ constexpr int MAX_SHOTGFX = 264;  // Maximale Anzahl verschiedener Grafiken
 
 DirectGraphicsSprite ProjectileGrafix[MAX_SHOTGFX];  // Grafiken der Schüsse
 RECT_struct ShotRect[MAX_SHOTGFX];                          // Rechtecke für Level Kollision
-int CurrentShotTexture;                              // Aktuelle Textur der Schüsse
 uint32_t bo, bu, bl, br;                             // Blockwerte um den aktuellen Schuss herum
 
 float WinkelUebergabe;  // Extra "Parameter" für PushProjectile
+
+namespace {
+constexpr float beamWarmup = 45.0f;
+
+// Widen left-firing attacks without shifting the muzzle. The renderer uses
+// the current pane, while hit testing uses the locked arena in world space.
+int LeftExtension(float origin, float viewLeft) {
+    return std::max(0, static_cast<int>(std::ceil(origin - viewLeft)));
+}
+}
 
 // --------------------------------------------------------------------------------------
 // ProjectileKlasse Funktionen
@@ -807,6 +816,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         case SPIDERLASER:  // Feter Spinnenlaser
         {
+            CheckBlock = false;
             Damage = 10;
             DamagePlayer = true;
 
@@ -887,22 +897,14 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         case PHARAOLASER:  // Laser des Pharao Kopfes, der direkt auf den Spieler schiesst
         {
-            PlayerClass *pAim = ChooseAim();
-
-            // DKS - Converted to float:
-
-            float absx = pAim->xpos + 35 - (xPos + 24);  // Differenz der x
-            float absy = pAim->ypos + 40 - (yPos + 24);  // und y Strecke
-
-            // DKS - Converted to float:
-            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-            speed = speed * 40;
-
-            absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-            absy = speed * absy;
-
-            xSpeed = absx;
-            ySpeed = absy;
+            // Launch and steer toward the same player in co-op.
+            if (!pParent || pParent->Handlung == PlayerActionEnum::TOT)
+                pParent = ChooseAim();
+            const float dx = pParent->xpos + 35.0f - (xPos + 24.0f);
+            const float dy = pParent->ypos + 40.0f - (yPos + 24.0f);
+            const float distance = std::sqrt(dx * dx + dy * dy);
+            xSpeed = distance > 0.0f ? 40.0f * dx / distance : 40.0f;
+            ySpeed = distance > 0.0f ? 40.0f * dy / distance : 0.0f;
 
             Damage = 40;
             DamagePlayer = true;
@@ -1205,6 +1207,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
         } break;
 
         case ELEKTROPAMPE: {
+            CheckBlock = false;
             Counter = 1500;
             AnimEnde = 4;
             AnimSpeed = 0.5f;
@@ -1920,7 +1923,21 @@ void ProjectileClass::Render() {
     if (Damage <= 0)
         return;
 
-    if (!OwnDraw) {
+    if (ShotArt == GOLEMSCHUSS || ShotArt == TURRIEXTRAWURST) {
+        Projectiles.QueueLight(Projectiles.LavaFlare, xPos - TileEngine.XOffset - 21.0f,
+                               yPos - TileEngine.YOffset - 21.0f, 0xAA88FF00, 62);
+    }
+
+    // Only opaque bodies belong behind the scenery. Queue the actual
+    // emissive sprite as well as its halo for this camera.
+    auto &sprite = ProjectileGrafix[ShotArt];
+    const float x = xPos - TileEngine.XOffset;
+    const float y = yPos - TileEngine.YOffset;
+    if (!OwnDraw && (ShotArt >= FLAMME || ShotArt == GOLEMSAEULE)) {
+        const float angle = Winkel > -10000.0f ? Winkel : 0.0f;
+        Projectiles.QueueLight(sprite, x - 0.5f, y - 0.5f, 0xFFFFFFFF, 0, AnimPhase, angle);
+    } else if (!OwnDraw) {
+        DirectGraphics.SetColorKeyMode();
 
         // DKS - There is no need to compute this, it's already in the sprite's itsPreCalcedRects array:
         // int xfs, yfs, xfc
@@ -1980,8 +1997,6 @@ void ProjectileClass::Render() {
             // Rotationsmatrix
             glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), DegreetoRad[static_cast<int>(Winkel)], glm::vec3(0.0f, 0.0f, 1.0f));
 
-            float x = -TileEngine.XOffset + xPos;
-            float y = -TileEngine.YOffset + yPos;
             float mx = ProjectileGrafix[ShotArt].itsXFrameSize / 2.0f;
             float my = ProjectileGrafix[ShotArt].itsYFrameSize / 2.0f;
 
@@ -2004,10 +2019,7 @@ void ProjectileClass::Render() {
             DirectGraphics.SetFilterMode(true);
         }
 
-        if (ShotArt != CurrentShotTexture) {
-            DirectGraphics.SetTexture(ProjectileGrafix[ShotArt].itsTexIdx);
-            CurrentShotTexture = ShotArt;
-        }
+        DirectGraphics.SetTexture(ProjectileGrafix[ShotArt].itsTexIdx);
 
         // Sprite zeichnen
         // DKS - Altered to match new QUAD2D strips:
@@ -2036,6 +2048,7 @@ void ProjectileClass::Render() {
 
     // Elektropampe rendern
     else if (ShotArt == BOUNCESHOT1) {
+        DirectGraphics.SetColorKeyMode();
         int size = (pParent->CurrentWeaponLevel[2] * 2 + 12);
         if (size < 20)
             size = 20;
@@ -2043,244 +2056,92 @@ void ProjectileClass::Render() {
                                                      yPos - TileEngine.YOffset + 12.0f - size / 2.0f, size, size,
                                                      0xFFFFFFFF);
     } else if (ShotArt == ELEKTROPAMPE) {
-        DirectGraphics.SetAdditiveMode();
-
-        D3DCOLOR Color;
-        if (Counter > 255.0f)
-            Color = D3DCOLOR_RGBA(255, 255, 255, 255);
-        else
-            Color = D3DCOLOR_RGBA(255, 255, 255, static_cast<int>(Counter));
-
-        ProjectileGrafix[ShotArt].itsRect = ProjectileGrafix[ShotArt].itsPreCalcedRects[AnimPhase];
-        ProjectileGrafix[ShotArt].RenderSprite(xPos - TileEngine.XOffset, yPos - TileEngine.YOffset, Color);
-
-        DirectGraphics.SetColorKeyMode();
+        const int alpha = std::clamp(static_cast<int>(Counter), 0, 255);
+        const int extra = LeftExtension(x, TileEngine.ViewLeft());
+        auto &floor = Projectiles.QueueLight(sprite, x - extra, y, D3DCOLOR_RGBA(255, 255, 255, alpha),
+                                             RENDERWIDTH + extra, AnimPhase);
+        floor.height = 128;
     } else if (ShotArt == FEUERFALLE || ShotArt == SPIDERFIRE || ShotArt == PLAYERFIRE) {
-        DirectGraphics.SetAdditiveMode();
-
-        D3DCOLOR Color;
-        if (ShotArt == PLAYERFIRE)
-            Color = D3DCOLOR_RGBA(255, 128, 80, static_cast<int>(Counter));
-        else
-            Color = D3DCOLOR_RGBA(255, 192, 128, 192 - (AnimPhase * 6));
-
-        ProjectileGrafix[ShotArt].itsRect = ProjectileGrafix[ShotArt].itsPreCalcedRects[AnimPhase];
-
-        ProjectileGrafix[ShotArt].RenderSpriteScaledRotated(
-            46.0f + (xPos - TileEngine.XOffset) - static_cast<float>(AnimPhase + 30),
-            54.0f + (yPos - TileEngine.YOffset) - static_cast<float>(AnimPhase + 30),
-            static_cast<int>(AnimPhase * 2.2f + 20.0f),
-            static_cast<int>(AnimPhase * 2.2f + 20.0f), Winkel, Color);
-        DirectGraphics.SetColorKeyMode();
-    }
-
-    // Feuer des Lavamanns
-    //
-    else if (ShotArt == FEUERFALLE_LAVAMANN) {
-        DirectGraphics.SetAdditiveMode();
-        D3DCOLOR Color = D3DCOLOR_RGBA(255, 255, 255, 192 - (AnimPhase * 6));
-
-        int a = 30 - AnimPhase;
-
-        ProjectileGrafix[ShotArt].RenderSpriteScaled(46.0f + (xPos - TileEngine.XOffset) - static_cast<float>(a + 30),
-                                                     54.0f + (yPos - TileEngine.YOffset) - static_cast<float>(a + 30),
-                                                     static_cast<int>(a * 2.2f + 20.0f),
-                                                     static_cast<int>(a * 2.2f + 20.0f), AnimPhase, Color);
-        DirectGraphics.SetColorKeyMode();
-    }
-
-    // Druckwellen Smartbomb anzeigen
-    else if (ShotArt == SMARTBOMB) {
-        DirectGraphics.SetAdditiveMode();
-
-        D3DCOLOR Color = D3DCOLOR_RGBA(255, 255, 255, Damage / 2);
-        ProjectileGrafix[ShotArt].RenderSpriteScaled(xPos - TileEngine.XOffset, yPos - TileEngine.YOffset,
-                                                     (255 - Damage / 2) * 2, (255 - Damage / 2) * 2, Color);
-
-        Color = D3DCOLOR_RGBA(255, 255, 255, Damage / 4);
-        ProjectileGrafix[ShotArt].RenderSpriteScaled(xPos - TileEngine.XOffset, yPos - TileEngine.YOffset,
-                                                     (255 - Damage / 2) * 2, (255 - Damage / 2) * 2, Color);
-
-        DirectGraphics.SetColorKeyMode();
+        const auto color = ShotArt == PLAYERFIRE ? D3DCOLOR_RGBA(255, 128, 80, static_cast<int>(Counter))
+                                                 : D3DCOLOR_RGBA(255, 192, 128, 192 - AnimPhase * 6);
+        const int size = static_cast<int>(AnimPhase * 2.2f + 20.0f);
+        Projectiles.QueueLight(sprite, x + 16 - AnimPhase, y + 24 - AnimPhase, color, size, AnimPhase, Winkel);
+    } else if (ShotArt == FEUERFALLE_LAVAMANN) {
+        const int age = 30 - AnimPhase;
+        const int size = static_cast<int>(age * 2.2f + 20.0f);
+        Projectiles.QueueLight(sprite, x + 16 - age, y + 24 - age,
+                               D3DCOLOR_RGBA(255, 255, 255, 192 - AnimPhase * 6), size, AnimPhase);
+    } else if (ShotArt == SMARTBOMB) {
+        const int size = (255 - Damage / 2) * 2;
+        if (size > 0) {
+            Projectiles.QueueLight(sprite, x, y, D3DCOLOR_RGBA(255, 255, 255, Damage / 2), size);
+            Projectiles.QueueLight(sprite, x, y, D3DCOLOR_RGBA(255, 255, 255, Damage / 4), size);
+        }
     } else if (ShotArt == BLITZBEAM) {
-        DirectGraphics.SetAdditiveMode();
-        D3DCOLOR Color = 0xFFFFFFFF;
-
-        ProjectileGrafix[ShotArt].RenderSpriteScaled(xPos - TileEngine.XOffset, yPos - TileEngine.YOffset, Damage,
-                                                     Damage, AnimPhase, Color);
-
-        DirectGraphics.SetColorKeyMode();
-    }
-
-    // Fetter Spinnenlaser
-    else if (ShotArt == SPIDERLASER) {
-        DirectGraphics.SetAdditiveMode();
-
-        D3DCOLOR col;
-        float size;
-        int length;
-
-        // Größe festlegen
-        if (AnimCount < 45.0f) {
-            length = 480;
-            size = 10.0f;
-            col = D3DCOLOR_RGBA(255, 255, 255, static_cast<int>(AnimCount / 45.0f * 255.0f));
-
-        } else {
-            length = 560;
-            size = 210.0f + sin((AnimCount - 45.0f) * 2.0f) * 10.0f;
-            col = 0xFFFFFFFF;
-        }
-
-        ProjectileGrafix[ShotArt].RenderSpriteScaled(
-            xPos - TileEngine.XOffset - 10.0f,
-            yPos - TileEngine.YOffset - size / 2.0f,
-            length, static_cast<int>(size), 0, col);
-        DirectGraphics.SetColorKeyMode();
+        Projectiles.QueueLight(sprite, x, y, 0xFFFFFFFF, Damage, AnimPhase);
+    } else if (ShotArt == SPIDERLASER) {
+        const bool charging = AnimCount < beamWarmup;
+        const float size = charging ? 10.0f : 210.0f + sin((AnimCount - beamWarmup) * 2.0f) * 10.0f;
+        const int alpha = charging ? static_cast<int>(AnimCount / beamWarmup * 255.0f) : 255;
+        const int extra = LeftExtension(x, TileEngine.ViewLeft());
+        auto &beam = Projectiles.QueueLight(sprite, x - 10 - extra, y - size * 0.5f,
+                                            D3DCOLOR_RGBA(255, 255, 255, alpha), (charging ? 480 : 560) + extra);
+        beam.height = static_cast<int>(size);
     } else if (ShotArt == BRATKLOPSSHOT) {
-        DirectGraphics.SetAdditiveMode();
-
-        ProjectileGrafix[ShotArt].RenderSpriteRotated(xPos - TileEngine.XOffset, yPos - TileEngine.YOffset,
-                                                      (xPos + yPos) / 2.0f, 0x88FFFFFF);
-
-        ProjectileGrafix[ShotArt].RenderSpriteRotated(xPos - TileEngine.XOffset, yPos - TileEngine.YOffset,
-                                                      (xPos + yPos) / 2.0f, 0x88FFFFFF);
-
-        DirectGraphics.SetColorKeyMode();
+        for (int i = 0; i < 2; ++i)
+            Projectiles.QueueLight(sprite, x, y, 0x88FFFFFF, 0, 0, (xPos + yPos) * 0.5f);
     }
 
-    CurrentShotTexture = ShotArt;
-
-    // Leuchten bei bestimmten Schussarten anzeigen ?
     if (HasGlow && options_Detail >= DETAIL_HIGH) {
-        DirectGraphics.SetAdditiveMode();
-        CurrentShotTexture = -1;  // Erst mal einstellen dass wir jetzt die falsche Textur gesetzt haben =)
-
         if (ShotArt == UFOLASER) {
-            PartikelGrafix[UFOLASERFLARE].RenderSpriteRotated(xPos - TileEngine.XOffset - 63.0f,
-                                                              yPos - TileEngine.YOffset - 30.0f, yPos * 0.5f, 0xFFFF22EE);
+            Projectiles.QueueLight(PartikelGrafix[UFOLASERFLARE], x - 63, y - 30, 0xFFFF22EE, 0, 0, yPos * 0.5f);
         } else if (ShotArt == ELEKTROSCHUSS) {
-            Projectiles.LavaFlare.RenderSpriteScaled(xPos - 28.0f - TileEngine.XOffset, yPos - 28.0f - TileEngine.YOffset,
-                                                     100, 100, 0xFFFF22BB);
-        } else if (ShotArt == LASERSHOT || ShotArt == LASERSHOT2) {
+            Projectiles.QueueLight(Projectiles.LavaFlare, x - 28, y - 28, 0xFFFF22BB, 100);
+        } else if (ShotArt == LASERSHOT || ShotArt == LASERSHOT2 ||
+                   ShotArt == LASERSHOTBIG || ShotArt == LASERSHOTBIG2) {
+            const bool big = ShotArt == LASERSHOTBIG || ShotArt == LASERSHOTBIG2;
+            // Each laser frame has a different pivot within its halo.
+            float dx = big ? 120.0f : 60.0f;
+            float dy = big ? 85.0f : 40.0f;
             switch (static_cast<int>(Winkel)) {
                 case 0:
-                    Projectiles.LaserSmoke.RenderSpriteRotated(xPos - TileEngine.XOffset - 60.0f +
-                                                                   static_cast<float>((ShotArt - LASERSHOT) * 5),
-                                                               yPos - TileEngine.YOffset - 40.0f, Winkel, 0xBB1188FF);
+                    if (big) dy = 80.0f;
+                    else if (ShotArt == LASERSHOT2) dx = 55.0f;
                     break;
-
                 case 45:
-                    Projectiles.LaserSmoke.RenderSpriteRotated(xPos - TileEngine.XOffset - 60.0f,
-                                                               yPos - TileEngine.YOffset - 40.0f, Winkel, 0xBB1188FF);
-                    break;
-
-                case 90:
-                    Projectiles.LaserSmoke.RenderSpriteRotated(xPos - TileEngine.XOffset - 53.0f,
-                                                               yPos - TileEngine.YOffset - 40.0f, Winkel, 0xBB1188FF);
-                    break;
-
-                case 270:
-                    Projectiles.LaserSmoke.RenderSpriteRotated(xPos - TileEngine.XOffset - 52.0f,
-                                                               yPos - TileEngine.YOffset - 40.0f, Winkel, 0xBB1188FF);
-                    break;
-
                 case 315:
-                    Projectiles.LaserSmoke.RenderSpriteRotated(xPos - TileEngine.XOffset - 60.0f,
-                                                               yPos - TileEngine.YOffset - 40.0f, Winkel, 0xBB1188FF);
                     break;
-
-                default:
-                    break;
-            }
-        }
-
-        else if (ShotArt == LASERSHOTBIG || ShotArt == LASERSHOTBIG2) {
-            switch (static_cast<int>(Winkel)) {
-                case 0:
-                    Projectiles.LaserSmokeBig.RenderSpriteRotated(xPos - TileEngine.XOffset - 120.0f,
-                                                                  yPos - TileEngine.YOffset - 80.0f, Winkel, 0xBB1188FF);
-                    break;
-
-                case 45:
-                    Projectiles.LaserSmokeBig.RenderSpriteRotated(xPos - TileEngine.XOffset - 120.0f,
-                                                                  yPos - TileEngine.YOffset - 85.0f, Winkel, 0xBB1188FF);
-                    break;
-
                 case 90:
-                    Projectiles.LaserSmokeBig.RenderSpriteRotated(xPos - TileEngine.XOffset - 120.0f,
-                                                                  yPos - TileEngine.YOffset - 85.0f, Winkel, 0xBB1188FF);
+                    if (!big) dx = 53.0f;
                     break;
-
                 case 270:
-                    Projectiles.LaserSmokeBig.RenderSpriteRotated(xPos - TileEngine.XOffset - 105.0f,
-                                                                  yPos - TileEngine.YOffset - 85.0f, Winkel, 0xBB1188FF);
+                    dx = big ? 105.0f : 52.0f;
                     break;
-
-                case 315:
-                    Projectiles.LaserSmokeBig.RenderSpriteRotated(xPos - TileEngine.XOffset - 120,
-                                                                  yPos - TileEngine.YOffset - 85, Winkel, 0xBB1188FF);
-                    break;
-
                 default:
-                    break;
+                    DirectGraphics.SetColorKeyMode();
+                    return;
             }
-        }
-
-        else if (ShotArt == SPREADSHOTBIG || ShotArt == SPREADSHOTBIG2) {
-            Projectiles.SpreadShotSmoke.RenderSprite(xPos - 16.0f - TileEngine.XOffset, yPos - 18.0f - TileEngine.YOffset, 0,
-                                                     0xAAFFFFFF);
-        }
-
-        else if (ShotArt == PFLANZESHOT) {
-            Projectiles.SpreadShotSmoke.RenderSprite(xPos - 24.0f - TileEngine.XOffset, yPos - 24.0f - TileEngine.YOffset, 0,
-                                                     0xAAFFFFFF);
-        }
-
-        else if (ShotArt == SUCHSCHUSS2) {
-            Projectiles.LavaFlare.RenderSpriteScaled(xPos - 24.0f - TileEngine.XOffset, yPos - 24.0f - TileEngine.YOffset, 64,
-                                                     64, 0xCC0088FF);
-        }
-
-        else if (ShotArt == WALKER_LASER) {
+            auto &halo = big ? Projectiles.LaserSmokeBig : Projectiles.LaserSmoke;
+            Projectiles.QueueLight(halo, x - dx, y - dy, 0xBB1188FF, 0, 0, Winkel);
+        } else if (ShotArt == SPREADSHOTBIG || ShotArt == SPREADSHOTBIG2) {
+            Projectiles.QueueLight(Projectiles.SpreadShotSmoke, x - 16, y - 18, 0xAAFFFFFF);
+        } else if (ShotArt == PFLANZESHOT) {
+            Projectiles.QueueLight(Projectiles.SpreadShotSmoke, x - 24, y - 24, 0xAAFFFFFF);
+        } else if (ShotArt == SUCHSCHUSS2) {
+            Projectiles.QueueLight(Projectiles.LavaFlare, x - 24, y - 24, 0xCC0088FF, 64);
+        } else if (ShotArt == WALKER_LASER) {
             constexpr int glowSize = 88;
-            const float glowX = xPos + 16.0f - TileEngine.XOffset - glowSize / 2.0f;
-            const float glowY = yPos + 1.5f - TileEngine.YOffset - glowSize / 2.0f;
-            Projectiles.LavaFlare.RenderSpriteScaled(glowX, glowY, glowSize, glowSize, 0,
-                                                     D3DCOLOR_RGBA(255, 51, 0, 76));
-        }
-
-        else if (ShotArt == FETTESPINNESHOT || ShotArt == FETTESPINNESHOT2)  // Laser der fetten Spinne
-        {
-            Projectiles.SpreadShotSmoke.RenderSprite(xPos - 12.0f - TileEngine.XOffset, yPos - 7.0f - TileEngine.YOffset, 0,
-                                                     0xFFFF0000);
-        }
-
-        if (ShotArt == POWERLINE)  // Powerline leuchten lassen ?
-        {
-            if (xSpeed < 0.0f)
-                Projectiles.PowerlineSmoke.RenderSprite(xPos - 10.0f - TileEngine.XOffset, yPos - TileEngine.YOffset, 0,
-                                                        0xFFFFFFFF);
-            else
-                Projectiles.PowerlineSmoke.RenderSprite(xPos - 28.0f - TileEngine.XOffset, yPos - TileEngine.YOffset, 1,
-                                                        0xFFFFFFFF);
-        }
-
-        DirectGraphics.SetColorKeyMode();
-    }  // Leuchten bei bestimmten Schussarten anzeigen
-
-    // Animieren
-    if (ShotArt != EIERBOMBE && AnimEnde > 0)  // Soll überhaupt animiert werden ?
-    {
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
-        {
-            AnimCount = AnimCount - AnimSpeed;  // Dann wieder auf Null setzen
-            AnimPhase++;                        // Und nächste Animationsphase
-
-            if (AnimPhase > AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = 0;         // Dann wieder von vorne beginnen
+            Projectiles.QueueLight(Projectiles.LavaFlare, x + 16 - glowSize / 2, y + 1.5f - glowSize / 2,
+                                   D3DCOLOR_RGBA(255, 51, 0, 76), glowSize);
+        } else if (ShotArt == FETTESPINNESHOT || ShotArt == FETTESPINNESHOT2) {
+            Projectiles.QueueLight(Projectiles.SpreadShotSmoke, x - 12, y - 7, 0xFFFF0000);
+        } else if (ShotArt == POWERLINE) {
+            const bool left = xSpeed < 0.0f;
+            Projectiles.QueueLight(Projectiles.PowerlineSmoke, x - (left ? 10 : 28), y, 0xFFFFFFFF, 0, left ? 0 : 1);
         }
     }
+
+    DirectGraphics.SetColorKeyMode();
 }
 
 // --------------------------------------------------------------------------------------
@@ -2334,7 +2195,19 @@ void ProjectileClass::Run() {
                 TileEngine.CheckDestroyableWalls(xPos, yPos, xSpeed, ySpeed, ShotRect[ShotArt]);
         }
 
-    if (CheckBlock) {
+    if (CheckBlock && ShotArt == PHARAOLASER) {
+        // Only the core collides. The outer glow overlaps the launcher, so
+        // probing all four edges on a stationary frame would destroy the shot.
+        const auto &core = ShotRect[PHARAOLASER];
+        const float x = TileEngine.ClipWallMotion(xPosOld, xPos, yPosOld, core, true);
+        const float y = TileEngine.ClipWallMotion(yPosOld, yPos, x, core, false);
+        if (x != xPos)
+            (xPos > xPosOld ? br : bl) = BLOCKWERT_WAND;
+        if (y != yPos)
+            (yPos > yPosOld ? bu : bo) = BLOCKWERT_WAND;
+        xPos = x;
+        yPos = y;
+    } else if (CheckBlock) {
         bo = TileEngine.BlockOben(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt]);
         bu = TileEngine.BlockUntenNormal(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt]);
         bl = TileEngine.BlockLinks(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt]);
@@ -2513,7 +2386,7 @@ void ProjectileClass::Run() {
             AnimCount += Timer.sync(2.5f);
 
             // Partikel fliegen
-            if (AnimCount > 45.0f)
+            if (AnimCount > beamWarmup)
                 AnimSpeed -= Timer.sync(1.0f);
 
             if (AnimSpeed < 0.0f) {
@@ -2560,12 +2433,6 @@ void ProjectileClass::Run() {
         case TURRIEXTRAWURST:
         case GOLEMSCHUSS:  // Suchschuss des Golems
         {
-            DirectGraphics.SetAdditiveMode();
-            Projectiles.LavaFlare.RenderSpriteScaled(xPos - TileEngine.XOffset - 21, yPos - TileEngine.YOffset - 21, 62,
-                                                     62, 0xAA88FF00);
-            DirectGraphics.SetColorKeyMode();
-            CurrentShotTexture = -1;
-
             if (ShotArt == GOLEMSCHUSS) {
                 if ((yAcc > 0.0f && ySpeed > Counter) || (yAcc < 0.0f && ySpeed < -Counter))
                     yAcc *= -1.0f;
@@ -3260,12 +3127,19 @@ void ProjectileClass::Run() {
             break;
     }
 
+    if (Damage <= 0)
+        return;
+
+    // Use this shot's current size for both player and enemy collisions.
+    // The shared rectangle may still belong to another beam.
+    UpdateCollisionRect();
+
     // Hat ein Gegnerschuss den Spieler getroffen ?
     // bool coll1 = false;
     // bool coll2 = false;
 
     for (int p = 0; p < NUMPLAYERS; p++)
-        if (DamagePlayer &&
+        if (DamagePlayer && (ShotArt != SPIDERLASER || AnimCount >= beamWarmup) &&
             SpriteCollision(xPos, yPos, ShotRect[ShotArt], Player[p].xpos, Player[p].ypos, Player[p].CollideRect)) {
             // Schüsse, die durch den Spieler durchgehen
             if (!ExplodeOnImpact)
@@ -3278,27 +3152,14 @@ void ProjectileClass::Run() {
                 ExplodeShot();  // Schuss Explodieren lassen
                 Damage = 0;     // und verschwinden lassen
             }
-
-            // Spieler wurde gerendert -> Textur ging flöten =)
-            CurrentShotTexture = -1;
         }
 
-    // Schüsse Additiv rendern ?
-    if (ShotArt >= FLAMME)
-        DirectGraphics.SetAdditiveMode();
-    else
-        DirectGraphics.SetColorKeyMode();
-
-    // D3DCOLOR Color;
-
-    // Color = 0xFFFFFFFF;
-
-    // Evil Blitz fadet auch aus
-    // if (ShotArt == EVILBLITZ2 && ySpeed == 0.0f)
-    //{
-    // int a = int (AnimCount);
-    // Color = D3DCOLOR_RGBA(255, 255, 255, a);
-    //}
+    // Both panes display the same frame, including while the console pauses the game.
+    if (ShotArt != EIERBOMBE && AnimEnde > 0 && AnimCount > AnimSpeed) {
+        AnimCount -= AnimSpeed;
+        if (++AnimPhase > AnimEnde)
+            AnimPhase = 0;
+    }
 
     // Alte Position sichern
     xPosOld = xPos;
@@ -3311,8 +3172,6 @@ void ProjectileClass::Run() {
 // --------------------------------------------------------------------------------------
 
 void ProjectileClass::ExplodeShot() {
-    CurrentShotTexture = -1;
-
     // Jeder Schuss erzeugt beim explodieren andere Partikel
     switch (ShotArt) {
         case FIREBALL: {
@@ -3636,8 +3495,9 @@ void ProjectileClass::ExplodeShot() {
             */
 
         case SUCHSCHUSS2: {
-            SoundManager.PlayWave(25, 128, 11025, SOUND::FUNKE2);
-            SoundManager.PlayWave(25, 128, 11025, SOUND::FUNKE3);
+            // The drone fires in pairs. One impact sound is enough when they land together.
+            if (!SoundManager.WaveIsPlaying(SOUND::FUNKE2) && !SoundManager.WaveIsPlaying(SOUND::FUNKE3))
+                SoundManager.PlayWave(25, 128, 11025, GetRandom(2) ? SOUND::FUNKE2 : SOUND::FUNKE3);
 
             PartikelSystem.PushPartikel(xPos - 50.0f, yPos - 50.0f, LASERFLARE);
 
@@ -4409,10 +4269,7 @@ void ProjectileListClass::LoadSprites() {
 
     // Schuss des Pharao Kopfes
     ProjectileGrafix[PHARAOLASER].LoadImage("pharaolaser.png", 96, 96, 48, 48, 2, 2);
-    ShotRect[PHARAOLASER].left = 0;
-    ShotRect[PHARAOLASER].right = 48;
-    ShotRect[PHARAOLASER].top = 0;
-    ShotRect[PHARAOLASER].bottom = 48;
+    ShotRect[PHARAOLASER] = {12, 12, 36, 36};
 
     // Granate
     ProjectileGrafix[GRENADE].LoadImage("grenade.png", 11, 14, 11, 14, 1, 1);
@@ -4799,6 +4656,7 @@ void ProjectileListClass::ClearDeadProjectiles() {
 // --------------------------------------------------------------------------------------
 
 void ProjectileListClass::ClearAll() {
+    lights.clear();
 #ifdef USE_NO_MEMPOOLING
     for (auto& projectile: projectiles) {
         delete projectile;
@@ -4846,19 +4704,21 @@ int ProjectileListClass::GetNumProjectiles() const {
 void ProjectileClass::UpdateCollisionRect() {
     if (ShotArt == SMARTBOMB) {
         ShotRect[ShotArt].right = ShotRect[ShotArt].bottom = (255 - Damage / 2) * 2;
-    } else if (ShotArt == SPIDERLASER) {
-        if (AnimCount < 45.0f) {
+    } else if (ShotArt == ELEKTROPAMPE || ShotArt == SPIDERLASER) {
+        const auto view = TileEngine.HorizontalPlayfieldAt(TileEngine.XOffset, true);
+        const int left = -LeftExtension(xPos, view.left);
+        if (ShotArt == ELEKTROPAMPE) {
+            ShotRect[ShotArt] = {left, 0, RENDERWIDTH, 128};
+        } else if (AnimCount < beamWarmup) {
             ShotRect[ShotArt] = {0, 0, 0, 0};
         } else {
-            ShotRect[ShotArt] = {0, -100, 500, 100};
+            ShotRect[ShotArt] = {left, -100, 500, 100};
             Damage = 500;
         }
     }
 }
 
 void ProjectileListClass::DoProjectiles(bool draw) {
-    CurrentShotTexture = -1; // Aktuelle Textur gibt es noch keine
-
     ClearDeadProjectiles();
 
     for (auto& projectile: projectiles) {
@@ -4866,7 +4726,6 @@ void ProjectileListClass::DoProjectiles(bool draw) {
             projectile->Run();
         }
         if (projectile->Damage > 0) {
-            projectile->UpdateCollisionRect();
             if (draw)
                 projectile->Render();
 
@@ -4878,7 +4737,38 @@ void ProjectileListClass::DoProjectiles(bool draw) {
 }
 
 void ProjectileListClass::DrawProjectiles() {
-    CurrentShotTexture = -1;
     for (auto *projectile : projectiles)
         projectile->Render();
+}
+
+// Capture each camera's visible effects before collision processing can retire a shot.
+// Composite the queued glow in open air before foreground terrain covers it.
+ProjectileListClass::LightSprite &ProjectileListClass::QueueLight(DirectGraphicsSprite &sprite,
+        float x, float y, D3DCOLOR color, int size, int frame, float angle) {
+    lights.push_back({&sprite, x, y, color, size, size, frame, angle});
+    return lights.back();
+}
+
+void ProjectileListClass::DrawLights() {
+    if (lights.empty())
+        return;
+
+    DirectGraphics.SetAdditiveMode();
+    for (const auto &light : lights) {
+        auto &sprite = *light.sprite;
+        if (light.frame < 0 || light.frame >= sprite.itsXFrameCount * sprite.itsYFrameCount)
+            continue;
+        if (light.width > 0 && light.angle != 0.0f) {
+            sprite.itsRect = sprite.itsPreCalcedRects[light.frame];
+            sprite.RenderSpriteScaledRotated(light.x, light.y, light.width, light.height, light.angle, light.color);
+        } else if (light.angle != 0.0f) {
+            sprite.RenderSpriteRotated(light.x, light.y, light.angle, light.frame, light.color);
+        } else if (light.width > 0) {
+            sprite.RenderSpriteScaled(light.x, light.y, light.width, light.height, light.frame, light.color);
+        } else {
+            sprite.RenderSprite(light.x, light.y, light.frame, light.color, light.mirrored);
+        }
+    }
+    lights.clear();
+    DirectGraphics.SetColorKeyMode();
 }

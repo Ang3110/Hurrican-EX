@@ -74,7 +74,7 @@ constexpr int RENDERHEIGHT = 480;
 // --------------------------------------------------------------------------------------
 
 bool GameInit();  // Spiel vor  dem Cracktro initialisieren
-bool GameInit2();                           // Spiel nach dem Cracktro initialisieren
+bool GameInit2(bool mouseActive = true);    // Spiel nach dem Cracktro initialisieren
 bool GameExit();                            // Spiel de-initialisieren
 void ProcessEvents();
 bool SaveDisplaySettings(const DisplaySettings &settings);

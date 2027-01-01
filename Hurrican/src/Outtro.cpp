@@ -13,6 +13,7 @@
 // --------------------------------------------------------------------------------------
 
 #include "Outtro.hpp"
+#include <algorithm>
 #include <stdio.h>
 #include <string>
 #include "Console.hpp"
@@ -28,8 +29,13 @@
 // Konstruktor, lädt die Grafiken
 // --------------------------------------------------------------------------------------
 
+namespace {
+constexpr int panoramaWidth = 1728;
+constexpr int sceneryWidth = (panoramaWidth - RENDERWIDTH) / 2;
+}
+
 OuttroClass::OuttroClass() {
-    Background.LoadImage("endscreen_background.png", 640, 480, 640, 480, 1, 1);
+    Background.LoadImage("endscreen_background.png", panoramaWidth, RENDERHEIGHT, panoramaWidth, RENDERHEIGHT, 1, 1);
     Tower.LoadImage("endscreen_turm.png", 199, 315, 199, 315, 1, 1);
     Henry.LoadImage("endscreen_henry.png", 237, 88, 237, 88, 1, 1);
     Reiter[0].LoadImage("p1_endritt.png", 760, 520, 190, 260, 4, 2);
@@ -100,23 +106,22 @@ void OuttroClass::InitPlayerPos() {
 // --------------------------------------------------------------------------------------
 
 void OuttroClass::DrawBackground(int top) {
-    const int extra = (DirectGraphics.GetViewWidth() - RENDERWIDTH) / 2;
-    if (extra <= 0) {
-        Background.SetRect(0, top, RENDERWIDTH, RENDERHEIGHT);
-        Background.RenderSprite(0, top, 0xFFFFFFFF);
-        return;
-    }
+    // Keep the original coordinates for the tower, its base and the lower snow bank.
+    // The background and foreground must use exactly the same crop.
+    const int width = DirectGraphics.GetViewWidth();
+    const int visible = std::min(width, panoramaWidth);
+    const int crop = (panoramaWidth - visible) / 2;
+    Background.SetRect(crop, top, crop + visible, RENDERHEIGHT);
+    Background.RenderSprite(crop - sceneryWidth, top, 0xFFFFFFFF);
 
-    // The center slice keeps the moons and the layered tower scene in proportion.
-    constexpr int centerLeft = 44;
-    constexpr int centerRight = 584;
-    const int height = RENDERHEIGHT - top;
-    Background.SetRect(0, top, centerLeft, RENDERHEIGHT);
-    Background.RenderSpriteScaled(-extra, top, centerLeft + extra, height, 0xFFFFFFFF);
-    Background.SetRect(centerLeft, top, centerRight, RENDERHEIGHT);
-    Background.RenderSprite(centerLeft, top, 0xFFFFFFFF);
-    Background.SetRect(centerRight, top, RENDERWIDTH, RENDERHEIGHT);
-    Background.RenderSpriteScaled(centerRight, top, RENDERWIDTH - centerRight + extra, height, 0xFFFFFFFF);
+    // Only displays wider than the panorama need an extension beyond the new terrain.
+    for (int x = sceneryWidth; x < (width - RENDERWIDTH) / 2; x += sceneryWidth) {
+        const bool reverse = (x / sceneryWidth) % 2 != 0;
+        Background.SetRect(0, top, sceneryWidth, RENDERHEIGHT);
+        Background.RenderMirroredSprite(-x - sceneryWidth, top, 0xFFFFFFFF, reverse, false);
+        Background.SetRect(panoramaWidth - sceneryWidth, top, panoramaWidth, RENDERHEIGHT);
+        Background.RenderMirroredSprite(RENDERWIDTH + x, top, 0xFFFFFFFF, reverse, false);
+    }
 }
 
 void OuttroClass::DoOuttro() {
@@ -159,13 +164,11 @@ void OuttroClass::DoOuttro() {
 
         // Spieler 2
         int a = static_cast<int>((Counter - 15.0f) / 10);
-        if (a > 8)
+        if (a >= 8)
             a = 7;
 
         if (NUMPLAYERS == 2)
             if (a >= 0) {
-                Reiter[1].itsRect = Reiter[1].itsPreCalcedRects[a];
-
                 Reiter[1].itsRect = Reiter[1].itsPreCalcedRects[a];
                 Reiter[1].RenderSpriteScaledRotated(px[1] - (190 / 150.0f * Counter / 2.0f),
                                                     py[1] - (260 / 150.0f * Counter / 2.0f), 190 / 180.0f * Counter,
@@ -180,7 +183,7 @@ void OuttroClass::DoOuttro() {
             }
 
         // Spieler 1
-        a = static_cast<int>(Counter / 10);
+        a = std::min(7, static_cast<int>(Counter / 10));
         Reiter[0].itsRect = Reiter[0].itsPreCalcedRects[a];
 
         Reiter[0].RenderSpriteScaledRotated(px[0] - (190 / 100.0f * Counter / 2.0f),

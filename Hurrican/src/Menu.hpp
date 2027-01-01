@@ -17,6 +17,7 @@
 // --------------------------------------------------------------------------------------
 
 #include <vector>
+#include <utility>
 #include "DX8Sprite.hpp"
 #include "Globals.hpp"
 
@@ -190,6 +191,32 @@ class MenuClass {
     int volumeAdjustmentDirection = 0;
     Uint32 volumeAdjustmentTime = 0;
     int lastMenuJoystick = -1;
+    // Capture a track on mouse-down so dragging across other controls cannot
+    // change the selected row or player until release.
+    struct MenuPointer {
+        glm::ivec2 window{}, press{}, dragPosition{};
+        uint64_t heldNavigation = 0;
+        glm::vec2 hit{};
+        bool visible = true;
+        bool moved = false, pressed = false, held = false, back = false;
+        int wheelRow = -1, wheelPlayer = -1;
+        glm::vec4 wheelBounds{};
+        std::vector<std::pair<glm::ivec2, float>> wheelEvents;
+        float wheelRemainder = 0;
+        int row = -1, player = -1;
+        float trackLeft = 0, trackWidth = 0;
+        bool dragging = false;
+
+        void Target(int index, float left, float top, float right, float height,
+                    int column = -1, float barLeft = 0, float barWidth = 0, bool wheelOption = false);
+        void ClearWheelFocus();
+        void Scroll(glm::ivec2 position, float amount);
+        int WheelSteps(int selectedRow, int selectedPlayer);
+        void Hide();
+        void Move(glm::ivec2 position);
+    } mouse;
+    void AdjustSlider(float fraction);
+    void UpdateMenu();
     const DirectJoystickClass *remapJoystick = nullptr;
 #if SDL_VERSION_ATLEAST(2, 0, 0)
     SDL_JoystickID remapInstance = -1;
@@ -217,7 +244,6 @@ class MenuClass {
     int AktuellerZustand;  // Aktueller Menu-Unterpunkt
     int CurrentPlayer = 0;
     int pendingDirection = -1;
-    const char *bindingNotice = nullptr;
 
     int NewScore;                        // Neue Punktezahl
     int NewStage;                        // Neue Stage
@@ -230,13 +256,15 @@ class MenuClass {
     float Rotation;   // Rotationsgrad
     int RotationDir;  // Rotationsrichtung
 
-    MenuClass();   // Menu initialisieren und Grafiken laden
+    explicit MenuClass(bool mouseActive = true);   // Menu initialisieren und Grafiken laden
     ~MenuClass() = default;  // Menu freigeben
 
     void ShowMenuBack();            // Hintergrund des Menus
     void ShowMenu();                // Menu anzeigen
     int PendingBrightnessGain() const { return pendingDisplay.BrightnessGain(); }
     void DoMenu();                  // Alles machen, was da Menu betrifft =)
+    void HandleEvent(const SDL_Event &event);
+    bool MouseActive() const { return mouse.visible; }
     void LoadSavegames();           // Savegame Structs mit Daten füllen
     void ShowSavegames(int Highlight);  // Verfügbare Savegames anzeigen
     void LoadHighscore();           // Highscoreliste laden

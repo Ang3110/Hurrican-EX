@@ -471,6 +471,23 @@ void ProcessEvents() {
     bool devicesChanged = false;
     bool drawableChanged = false;
     while (SDL_PollEvent(&event)) {
+        if (Console.Showing)
+            Console.HandleEvent(event);
+        else if (pMenu && SpielZustand == GameStateEnum::MAINMENU)
+            pMenu->HandleEvent(event);
+        else if (SpielZustand == GameStateEnum::CRACKTRO && Cracktro && event.type == SDL_MOUSEMOTION &&
+                 (event.motion.xrel || event.motion.yrel))
+            Cracktro->MouseMoved();
+        else if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT && !Console.Showing) {
+            // Only the scene receiving this press may act on it. A held
+            // button must not select a menu item when loading finishes.
+#ifdef SHOW_CRACKTRO
+            if (SpielZustand == GameStateEnum::CRACKTRO && Cracktro)
+                Cracktro->Skip(true);
+#endif
+            if (SpielZustand == GameStateEnum::INTRO && pIntro)
+                pIntro->EndIntro();
+        }
         switch (event.type) {
             case SDL_QUIT:
                 GameRunning = false;
@@ -646,7 +663,7 @@ bool GameInit() {
 // GameInit2, initialisiert den Rest nach dem Cracktro
 // --------------------------------------------------------------------------------------
 
-bool GameInit2() {
+bool GameInit2(bool mouseActive) {
     // DKS-Player[] is a static global now:
     // Player initialisieren
     // Player[0] = new PlayerClass(0);
@@ -675,7 +692,7 @@ bool GameInit2() {
     // Fonts laden
     pDefaultFont->LoadFont("smallfont.png", 320, 84, 10, 12, 32, 7, smallfont_charwidths);
 
-    pMenu = new MenuClass();
+    pMenu = new MenuClass(mouseActive);
 
     // DKS - Added support for font scaling
     if (CommandLineParams.LowRes) {
@@ -897,6 +914,7 @@ bool GameExit() {
 // --------------------------------------------------------------------------------------
 
 bool Heartbeat() {
+    Console.PollToggle();
     DirectGraphics.SetInterfaceRendering(SpielZustand != GameStateEnum::GAMELOOP);
     switch (SpielZustand) {
         // Cracktro
@@ -906,10 +924,12 @@ bool Heartbeat() {
             Cracktro->Run();
 
             if (!Cracktro->IsRunning()) {
-                delete (Cracktro);
+                const bool mouseActive = Cracktro->MouseActive();
+                delete Cracktro;
+                Cracktro = nullptr;
                 SpielZustand = GameStateEnum::MAINMENU;
 
-                if (!GameInit2())
+                if (!GameInit2(mouseActive))
                     return false;
             }
 #else
@@ -932,7 +952,8 @@ bool Heartbeat() {
                 pIntro->DoIntro();
             } else {
                 SoundManager.StopSong(MUSIC::INTRO, false);
-                delete (pIntro);
+                delete pIntro;
+                pIntro = nullptr;
                 InitNewGame();
                 InitNewGameLevel();
                 SpielZustand = GameStateEnum::GAMELOOP;
@@ -1000,10 +1021,16 @@ jump:
     if (KeyDown(DIK_F9))
         GUI.HideBox();
 #endif
-    if (SpielZustand == GameStateEnum::MAINMENU && pMenu && pMenu->AktuellerZustand == MENUZUSTAND_DISPLAY)
-        DirectGraphics.ShowBackBuffer(pMenu->PendingBrightnessGain());
-    else
-        DirectGraphics.DisplayBuffer();
+    const bool inMenu = SpielZustand == GameStateEnum::MAINMENU && pMenu;
+    const bool showCursor = Console.Showing ? Console.MouseActive() :
+                            (inMenu && pMenu->MouseActive()) ||
+                            (SpielZustand == GameStateEnum::CRACKTRO && Cracktro && Cracktro->MouseActive());
+    const int cursorState = showCursor ? SDL_ENABLE : SDL_DISABLE;
+    if (SDL_ShowCursor(SDL_QUERY) != cursorState)
+        SDL_ShowCursor(cursorState);
+    const int brightness = inMenu && pMenu->AktuellerZustand == MENUZUSTAND_DISPLAY ?
+        pMenu->PendingBrightnessGain() : DirectGraphics.GetDisplaySettings().BrightnessGain();
+    DirectGraphics.ShowBackBuffer(brightness);
     return true;
 }
 

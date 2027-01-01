@@ -15,6 +15,7 @@
 
 #include "DX8Input.hpp"
 #include <algorithm>
+#include <vector>
 #include "Gameplay.hpp"
 #include "Globals.hpp"
 #include "Logdatei.hpp"
@@ -199,18 +200,25 @@ void DirectInputClass::AssignPlayerJoysticks() {
     }
 }
 
-void DirectInputClass::CyclePlayerJoystick(int player) {
+void DirectInputClass::CyclePlayerJoystick(int player, int steps) {
     auto &current = Player[player];
     const auto &other = Player[1 - player];
-    if (current.ControlType == CONTROLTYPE_AUTO) {
-        current.ControlType = CONTROLTYPE_KEYBOARD;
-    } else {
-        int slot = NextJoystick(current.ControlType == CONTROLTYPE_JOY ? current.JoystickIndex : -1);
-        if (slot >= 0 && other.ControlType == CONTROLTYPE_JOY && slot == other.JoystickIndex)
-            slot = NextJoystick(slot);
-        current.ControlType = slot >= 0 ? CONTROLTYPE_JOY : CONTROLTYPE_AUTO;
-        current.JoystickIndex = slot >= 0 ? slot : player;
-    }
+    if (steps == 0) return;
+    constexpr int automatic = -2, keyboard = -1;
+    std::vector<int> choices{automatic, keyboard};
+    for (int slot = NextJoystick(-1); slot >= 0; slot = NextJoystick(slot))
+        if (other.ControlType != CONTROLTYPE_JOY || slot != other.JoystickIndex)
+            choices.push_back(slot);
+    const int slot = current.ControlType == CONTROLTYPE_AUTO ? automatic :
+                     current.ControlType == CONTROLTYPE_KEYBOARD ? keyboard : current.JoystickIndex;
+    const auto it = std::lower_bound(choices.begin(), choices.end(), slot);
+    int index = static_cast<int>(it - choices.begin());
+    // Continue from the disconnected controller's position in the device list.
+    if (steps > 0 && (it == choices.end() || *it != slot)) --index;
+    const int count = static_cast<int>(choices.size());
+    const int next = choices[(index + steps % count + count) % count];
+    current.ControlType = next == automatic ? CONTROLTYPE_AUTO : next == keyboard ? CONTROLTYPE_KEYBOARD : CONTROLTYPE_JOY;
+    if (next != keyboard) current.JoystickIndex = next == automatic ? player : next;
     AssignPlayerJoysticks();
 }
 

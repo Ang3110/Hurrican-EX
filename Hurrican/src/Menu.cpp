@@ -21,6 +21,7 @@
 #include <array>
 #include <chrono>
 #include <filesystem>
+#include <limits>
 #include <unordered_set>
 #include <cmath>
 #include <string>
@@ -182,6 +183,10 @@ int pendingSkill = SKILL_MEDIUM;
 // --------------------------------------------------------------------------------------
 
 namespace {
+int OffsetChoice(int index, int steps, int count) {
+    return (index + steps % count + count) % count;
+}
+
 constexpr int ControlMenuAction(int row) {
     constexpr int actions[] = {AKTION_LINKS, AKTION_RECHTS, AKTION_DUCKEN, AKTION_OBEN, AKTION_UNTEN,
                                ACTION_LOOK_LEFT, ACTION_LOOK_RIGHT, AKTION_JUMP, AKTION_SHOOT, AKTION_BLITZ,
@@ -222,19 +227,21 @@ void MenuCell(DirectGraphicsFont *font, const char *text, float x, float y, floa
 #endif
 }
 void DrawControlBindings(const PlayerClass &player, const DirectJoystickClass *pad, int action, float x, float y,
-                         float width, int rowHeight, D3DCOLOR color) {
+                         float width, int rowHeight, D3DCOLOR color, bool editing) {
     std::string labels;
     for (const auto binding : player.BindingsFor(pad)[action]) {
         if (binding.kind == BindingKind::Empty) continue;
         if (!labels.empty()) labels += ", ";
         labels += binding.Label(pad);
     }
+    if (editing)
+        labels = std::string(MenuText("Press input...")) + " " + labels;
     MenuCell(pDefaultFont, labels.empty() ? "-" : labels.c_str(), x, y, width, rowHeight, color, 0);
 }
 
 // The frame is 360 px wide. The bright right edge is at x=339, inside the glow.
-void DrawVolumeBar(DirectGraphicsSprite &frame, DirectGraphicsSprite &fill, float right, float centerY,
-                   float scale, float fraction, D3DCOLOR color) {
+glm::vec2 DrawVolumeBar(DirectGraphicsSprite &frame, DirectGraphicsSprite &fill, float right, float centerY,
+                        float scale, float fraction, D3DCOLOR color) {
     const float x = std::round(right - 340 * scale);
     const float y = std::round(centerY - 30 * scale);
     const int amount = std::lround(318 * std::clamp(fraction, 0.0f, 1.0f));
@@ -244,6 +251,7 @@ void DrawVolumeBar(DirectGraphicsSprite &frame, DirectGraphicsSprite &fill, floa
         fill.RenderSpriteScaled(x + std::round(21 * scale), y + std::round(20 * scale),
                                 std::lround(amount * scale), std::lround(19 * scale), color);
     }
+    return {x + std::round(21 * scale), std::round(318 * scale)};
 }
 
 std::string MenuPrompt(const DirectJoystickClass *pad, MenuPadButton action, int key) {
@@ -251,7 +259,9 @@ std::string MenuPrompt(const DirectJoystickClass *pad, MenuPadButton action, int
 }
 }  // namespace
 
-MenuClass::MenuClass() {
+MenuClass::MenuClass(bool mouseActive) {
+    SDL_GetMouseState(&mouse.window.x, &mouse.window.y);
+    mouse.visible = mouseActive;
     MenuNebel.LoadImage("hurrican_rund.png", 512, 512, 512, 512, 1, 1);
     MenuTitel.LoadImage("hurrican-logo.png", 400, 90, 400, 90, 1, 1);
 
@@ -332,6 +342,158 @@ void MenuClass::ShowMenuBack() {
 // Menu anzeigen
 // --------------------------------------------------------------------------------------
 
+void MenuClass::MenuPointer::Hide() {
+    if (visible)
+        SDL_ShowCursor(SDL_DISABLE);
+    visible = moved = pressed = held = back = dragging = false;
+    ClearWheelFocus();
+}
+
+void MenuClass::MenuPointer::ClearWheelFocus() {
+    wheelRow = wheelPlayer = -1;
+    wheelEvents.clear();
+    wheelRemainder = 0;
+}
+
+void MenuClass::MenuPointer::Scroll(glm::ivec2 position, float amount) {
+    if (visible && amount && (pressed || wheelRow >= 0))
+        wheelEvents.emplace_back(position, amount);
+}
+
+int MenuClass::MenuPointer::WheelSteps(int selectedRow, int selectedPlayer) {
+    if (wheelEvents.empty() || wheelRow != selectedRow || (wheelPlayer >= 0 && wheelPlayer != selectedPlayer))
+        return 0;
+    float total = wheelRemainder;
+    for (const auto &[position, amount] : wheelEvents) {
+        const auto point = DirectGraphics.WindowToInterface(position);
+        if (point.x >= wheelBounds.x && point.x < wheelBounds.z && point.y >= wheelBounds.y && point.y < wheelBounds.w)
+            total += amount;
+    }
+    constexpr float limit = std::numeric_limits<int>::max() / 2;
+    total = std::clamp(total, -limit, limit);
+    const int steps = static_cast<int>(total);
+    wheelRemainder = total - steps;
+    return steps;
+}
+
+void MenuClass::MenuPointer::Move(glm::ivec2 position) {
+    window = position;
+    moved = visible = true;
+    if (held)
+        dragPosition = position;
+}
+
+void MenuClass::HandleEvent(const SDL_Event &event) {
+    switch (event.type) {
+        case SDL_MOUSEMOTION: {
+            const glm::ivec2 next(event.motion.x, event.motion.y);
+            if (next != mouse.window || event.motion.xrel || event.motion.yrel)
+                mouse.Move(next);
+            break;
+        }
+        case SDL_MOUSEBUTTONDOWN:
+            mouse.window = {event.button.x, event.button.y};
+#if !SDL_VERSION_ATLEAST(2, 0, 0)
+            if (event.button.button == SDL_BUTTON_WHEELUP || event.button.button == SDL_BUTTON_WHEELDOWN) {
+                mouse.Scroll(mouse.window, event.button.button == SDL_BUTTON_WHEELUP ? 1 : -1);
+                break;
+            }
+#endif
+            mouse.visible = true;
+            mouse.ClearWheelFocus();
+            if (event.button.button == SDL_BUTTON_LEFT) {
+                mouse.dragging = false;
+                mouse.dragPosition = mouse.press = mouse.window;
+                mouse.pressed = mouse.held = true;
+            } else if (event.button.button == SDL_BUTTON_RIGHT) {
+                mouse.back = true;
+                mouse.dragging = mouse.held = false;
+            }
+            break;
+        case SDL_MOUSEBUTTONUP:
+            if (event.button.button == SDL_BUTTON_LEFT) {
+                mouse.window = {event.button.x, event.button.y};
+                // Later motion in the same frame must not change the released value.
+                mouse.dragPosition = mouse.window;
+                mouse.held = false;
+            }
+            break;
+        case SDL_KEYDOWN:
+#if SDL_VERSION_ATLEAST(2, 0, 0)
+            if (!event.key.repeat)
+#endif
+                mouse.Hide();
+            break;
+#if SDL_VERSION_ATLEAST(2, 0, 0)
+        case SDL_MOUSEWHEEL: {
+            float delta = event.wheel.y;
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+            if (event.wheel.preciseY != 0)
+                delta = event.wheel.preciseY;
+#endif
+#if SDL_VERSION_ATLEAST(2, 0, 4)
+            if (event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED)
+                delta = -delta;
+#endif
+#if SDL_VERSION_ATLEAST(2, 26, 0)
+            mouse.Scroll({event.wheel.mouseX, event.wheel.mouseY}, delta);
+#else
+            mouse.Scroll(mouse.window, delta);
+#endif
+            break;
+        }
+        case SDL_WINDOWEVENT:
+            if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST || event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+                mouse.dragging = mouse.held = mouse.pressed = mouse.back = false;
+                mouse.ClearWheelFocus();
+            }
+            break;
+#endif
+    }
+}
+
+// Hit-test only on motion or a press. A stationary mouse never takes focus
+// from another input device or selects a row in a newly opened submenu.
+void MenuClass::MenuPointer::Target(int index, float left, float top, float right, float height,
+                                    int column, float barLeft, float barWidth, bool wheelOption) {
+    if (dragging || (!moved && !pressed) || hit.x < left || hit.x >= right || hit.y < top || hit.y >= top + height)
+        return;
+    row = index;
+    player = column;
+    if (pressed && (wheelOption || barWidth > 0)) {
+        wheelRow = index;
+        wheelPlayer = column;
+        wheelBounds = {left, top, right, top + height};
+    }
+    if (pressed && barWidth > 0 && hit.x >= barLeft - 3 && hit.x <= barLeft + barWidth + 3) {
+        dragging = true;
+        trackLeft = barLeft;
+        trackWidth = barWidth;
+    }
+}
+
+void MenuClass::AdjustSlider(float fraction) {
+    fraction = std::clamp(fraction, 0.0f, 1.0f);
+    if (AktuellerZustand == MENUZUSTAND_SOUND_OPTIONS) {
+        float volumes[] = {SoundManager.g_sound_vol, SoundManager.g_music_vol, SoundManager.g_menu_vol};
+        const float previous = volumes[AktuellerPunkt];
+        volumes[AktuellerPunkt] = std::round(fraction * 100.0f);
+        SoundManager.SetVolumes(volumes[0], volumes[1], volumes[2]);
+        if (AktuellerPunkt == SOUND_MENU_ROW && previous != volumes[AktuellerPunkt] &&
+            (mouse.pressed || SDL_GetTicks() - volumeAdjustmentTime >= 150)) {
+            SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
+            volumeAdjustmentTime = SDL_GetTicks();
+        }
+    } else if (AktuellerZustand == MENUZUSTAND_DISPLAY) {
+        const int count = DisplaySettings::brightnessGains.size();
+        pendingDisplay.brightnessLevel = std::clamp(int(std::lround(fraction * count)), 1, count) - 1;
+        displayStatus = nullptr;
+    } else if (AktuellerZustand == MENUZUSTAND_TASTEN && Player[CurrentPlayer].GetJoystick()) {
+        const int filled = std::lround(fraction * MaxStickDeadzone / 100.0f) * 100;
+        Player[CurrentPlayer].stickDeadzone = std::clamp(MaxStickDeadzone + 100 - filled, MinStickDeadzone, MaxStickDeadzone);
+    }
+}
+
 void MenuClass::ShowMenu() {
 
     int alpha = static_cast<int>(Rotation);
@@ -389,6 +551,18 @@ void MenuClass::ShowMenu() {
                                          pDefaultFont->StringLength(releaseLabel, 0)) + 16;
             MenuCell(pDefaultFont, help.c_str(), viewLeft + inset, footerY, viewWidth - 2*inset,
                      pDefaultFont->GetYCharSize(), menucolor, 0, 0.5f);
+            // Back in the footer works with a left click as well as the secondary button.
+            std::string back = MenuText("back help");
+            ReplaceAll(back, "{back}", MenuPrompt(joystick, MenuPadButton::Back, DIK_ESCAPE));
+            if (mouse.pressed && !mouse.dragging && help.size() >= back.size() &&
+                help.compare(help.size() - back.size(), back.size(), back) == 0) {
+                const float length = pDefaultFont->StringLength(help.c_str(), 0);
+                const float scale = std::min(1.0f, (viewWidth - 2 * inset) / std::max(1.0f, length));
+                const float end = 320 + length * scale * 0.5f;
+                if (mouse.hit.y >= 456 && mouse.hit.y < RENDERHEIGHT &&
+                    mouse.hit.x >= end - pDefaultFont->StringLength(back.c_str(), 0) * scale - 5 && mouse.hit.x <= end + 5)
+                    mouse.back = true;
+            }
         }
     }
 
@@ -408,6 +582,13 @@ void MenuClass::ShowMenu() {
         MenuBackground.RenderSprite(xpos, ypos, 0xFFFFFFFF);*/
 
     constexpr int OFFSET = 80;
+    const auto choice = [&](int row, float y, const char *label, bool centered = true) {
+        const int width = pMenuFont->StringLength(label, 2);
+        const float left = centered ? 320 - width / 2 : 310;
+        const bool detail = AktuellerZustand == MENUZUSTAND_VOLUMES && row == MENUPUNKT_VOLUMES_DETAILS;
+        mouse.Target(row, left - 8, y - 2, left + width + 8, 32, -1, 0, 0, detail);
+        pMenuFont->DrawText(left, y, label, row == AktuellerPunkt ? menucolor : menucolor2, 2);
+    };
 
     // Je nach Zustand das richtige Menu anzeigen
     switch (AktuellerZustand) {
@@ -418,16 +599,14 @@ void MenuClass::ShowMenu() {
             int row = 0;
             for (int i = 0; i <= MENUPUNKT_END; ++i) {
                 if (i == MENUPUNKT_CONTINUEGAME && Stage < 0) continue;
-                pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET + (Stage < 0 ? 20 : 4) + row++ * 33, TextArray[labels[i]],
-                                               i == AktuellerPunkt ? menucolor : menucolor2, 2);
+                choice(i, ypos + OFFSET + (Stage < 0 ? 20 : 4) + row++ * 33, TextArray[labels[i]]);
             }
         } break;
         case MENUZUSTAND_STARTGAME: {
             pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET, TextArray[TEXT::MENUE_SPIEL_STARTEN], menucolor, 2);
             for (int row = 0; row < 2; ++row)
-                pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET + (row + 2) * 35,
-                    TextArray[row ? TEXT::MENUE_ALTES_SPIEL_FORTSETZEN : TEXT::MENUE_NEUES_SPIEL_STARTEN],
-                    row == AktuellerPunkt ? menucolor : menucolor2, 2);
+                choice(row, ypos + OFFSET + (row + 2) * 35,
+                       TextArray[row ? TEXT::MENUE_ALTES_SPIEL_FORTSETZEN : TEXT::MENUE_NEUES_SPIEL_STARTEN]);
         } break;
 
         case MENUZUSTAND_VOLUMES: {
@@ -436,8 +615,7 @@ void MenuClass::ShowMenu() {
                                    TextArray[TEXT::DETAIL_LOW + options_Detail], MenuText("DISPLAY")};
             const int count = DirectGraphics.SupportsDisplayMenu() ? std::size(items) : std::size(items) - 1;
             for (int row = 0; row < count; ++row)
-                pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET + (row + 1) * 35 + 12, items[row],
-                                              row == AktuellerPunkt ? menucolor : menucolor2, 2);
+                choice(row, ypos + OFFSET + (row + 1) * 35 + 12, items[row]);
         } break;
 
         case MENUZUSTAND_SOUND_OPTIONS: {
@@ -452,8 +630,9 @@ void MenuClass::ShowMenu() {
                 const float y = 216 + row * 40;
                 const auto color = row == AktuellerPunkt ? menucolor : menucolor2;
                 MenuCell(pMenuFont, labels[row], left, y, labelWidth, pMenuFont->GetYCharSize(), color, 2);
-                DrawVolumeBar(LoadingScreen, LoadingBar, right, y + pMenuFont->GetYCharSize() * 0.5f,
-                              scale, volumes[row] / 100.0f, color);
+                const auto track = DrawVolumeBar(LoadingScreen, LoadingBar, right, y + pMenuFont->GetYCharSize() * 0.5f,
+                                                 scale, volumes[row] / 100.0f, color);
+                mouse.Target(row, left, y - 3, right + 4, 34, -1, track.x, track.y);
             }
         } break;
 
@@ -489,14 +668,16 @@ void MenuClass::ShowMenu() {
                 const float valueWidth = std::max(216.0f, (valueRight - labelX) * 0.42f);
                 MenuCell(pMenuFont, MenuText(labels[row]), labelX, y, valueRight-labelX-valueWidth-8, pMenuFont->GetYCharSize(), color, 2);
                 if (row == DISPLAY_BRIGHTNESS) {
-                    DrawVolumeBar(LoadingScreen, LoadingBar, valueRight, y + pMenuFont->GetYCharSize() * 0.5f,
-                                  0.60f, float(pendingDisplay.brightnessLevel + 1) / DisplaySettings::brightnessGains.size(), color);
-                } else
+                    const auto track = DrawVolumeBar(LoadingScreen, LoadingBar, valueRight, y + pMenuFont->GetYCharSize() * 0.5f,
+                                         0.60f, float(pendingDisplay.brightnessLevel + 1) / DisplaySettings::brightnessGains.size(), color);
+                    mouse.Target(row, labelX, y, valueRight + 4, rowHeight, -1, track.x, track.y);
+                } else {
+                    mouse.Target(row, labelX, y, valueRight + 4, rowHeight, -1, 0, 0, true);
                     MenuCell(pMenuFont, MenuText(values[row]), valueRight-valueWidth, y, valueWidth, pMenuFont->GetYCharSize(), color, 2, 1);
+                }
             }
 
-            pMenuFont->DrawTextCenterAlign(320, firstRow + DISPLAY_APPLY * rowHeight + 4.0f, MenuText("APPLY"),
-                                           AktuellerPunkt == DISPLAY_APPLY ? menucolor : menucolor2, 2);
+            choice(DISPLAY_APPLY, firstRow + DISPLAY_APPLY * rowHeight + 4.0f, MenuText("APPLY"));
             if (displayStatus && SDL_GetTicks() - displayStatusStarted < 6500u) {
                 pDefaultFont->DrawTextCenterAlign(320, 422, MenuText(displayStatus), menucolor, 0);
                 if (showVsyncWarning)
@@ -519,6 +700,8 @@ void MenuClass::ShowMenu() {
             const int num_lang = LanguageFiles.size();
             for (int i = 0; i < num_lang; i++) {
                 strcpy_s(lang_name, MenuText(LanguageFiles[i].c_str()));
+                const float half = pDefaultFont->StringLength(lang_name) * 0.5f + 8;
+                mouse.Target(i, 320 - half, ypos + 118 + i * vertical_spacing, 320 + half, vertical_spacing);
                 pDefaultFont->DrawText(320 - pDefaultFont->StringLength(lang_name) / 2.0f,
                                        ypos + 120 + i * vertical_spacing, lang_name, 0x88FFFFFF);
                 if (AktuellerPunkt == i)
@@ -526,6 +709,8 @@ void MenuClass::ShowMenu() {
                                            ypos + 120 + i * vertical_spacing, lang_name, 0x88FFFFFF);
             }
 
+            const float half = pDefaultFont->StringLength(TextArray[TEXT::ZURUECK]) * 0.5f + 8;
+            mouse.Target(num_lang, 320 - half, ypos + 134 + vertical_spacing * num_lang, 320 + half, vertical_spacing);
             pDefaultFont->DrawText(320 - pDefaultFont->StringLength(TextArray[TEXT::ZURUECK]) / 2.0f,
                                    ypos + 136 + vertical_spacing * LanguageFiles.size(), (TextArray[TEXT::ZURUECK]),
                                    0x88FFFFFF);
@@ -565,28 +750,33 @@ void MenuClass::ShowMenu() {
                     MenuCell(pDefaultFont, text.c_str(), x, rowY(row), end-x-5, line, color, 0);
                 };
                 fit(MenuText(label), left + 2, columns[0], rowColor(row));
+                const bool cycle = row == MENU_TASTEN_TYPE_LINE || row == MENU_TASTEN_RUMBLE_LINE;
+                const bool labelSlider = row == MENU_TASTEN_SENSITIVITY_LINE && Player[CurrentPlayer].GetJoystick();
+                mouse.Target(row, left, rowY(row) - 1, columns[0], line, -1, 0, 0, cycle || labelSlider);
                 for (int p = 0; p < 2; ++p) {
                     const auto &player = Player[p];
                     const auto *pad = player.GetJoystick();
                     const bool focused = p == CurrentPlayer && row == AktuellerPunkt;
+                    const float barWidth = std::min(110.0f * scale, columns[p + 1] - columns[p] - 12);
+                    const bool sensitivity = row == MENU_TASTEN_SENSITIVITY_LINE && pad;
+                    mouse.Target(row, columns[p], rowY(row) - 1, columns[p + 1], line, p,
+                                 columns[p], sensitivity ? barWidth : 0, cycle);
                     const uint32_t color = focused || (p == CurrentPlayer && row == MENU_TASTEN_PLAYER_LINE) ? 0xFFFFFFFF : 0xBBFFFFFF;
-                    if (action >= 0 && !(focused && control_reassignment_occuring)) {
-                        DrawControlBindings(player, pad, action, columns[p], rowY(row), columns[p + 1] - columns[p] - 6, line, color);
+                    if (action >= 0) {
+                        DrawControlBindings(player, pad, action, columns[p], rowY(row), columns[p + 1] - columns[p] - 6,
+                                            line, color, focused && control_reassignment_occuring);
                         continue;
                     }
                     std::string value;
-                    if (action >= 0)
-                        value = MenuText("Press input...");
-                    else if (row == MENU_TASTEN_PLAYER_LINE)
+                    if (row == MENU_TASTEN_PLAYER_LINE)
                         value = TextArray[p == 0 ? TEXT::PLAYER_ONE : TEXT::PLAYER_TWO];
                     else if (row == MENU_TASTEN_TYPE_LINE) {
                         if (pad) value = std::to_string(player.JoystickIndex + 1) + ". " + pad->JoystickName;
                         else if (player.ControlType == CONTROLTYPE_JOY) value = std::string(MenuText("Pad")) + " " + std::to_string(player.JoystickIndex + 1) + " (" + MenuText("disconnected") + ")";
                         else value = TextArray[TEXT::KEYBOARD];
                         if (player.ControlType == CONTROLTYPE_AUTO) value = std::string(MenuText("AUTO")) + ": " + value;
-                    } else if (row == MENU_TASTEN_SENSITIVITY_LINE && pad) {
+                    } else if (sensitivity) {
                         // A fuller bar means less travel is needed to register a direction.
-                        const float barWidth = std::min(110.0f * scale, columns[p + 1] - columns[p] - 12);
                         const float barHeight = 6.0f * scale;
                         const float y = rowY(row) + (line - barHeight) / 2;
                         const float fill = (MaxStickDeadzone + 100.0f - player.stickDeadzone) / MaxStickDeadzone;
@@ -607,7 +797,7 @@ void MenuClass::ShowMenu() {
             const char *help = AktuellerPunkt < MENU_TASTEN_NUM_NON_CONTROLS ? "player help" : "binding help";
             if (AktuellerPunkt == MENU_TASTEN_SENSITIVITY_LINE && pad) help = "sensitivity help";
             if (control_reassignment_occuring)
-                help = bindingNotice ? bindingNotice : "cancel binding";
+                help = "edit binding";
             std::string hint = MenuText(help);
             ReplaceAll(hint, "{nav}", MenuText(pad ? "pad sides" : "key sides"));
             ReplaceAll(hint, "{ok}", MenuPrompt(pad, MenuPadButton::Select, DIK_RETURN));
@@ -709,33 +899,22 @@ void MenuClass::ShowMenu() {
             const char *yes = MenuText("YES"), *no = MenuText("NO");
             pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET, question.c_str(), menucolor, 2);
             for (int i = 0; i < 2; ++i)
-                pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET + (i + 2) * 35, i == 0 ? yes : no,
-                                                i == AktuellerPunkt ? menucolor : menucolor2, 2);
+                choice(i, ypos + OFFSET + (i + 2) * 35, i == 0 ? yes : no);
         } break;
 
         case MENUZUSTAND_PLAYERCOUNT: {
             pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET, TextArray[TEXT::MENUE_SPIEL_STARTEN], menucolor, 2);
 
-            for (int i = 0; i < 2; i++)
-                if (AktuellerPunkt != i)
-                    pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET + (i + 2) * 35, TextArray[TEXT::ONE_PLAYER + i],
-                                                   menucolor2, 2);
-
-            pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET + (AktuellerPunkt + 2) * 35,
-                                           TextArray[TEXT::ONE_PLAYER + AktuellerPunkt], menucolor, 2);
+            for (int i = 0; i < 2; ++i)
+                choice(i, ypos + OFFSET + (i + 2) * 35, TextArray[TEXT::ONE_PLAYER + i]);
 
         } break;
 
         case MENUZUSTAND_SELECTSKILL: {
             pMenuFont->DrawTextCenterAlign(320, ypos + OFFSET, TextArray[TEXT::MENUE_SPIEL_STARTEN], menucolor, 2);
 
-            for (int i = 0; i < 4; i++)
-                if (AktuellerPunkt != i)
-                    pMenuFont->DrawText(310, ypos + OFFSET + (i + 2) * 35, TextArray[TEXT::MENUE_LEICHT + i], menucolor2,
-                                        2);
-
-            pMenuFont->DrawText(310, ypos + OFFSET + (AktuellerPunkt + 2) * 35,
-                                TextArray[TEXT::MENUE_LEICHT + AktuellerPunkt], menucolor, 2);
+            for (int i = 0; i < 4; ++i)
+                choice(i, ypos + OFFSET + (i + 2) * 35, TextArray[TEXT::MENUE_LEICHT + i], false);
 
             // Skill anzeigen
             DirectGraphics.SetColorKeyMode();
@@ -783,6 +962,10 @@ void MenuClass::ShowMenu() {
 
             // Aktuelle gewähltes Savegame heller anzeigen
             // "Continue"
+            auto *continueFont = scale_factor <= 1 ? pMenuFont : pDefaultFont;
+            const float half = continueFont->StringLength(TextArray[TEXT::WEITER], 2) * 0.5f + 8;
+            mouse.Target(MAX_SAVEGAMES, 320 - half, continue_text_off_y + (MAX_SAVEGAMES + 1) * line_off_y,
+                         320 + half, continueFont->GetYCharSize());
             if (scale_factor <= 1) {
                 pMenuFont->DrawTextCenterAlign(320, continue_text_off_y + (MAX_SAVEGAMES + 1) * line_off_y,
                                                TextArray[TEXT::WEITER], 0x80FFFFFF, 2);
@@ -811,6 +994,24 @@ void MenuClass::ShowMenu() {
 // --------------------------------------------------------------------------------------
 
 void MenuClass::DoMenu() {
+    mouse.hit = DirectGraphics.WindowToInterface(mouse.pressed ? mouse.press : mouse.window);
+    if (!mouse.dragging)
+        mouse.row = -1;
+    const int menu = AktuellerZustand;
+    UpdateMenu();
+    if (menu != AktuellerZustand || Console.Showing || control_reassignment_occuring || ShowLanguageInfoCounter > 0) {
+        mouse.ClearWheelFocus();
+        mouse.dragging = false;
+    }
+    if (!mouse.held)
+        mouse.dragging = false;
+    if (SpielZustand != GameStateEnum::MAINMENU)
+        mouse.Hide();
+    mouse.pressed = mouse.moved = mouse.back = false;
+    mouse.wheelEvents.clear();
+}
+
+void MenuClass::UpdateMenu() {
     // DKS - Modified extensively while adding joystick support and fixing navigation backwards to previous menus
     bool joy_up = false;
     bool joy_down = false;
@@ -876,12 +1077,20 @@ void MenuClass::DoMenu() {
     bool creditsForwardHeld = KeyDown(DIK_RETURN) || KeyDown(DIK_SPACE) || KeyDown(DIK_DOWN) || KeyDown(DIK_NUMPAD2);
 
     bool menuControllersReleased = true;
+    uint64_t navigation = 0;
+    static_assert(MAX_JOYSTICKS * 8 < 64);
     int navigationSlot = -1;
     for (int slot = DirectInput.NextJoystick(-1); slot >= 0; slot = DirectInput.NextJoystick(slot)) {
         const auto &joystick = DirectInput.Joysticks[slot];
+        const auto trackButtons = [&](bool right, bool left, bool down, bool up, bool enter, bool back, bool erase) {
+            const unsigned buttons = right | (left << 1) | (down << 2) | (up << 3) | (enter << 4) |
+                                     (back << 5) | (erase << 6) | (joystick.ButtonStartPressed() << 7);
+            navigation |= uint64_t(buttons) << (8 * slot);
+        };
         if (credits) {
             const bool forward = joystick.ButtonPressed(joystick.MenuBinding(MenuPadButton::CreditsForward));
             const bool back = joystick.ButtonEscapePressed(MenuPadButton::CreditsBack);
+            trackButtons(joystick.PressedDirection() >= 0, false, false, false, forward, back, false);
             creditsForwardHeld |= forward;
             if (forward || back) menuControllersReleased = false;
             if (back) {
@@ -911,6 +1120,7 @@ void MenuClass::DoMenu() {
         const bool enter = joystick.ButtonEnterPressed();
         const bool escape = joystick.ButtonEscapePressed();
         const bool erase = joystick.ButtonDeletePressed();
+        trackButtons(right, left, down, up, enter, escape, erase);
         if (joystick.ButtonStartPressed())
             menuControllersReleased = false;
         if (!(right || left || down || up || enter || escape || erase))
@@ -928,13 +1138,6 @@ void MenuClass::DoMenu() {
         joy_up = up;
         joy_enter = enter;
         joy_escape = escape;
-    }
-
-    creditsFastForward = credits && creditsForwardHeld;
-
-    if (hasRows && (KeyDown(DIK_SPACE) || KeyDown(DIK_RETURN) || joy_enter) && AuswahlPossible && !control_reassignment_occuring) {
-        input_counter = 0.0f;
-        selected = true;
     }
 
     bool KeyOK = false;
@@ -957,11 +1160,28 @@ void MenuClass::DoMenu() {
     }
 
     if (!KeyOK && navigationSlot < 0) lastMenuJoystick = -2;
-    if (KeyOK && menuControllersReleased && !control_reassignment_occuring)
+    // A held direction or key repeat must not cancel a later click or drag.
+    if (!KeyOK)
+        navigation |= uint64_t(1) << 63;
+    if (navigation & ~mouse.heldNavigation)
+        mouse.Hide();
+    mouse.heldNavigation = navigation;
+    if (mouse.visible) {
+        joy_up = joy_down = joy_left = joy_right = joy_enter = joy_escape = false;
+        creditsForwardHeld = false;
+    }
+    const auto menuKey = [this](int key) { return !mouse.visible && KeyDown(key); };
+    if (hasRows && (menuKey(DIK_SPACE) || menuKey(DIK_RETURN) || joy_enter) &&
+        AuswahlPossible && !control_reassignment_occuring) {
+        input_counter = 0.0f;
+        selected = true;
+    }
+    creditsFastForward = credits && (creditsForwardHeld || mouse.held);
+    if (((KeyOK && menuControllersReleased) || mouse.back) && !control_reassignment_occuring)
         AuswahlPossible = true;
 
     if ((ShowLanguageInfoCounter > 256.0f && ShowLanguageInfoCounter < 1600.0f) &&
-        (KeyDown(DIK_ESCAPE) || KeyDown(DIK_RETURN) || joy_escape || joy_enter)) {
+        (menuKey(DIK_ESCAPE) || menuKey(DIK_RETURN) || joy_escape || joy_enter || mouse.pressed || mouse.back)) {
         ShowLanguageInfoCounter = 256.0f;
         SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
         AuswahlPossible = false;
@@ -976,7 +1196,35 @@ void MenuClass::DoMenu() {
         return;  // Do not accept menu input until language counter reaches 0
     }
 
-    if (hasRows && AuswahlPossible && !control_reassignment_occuring && (KeyDown(DIK_NUMPAD8) || KeyDown(DIK_UP) || joy_up)) {
+    if (mouse.visible && !control_reassignment_occuring) {
+        joy_escape |= mouse.back;
+        if (hasRows && !mouse.back && mouse.row >= 0) {
+            const bool changed = AktuellerPunkt != mouse.row;
+            AktuellerPunkt = mouse.row;
+            if (mouse.player >= 0)
+                CurrentPlayer = mouse.player;
+            if (mouse.pressed && mouse.wheelRow >= 0 && AktuellerZustand == MENUZUSTAND_TASTEN)
+                mouse.wheelPlayer = CurrentPlayer;
+            if (mouse.dragging) {
+                if (mouse.pressed || mouse.moved || !mouse.held) {
+                    const float x = DirectGraphics.WindowToInterface(mouse.dragPosition).x;
+                    AdjustSlider((x - mouse.trackLeft) / mouse.trackWidth);
+                }
+            } else if (mouse.pressed) {
+                // Clicking a player's cell should never switch to the other column.
+                const bool columnOnly = AktuellerZustand == MENUZUSTAND_TASTEN &&
+                    (mouse.row == MENU_TASTEN_PLAYER_LINE || mouse.row == MENU_TASTEN_SENSITIVITY_LINE ||
+                     (mouse.row == MENU_TASTEN_DEFAULTS_LINE && mouse.player < 0));
+                selected = !columnOnly && !sliders &&
+                    !(AktuellerZustand == MENUZUSTAND_DISPLAY && mouse.row == DISPLAY_BRIGHTNESS);
+            } else if (changed) {
+                SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
+            }
+        }
+    }
+    const int wheelSteps = mouse.WheelSteps(AktuellerPunkt, CurrentPlayer);
+
+    if (hasRows && AuswahlPossible && !control_reassignment_occuring && (menuKey(DIK_NUMPAD8) || menuKey(DIK_UP) || joy_up)) {
         input_counter = 0.0f;
         AuswahlPossible = false;
         AktuellerPunkt--;
@@ -994,7 +1242,7 @@ void MenuClass::DoMenu() {
         }
     }
 
-    if (hasRows && AuswahlPossible && !control_reassignment_occuring && (KeyDown(DIK_NUMPAD2) || KeyDown(DIK_DOWN) || joy_down)) {
+    if (hasRows && AuswahlPossible && !control_reassignment_occuring && (menuKey(DIK_NUMPAD2) || menuKey(DIK_DOWN) || joy_down)) {
         input_counter = 0.0f;
         AuswahlPossible = false;
         AktuellerPunkt++;
@@ -1012,7 +1260,7 @@ void MenuClass::DoMenu() {
         }
     }
 
-    if (CommandLineParams.Arcade) {
+    if (!mouse.visible && CommandLineParams.Arcade) {
         for (int i = 0; i < 2; i++) {
             if (Player[i].ControlType != CONTROLTYPE_KEYBOARD)
                 continue;
@@ -1027,7 +1275,7 @@ void MenuClass::DoMenu() {
         // Haupt-Menu
         case MENUZUSTAND_MAINMENU: {
             // zurück zum Game ?
-            if ((KeyDown(DIK_ESCAPE) || joy_escape) && AuswahlPossible == true && Stage != -1) {
+            if ((menuKey(DIK_ESCAPE) || joy_escape) && AuswahlPossible == true && Stage != -1) {
                 input_counter = 0.0f;
                 AktuellerPunkt = MENUPUNKT_CONTINUEGAME;
                 selected = true;
@@ -1103,7 +1351,7 @@ void MenuClass::DoMenu() {
             if (AktuellerPunkt > last)
                 AktuellerPunkt = 0;
 
-            if (selected) {
+            if (selected || (wheelSteps && AktuellerPunkt == MENUPUNKT_VOLUMES_DETAILS)) {
                 AuswahlPossible = false;
                 switch (AktuellerPunkt) {
                     case MENUPUNKT_VOLUMES_SOUND:
@@ -1121,7 +1369,7 @@ void MenuClass::DoMenu() {
                         AktuellerPunkt = 0;
                         break;
                     case MENUPUNKT_VOLUMES_DETAILS:
-                        options_Detail = options_Detail == DETAIL_MAXIMUM ? DETAIL_LOW : options_Detail + 1;
+                        options_Detail = OffsetChoice(options_Detail, int(selected) + wheelSteps, DETAIL_MAXIMUM + 1);
                         PartikelSystem.SetParticleCount();
                         break;
                     case MENUPUNKT_VOLUMES_DISPLAY:
@@ -1135,7 +1383,7 @@ void MenuClass::DoMenu() {
             }
 
             // zurück zum Hauptmenu ?
-            if ((KeyDown(DIK_ESCAPE) || joy_escape) && AuswahlPossible == true) {
+            if ((menuKey(DIK_ESCAPE) || joy_escape) && AuswahlPossible == true) {
                 input_counter = 0.0f;
                 SaveConfig();  // Sound Config speichern
                 AuswahlPossible = false;
@@ -1147,7 +1395,7 @@ void MenuClass::DoMenu() {
 
         case MENUZUSTAND_SOUND_OPTIONS: {
             AktuellerPunkt = (AktuellerPunkt + SOUND_ROW_COUNT) % SOUND_ROW_COUNT;
-            if ((KeyDown(DIK_ESCAPE) || joy_escape) && AuswahlPossible) {
+            if ((menuKey(DIK_ESCAPE) || joy_escape) && AuswahlPossible) {
                 SaveConfig();
                 AuswahlPossible = false;
                 input_counter = 0.0f;
@@ -1156,16 +1404,17 @@ void MenuClass::DoMenu() {
                 SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
                 break;
             }
-            const bool left = KeyDown(DIK_LEFT) || KeyDown(DIK_NUMPAD4) || joy_left;
-            const bool right = KeyDown(DIK_RIGHT) || KeyDown(DIK_NUMPAD6) || joy_right;
+            const bool left = menuKey(DIK_LEFT) || menuKey(DIK_NUMPAD4) || joy_left;
+            const bool right = menuKey(DIK_RIGHT) || menuKey(DIK_NUMPAD6) || joy_right;
             const int direction = int(right) - int(left);
             const Uint32 now = SDL_GetTicks();
-            if (direction && (direction != volumeAdjustmentDirection || now - volumeAdjustmentTime >= 150)) {
+            if (wheelSteps || (direction && (direction != volumeAdjustmentDirection || now - volumeAdjustmentTime >= 150))) {
                 float volumes[] = {SoundManager.g_sound_vol, SoundManager.g_music_vol, SoundManager.g_menu_vol};
                 constexpr float step = 5.0f;
                 const float previous = volumes[AktuellerPunkt];
-                const float index = direction > 0 ? std::floor(previous / step) : std::ceil(previous / step);
-                volumes[AktuellerPunkt] = std::clamp((index + direction) * step, 0.0f, 100.0f);
+                const int steps = wheelSteps ? wheelSteps : direction;
+                const float index = steps > 0 ? std::floor(previous / step) : std::ceil(previous / step);
+                volumes[AktuellerPunkt] = std::clamp((index + steps) * step, 0.0f, 100.0f);
                 SoundManager.SetVolumes(volumes[0], volumes[1], volumes[2]);
                 if (AktuellerPunkt == SOUND_MENU_ROW && previous != volumes[AktuellerPunkt])
                     SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
@@ -1178,7 +1427,7 @@ void MenuClass::DoMenu() {
             constexpr int rowCount = DISPLAY_LAST + 1;
             AktuellerPunkt = (AktuellerPunkt + rowCount) % rowCount;
 
-            if ((KeyDown(DIK_ESCAPE) || joy_escape) && AuswahlPossible) {
+            if ((menuKey(DIK_ESCAPE) || joy_escape) && AuswahlPossible) {
                 input_counter = 0.0f;
                 AuswahlPossible = false;
                 AktuellerZustand = MENUZUSTAND_VOLUMES;
@@ -1187,9 +1436,9 @@ void MenuClass::DoMenu() {
                 break;
             }
 
-            const bool left = KeyDown(DIK_NUMPAD4) || KeyDown(DIK_LEFT) || joy_left;
-            const bool right = KeyDown(DIK_NUMPAD6) || KeyDown(DIK_RIGHT) || joy_right;
-            if (!selected && !(AuswahlPossible && (left || right)))
+            const bool left = menuKey(DIK_NUMPAD4) || menuKey(DIK_LEFT) || joy_left;
+            const bool right = menuKey(DIK_NUMPAD6) || menuKey(DIK_RIGHT) || joy_right;
+            if (!selected && !wheelSteps && !(AuswahlPossible && (left || right)))
                 break;
             if (AktuellerPunkt == DISPLAY_APPLY && !selected)
                 break;
@@ -1197,16 +1446,19 @@ void MenuClass::DoMenu() {
             input_counter = 0.0f;
             AuswahlPossible = false;
             displayStatus = nullptr;
-            const int step = left ? -1 : 1;
+            const int step = wheelSteps + (left ? -1 : int(selected || right));
+            const bool toggle = step % 2 != 0;
             switch (AktuellerPunkt) {
                 case DISPLAY_MODE:
-                    pendingDisplay.fullscreen = !pendingDisplay.fullscreen;
-                    pendingDisplay.width = pendingDisplay.height = 0;
+                    if (toggle) {
+                        pendingDisplay.fullscreen = !pendingDisplay.fullscreen;
+                        pendingDisplay.width = pendingDisplay.height = 0;
+                    }
                     break;
                 case DISPLAY_ASPECT: {
                     const int count = static_cast<int>(DisplayAspect::Count);
                     const int current = static_cast<int>(pendingDisplay.aspect);
-                    pendingDisplay.aspect = static_cast<DisplayAspect>((current + step + count) % count);
+                    pendingDisplay.aspect = static_cast<DisplayAspect>(OffsetChoice(current, step, count));
                     break;
                 }
                 case DISPLAY_RESOLUTION: {
@@ -1216,19 +1468,19 @@ void MenuClass::DoMenu() {
                     });
                     const int count = static_cast<int>(modes.size());
                     const int index = current == modes.end() ? 0 : static_cast<int>(current - modes.begin());
-                    const auto &next = modes[(index + step + count) % count];
+                    const auto &next = modes[OffsetChoice(index, step, count)];
                     pendingDisplay.width = next.width;
                     pendingDisplay.height = next.height;
                     break;
                 }
                 case DISPLAY_VSYNC:
-                    pendingDisplay.vsync = !pendingDisplay.vsync;
+                    if (toggle) pendingDisplay.vsync = !pendingDisplay.vsync;
                     break;
                 case DISPLAY_TEXTURE_FILTERING:
-                    pendingDisplay.textureFiltering = !pendingDisplay.textureFiltering;
+                    if (toggle) pendingDisplay.textureFiltering = !pendingDisplay.textureFiltering;
                     break;
                 case DISPLAY_CRT_FILTER:
-                    if (DirectGraphics.SupportsCrtFilter())
+                    if (toggle && DirectGraphics.SupportsCrtFilter())
                         pendingDisplay.crt = !pendingDisplay.crt;
                     break;
                 case DISPLAY_BRIGHTNESS:
@@ -1236,8 +1488,9 @@ void MenuClass::DoMenu() {
                         static_cast<int>(DisplaySettings::brightnessGains.size()) - 1);
                     break;
                 case DISPLAY_SPLITSCREEN_TYPE:
-                    pendingDisplay.splitScreenType = pendingDisplay.splitScreenType == SplitScreenType::Dynamic
-                        ? SplitScreenType::OneScreen : SplitScreenType::Dynamic;
+                    if (toggle)
+                        pendingDisplay.splitScreenType = pendingDisplay.splitScreenType == SplitScreenType::Dynamic
+                            ? SplitScreenType::OneScreen : SplitScreenType::Dynamic;
                     break;
                 case DISPLAY_APPLY: {
                     const bool typeChanged = pendingDisplay.splitScreenType != DirectGraphics.GetDisplaySettings().splitScreenType;
@@ -1306,7 +1559,7 @@ void MenuClass::DoMenu() {
             }
 
             // zurück zum Hauptmenu ?
-            if ((KeyDown(DIK_ESCAPE) || joy_escape) && AuswahlPossible == true) {
+            if ((menuKey(DIK_ESCAPE) || joy_escape) && AuswahlPossible == true) {
                 input_counter = 0.0f;
                 SaveConfig();  // Sound Config speichern
                 AuswahlPossible = false;
@@ -1328,7 +1581,7 @@ void MenuClass::DoMenu() {
 #if SDL_VERSION_ATLEAST(2, 0, 0)
                 deviceChanged |= joystick && joystick->Instance() != remapInstance;
 #endif
-                if (KeyDown(DIK_ESCAPE) || DirectInput.AnyPauseButtonDown() || deviceChanged) {
+                if (KeyDown(DIK_ESCAPE) || DirectInput.AnyPauseButtonDown() || deviceChanged || mouse.back) {
                     control_reassignment_occuring = false;
                     AuswahlPossible = false;
                     input_counter = 0.0f;
@@ -1337,6 +1590,8 @@ void MenuClass::DoMenu() {
 
                 const int button = joystick ? joystick->PressedBinding() : -1;
                 const int padDirection = joystick ? joystick->PressedDirection() : -1;
+                if (button >= 0 || padDirection >= 0)
+                    mouse.Hide();
                 // Release the input which opened the editor, even if it came from the other player.
                 if (!AuswahlPossible) {
                     AuswahlPossible = menuControllersReleased && button < 0 && padDirection < 0 && DirectInput.AreAllKeysReleased();
@@ -1356,7 +1611,7 @@ void MenuClass::DoMenu() {
                         if (!TastaturPuffer[i])
                             continue;
                         const int key = KeyCode(i);
-                        if (key == DIK_TAB || key == DIK_ESCAPE)
+                        if (i == ConsoleKeyIndex || key == DIK_ESCAPE)
                             continue;
 #if defined(GCW)
                         if (key == DIK_HOME)
@@ -1369,26 +1624,21 @@ void MenuClass::DoMenu() {
                 }
                 if (next.kind == BindingKind::Empty)
                     break;
-                const auto conflicts = [&](int other) {
-                    const auto &slots = layout[other];
-                    return next.Overlaps(slots[0]) || next.Overlaps(slots[1]);
-                };
-                if ((action == AKTION_UNTEN && conflicts(AKTION_DUCKEN)) || (action == AKTION_DUCKEN && conflicts(AKTION_UNTEN))) {
-                    bindingNotice = "Crouch and Look Down need separate inputs";
-                } else {
-                    auto &pair = layout[action];
-                    // The most recent input is first. A third input drops the oldest.
-                    if (!next.Overlaps(pair[0]))
-                        pair = {next, pair[0]};
-                    control_reassignment_occuring = false;
-                    bindingNotice = nullptr;
+                auto &pair = layout[action];
+                if (!RemoveBinding(pair, next)) {
+                    // Transfer only this input, within the selected player's active layout.
+                    for (auto &other : layout)
+                        RemoveBinding(other, next);
+                    // Keep the most recent existing input when both slots are occupied.
+                    pair = {next, pair[0].kind == BindingKind::Empty ? pair[1] : pair[0]};
                 }
+                control_reassignment_occuring = false;
                 AuswahlPossible = false;
                 input_counter = 0.0f;
                 break;
             }
 
-            const bool remove = joystick ? joystick->ButtonDeletePressed() : KeyDown(DIK_DELETE);
+            const bool remove = !mouse.visible && (joystick ? joystick->ButtonDeletePressed() : KeyDown(DIK_DELETE));
             if (action >= 0 && AuswahlPossible && remove) {
                 auto &pair = layout[action];
                 pair = {pair[1], InputBinding{}};
@@ -1397,25 +1647,27 @@ void MenuClass::DoMenu() {
                 break;
             }
 
-            const bool right = KeyDown(DIK_NUMPAD6) || KeyDown(DIK_RIGHT) || joy_right;
-            const bool left = KeyDown(DIK_NUMPAD4) || KeyDown(DIK_LEFT) || joy_left;
-            if (!selected && AuswahlPossible && (left || right)) {
+            const bool right = menuKey(DIK_NUMPAD6) || menuKey(DIK_RIGHT) || joy_right;
+            const bool left = menuKey(DIK_NUMPAD4) || menuKey(DIK_LEFT) || joy_left;
+            const bool scrollSensitivity = wheelSteps && AktuellerPunkt == MENU_TASTEN_SENSITIVITY_LINE;
+            if (scrollSensitivity || (!selected && AuswahlPossible && (left || right))) {
                 if (AktuellerPunkt == MENU_TASTEN_SENSITIVITY_LINE && joystick) {
-                    const float step = right ? -100.0f : 100.0f;
+                    const float step = -100.0f * (scrollSensitivity ? wheelSteps : (right ? 1 : -1));
                     player.stickDeadzone = std::clamp(player.stickDeadzone + step, float(MinStickDeadzone), float(MaxStickDeadzone));
-                } else {
+                } else if (left || right) {
                     CurrentPlayer = right ? 1 : 0;
                 }
                 AuswahlPossible = false;
             }
 
-            if (selected) {
+            if (selected || (wheelSteps && !scrollSensitivity)) {
                 AuswahlPossible = false;
                 input_counter = 0.0f;
+                const int steps = int(selected) + wheelSteps;
                 switch (AktuellerPunkt) {
                     case MENU_TASTEN_RUMBLE_LINE: {
                         const int count = static_cast<int>(RumbleStrength::Count);
-                        player.rumbleStrength = static_cast<RumbleStrength>((static_cast<int>(player.rumbleStrength) + 1) % count);
+                        player.rumbleStrength = static_cast<RumbleStrength>(OffsetChoice(static_cast<int>(player.rumbleStrength), steps, count));
                         if (player.rumbleStrength != RumbleStrength::Off)
                             player.PlayFeedback(FFE_MEDIUMRUMBLE);
                         else if (joystick)
@@ -1431,13 +1683,12 @@ void MenuClass::DoMenu() {
                         CurrentPlayer = 1 - CurrentPlayer;
                         break;
                     case MENU_TASTEN_TYPE_LINE:
-                        DirectInput.CyclePlayerJoystick(CurrentPlayer);
+                        DirectInput.CyclePlayerJoystick(CurrentPlayer, steps);
                         break;
                     default:
                         if (action < 0)
                             break;
                         control_reassignment_occuring = true;
-                        bindingNotice = nullptr;
                         pendingDirection = -1;
                         remapJoystick = joystick;
 #if SDL_VERSION_ATLEAST(2, 0, 0)
@@ -1447,7 +1698,7 @@ void MenuClass::DoMenu() {
                 }
             }
 
-            if ((KeyDown(DIK_ESCAPE) || joy_escape) && AuswahlPossible) {
+            if ((menuKey(DIK_ESCAPE) || joy_escape) && AuswahlPossible) {
                 input_counter = 0.0f;
                 InvalidateTutorialText();
                 SaveConfig();
@@ -1462,7 +1713,7 @@ void MenuClass::DoMenu() {
         case MENUPUNKT_CREDITS:
         case MENUPUNKT_HIGHSCORES: {
             // zurück zum Hauptmenu ?
-            if (((!CommandLineParams.Arcade && KeyDown(DIK_ESCAPE)) || joy_escape) && AuswahlPossible == true) {
+            if (((!CommandLineParams.Arcade && menuKey(DIK_ESCAPE)) || joy_escape) && AuswahlPossible == true) {
                 input_counter = 0.0f;
 
                 if (AktuellerZustand == MENUPUNKT_CREDITS) {
@@ -1505,7 +1756,7 @@ void MenuClass::DoMenu() {
                         joy_enter = true;
                 }
             }
-            if (((!CommandLineParams.Arcade && KeyDown(DIK_RETURN)) || joy_enter) && AuswahlPossible) {
+            if (((!CommandLineParams.Arcade && menuKey(DIK_RETURN)) || joy_enter) && AuswahlPossible) {
                 AuswahlPossible = false;
                 input_counter = 0.0f;
                 std::string name = NewName;
@@ -1569,7 +1820,7 @@ void MenuClass::DoMenu() {
         case MENUZUSTAND_TUTORIAL: {
             const int count = AktuellerZustand == MENUZUSTAND_SELECTSKILL ? 4 : 2;
             AktuellerPunkt = (AktuellerPunkt + count) % count;
-            if (((!CommandLineParams.Arcade && KeyDown(DIK_ESCAPE)) || joy_escape) && AuswahlPossible) {
+            if (((!CommandLineParams.Arcade && menuKey(DIK_ESCAPE)) || joy_escape) && AuswahlPossible) {
                 input_counter = 0.0f;
                 AuswahlPossible = false;
                 if (AktuellerZustand == MENUZUSTAND_TUTORIAL) {
@@ -1632,7 +1883,7 @@ void MenuClass::DoMenu() {
                 AktuellerPunkt = 0;
 
             // Zurück ins New Game Menu ?
-            if (((!CommandLineParams.Arcade && KeyDown(DIK_ESCAPE)) || joy_escape) && AuswahlPossible == true) {
+            if (((!CommandLineParams.Arcade && menuKey(DIK_ESCAPE)) || joy_escape) && AuswahlPossible == true) {
                 input_counter = 0.0f;
                 AktuellerZustand = MENUZUSTAND_STARTGAME;
                 AktuellerPunkt = 1;
@@ -1895,6 +2146,7 @@ void MenuClass::ShowSavegames(int Highlight) {
 
     // Alle Savegames anzeigen
     for (int i = 0; i < MAX_SAVEGAMES; i++) {
+        mouse.Target(i, col1_off_x - 44, savegames_off_y + i * line_off_y - 1, col3_off_x + 117 * scale_factor, line_off_y);
         D3DCOLOR col;
         if (i == Highlight)
             col = 0xFFFFFFFF;

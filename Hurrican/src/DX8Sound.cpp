@@ -750,10 +750,21 @@ void SoundManagerClass::UnpauseSongs() {
             PlaySong(i, true);  // DKS - Unpause the song (2nd param to PlaySong() is true)
 }
 
-// DKS - Added new function to check if a song is playing. Before, many parts of the
-//      game were calling MUSIC_IsPlaying() directly against SoundData, which would
-//      segfault if music wasn't initialized or a specific song wasn't loaded and
-//      SoundData was thus nullptr.
+void SoundManagerClass::StartFlightMusic() {
+    // The second rider joins the same flight without restarting its track.
+    if (SongIsPlaying(MUSIC::FLUGSACK))
+        return;
+    auto &flight = songs[MUSIC::FLUGSACK];
+    if (!flight.data)  // A scripted spawn can be the first drone on a custom map.
+        LoadSong("flugsack.it", MUSIC::FLUGSACK);
+    if (!flight.data)
+        return;
+    StopSongs();
+    flight.fade_speed = 0.0f;
+    flight.pause_when_fade_ends = false;
+    PlaySong(MUSIC::FLUGSACK, false);
+}
+
 bool SoundManagerClass::SongIsPlaying(int nr) {
     return songs[nr].data && !songs[nr].paused && MUSIC_IsPlaying(songs[nr].data);
 }

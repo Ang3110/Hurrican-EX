@@ -283,9 +283,4 @@ void LoadGegnerGrafik(int Nr) {
     }
 
     pGegnerGrafix[Nr]->LoadImage(data.filename, data.xs, data.ys, data.xfs, data.yfs, data.xfc, data.yfc);
-
-    if (Nr == REITFLUGSACK) {
-        // DKS - Flugsack song is now loaded on-demand here instead of globally in Main.cpp:
-        SoundManager.LoadSong("flugsack.it", MUSIC::FLUGSACK);
-    }
 }

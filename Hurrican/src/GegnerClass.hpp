@@ -146,7 +146,8 @@ class GegnerListClass {
     void ClearAll();                  // Alle Gegner löschen
     int GetNumGegner() const;         // Zahl der Gegner zurückliefern
     void RunAll();                    // Alle Gegner der Liste animieren
-    void RenderAll(bool secondView = false);
+    enum class DrawLayer { Background, Actors, Terrain, Bridge };
+    void RenderLayer(DrawLayer layer, bool secondView = false);
     void DamageEnemiesonScreen(float x,
                                float y,  // Alle Gegner ausgehend von Stelle x/y verwunden (Granate)
                                int MaxDamage);

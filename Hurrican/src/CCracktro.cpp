@@ -264,7 +264,13 @@ void CCracktro::Main() {
 
     // beenden
     //
-    if (DirectInput.AnyKeyDown() || DirectInput.AnyButtonDown()) {
+    if (DirectInput.AnyKeyDown() || DirectInput.AnyButtonDown())
+        Skip();
+}
+
+void CCracktro::Skip(bool byMouse) {
+    mouseActive = byMouse;
+    if (State == StateEnum::MAIN) {
         SoundManager.StopSong(MUSIC::CRACKTRO, false);
         State = StateEnum::LOAD;
     }

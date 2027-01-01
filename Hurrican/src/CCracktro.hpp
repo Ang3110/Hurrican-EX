@@ -41,6 +41,7 @@ class CCracktro {
     float SinPos;
     int ScrollPos, ScrollPos2;
     bool b_running;
+    bool mouseActive = true;
 
     StarStruct Stars[200];
 
@@ -49,6 +50,9 @@ class CCracktro {
     ~CCracktro();  // Cracktro freigeben
 
     void Run();  // Cracktro laufen lassen
+    void Skip(bool byMouse = false);
+    void MouseMoved() { mouseActive = true; }
+    bool MouseActive() const { return mouseActive; }
     void Main();
     void Load();
 

@@ -131,9 +131,12 @@ void GegnerClass::Render(bool secondView) {
 
     // Gegner rendern (einige bekommen ne Extra Wurst)
     if (Handlung != GEGNER::NOTVISIBLE) {
+        // Brighten the existing draw once, keeping opaque limbs and cutouts intact.
+        const bool hit = DamageTaken > 0.0f;
+        if (hit)
+            DirectGraphics.SetHitBrightness(std::min(1.0f, DamageTaken / 255.0f));
+        DirectGraphics.SetColorKeyMode();
         if (OwnDraw == false && DontMove == false) {
-            DirectGraphics.SetColorKeyMode();
-
             // DKS - Adapted to new TexturesystemClass
             // if (pGegnerGrafix[GegnerArt]->itsTexture != 0)
             if (pGegnerGrafix[GegnerArt]->itsTexIdx != -1)
@@ -144,49 +147,14 @@ void GegnerClass::Render(bool secondView) {
         // DAS ist die Extrawurst =)
         else if (OwnDraw == true)
             DoDraw();
-    }
 
-    // Gegner getroffen? Dann nochmal in weiss aufleuchten lassen
-    if (Handlung != GEGNER::NOTVISIBLE)
-        if (DamageTaken > 0.0f) {
-            int const Wert = static_cast<int>(DamageTaken);
-
-            Color = D3DCOLOR_RGBA(255, 255, 255, Wert);
-
-            // neu rendern
-            if (Handlung != GEGNER::NOTVISIBLE) {
-                DirectGraphics.SetAdditiveMode();
-
-                if (OwnDraw == false && DontMove == false) {
-                    // DKS - Adapted to new TexturesystemClass
-                    // if (pGegnerGrafix[GegnerArt]->itsTexture != 0)
-                    if (pGegnerGrafix[GegnerArt]->itsTexIdx != -1)
-                        // DKS - TODO: I didn't really find it necessary to draw the
-                        //      sprite atop itself additively twice here, after experimenting.
-                        //      I've left it as it was originally for now, however:
-                        for (int i = 0; i < 2; i++)
-                            pGegnerGrafix[GegnerArt]->RenderSprite(static_cast<float>(xPos - TileEngine.XOffset),
-                                                                   static_cast<float>(yPos - TileEngine.YOffset), Anim,
-                                                                   Color, mirrored);
-                }
-
-                // Wieder Extrawurst
-                else if (OwnDraw == true)
-                    // DKS - TODO: I didn't really find it necessary to draw the
-                    //      sprite atop itself additively twice here, after experimenting.
-                    //      I've left it as it was originally for now, however:
-                    for (int i = 0; i < 2; i++)
-                        DoDraw();
-
-                DirectGraphics.SetColorKeyMode();
-            }
-
-            // Rotwerden langsam ausfaden lassen
-            // und ggf anhalten
-            //
+        if (hit) {
+            DirectGraphics.SetHitBrightness(0.0f);
+            DirectGraphics.SetColorKeyMode();
             if (AdvanceDrawEffects)
                 DamageTaken = std::max(0.0f, DamageTaken - Timer.sync(GegnerArt == POWERBLOCK ? 75.0f : 250.0f));
         }
+    }
 
 // DKS - made compilation dependent
 #ifndef NDEBUG
@@ -215,6 +183,7 @@ GroundMovement GroundMovementFor(int type) {
         case SPIDERBOMB:
         case LAVAMANN:
         case STACHELBEERE:
+        case DECKENKRABBE:
             return GroundMovement::Slopes;
         case WALKER:
         case FIESERWALKER:
@@ -239,7 +208,8 @@ bool GegnerClass::FollowsGameplayView() const {
 bool GegnerClass::CoopArenaReady() {
     if (GegnerArt == DRACHE && Value2 != 0)
         return true;
-    for (const auto &player : Player) {
+    for (int p = 0; p < NUMPLAYERS; ++p) {
+        const auto &player = Player[p];
         if (player.Handlung != PlayerActionEnum::TOT && player.StageClearRunning)
             return false;
     }
@@ -264,13 +234,17 @@ bool GegnerClass::CoopArenaReady() {
     start = TileEngine.ClampCameraOrigin(start);
     // Check the same horizontal strip the locked camera uses and fit both
     // character centers in its vertical view.
+    // In Temple the extra width is all beyond the right wall. Both players
+    // must clear the entrance before the camera slides over the passage.
     const bool wide = GegnerArt == STAHLFAUST || GegnerArt == EISFAUST || GegnerArt == SCHNEEKOENIG ||
-                      GegnerArt == ROLLMOPS || GegnerArt == PHARAOKOPF || GegnerArt == BIGFISH || GegnerArt == UFO;
+                      GegnerArt == ROLLMOPS || (GegnerArt == PHARAOKOPF && !TileEngine.IsTempleLevel) ||
+                      GegnerArt == BIGFISH || GegnerArt == UFO || GegnerArt == DRACHE ||
+                      GegnerArt == SKELETOR || GegnerArt == THEWALL || GegnerArt == GEGNERSTURM;
     const auto bounds = TileEngine.HorizontalPlayfieldAt(start.x, wide);
     const glm::vec2 minimum(bounds.left, start.y - 40.0f);
     const glm::vec2 maximum(bounds.right - PLAYER_FRAME_WIDTH, start.y + RENDERHEIGHT - 40.0f);
     bool ready[2]{};
-    for (int p = 0; p < 2; ++p) {
+    for (int p = 0; p < NUMPLAYERS; ++p) {
         const auto &player = Player[p];
         ready[p] = CoopPlayerReady(player) && player.xpos >= minimum.x && player.xpos <= maximum.x &&
                    player.ypos >= minimum.y && player.ypos <= maximum.y;
@@ -311,6 +285,28 @@ bool GegnerClass::CoopArenaReady() {
                 WaitForCoopPartner(p);
         return false;
     }
+    if (GegnerArt == SPINNENMASCHINE) {
+        // The factory entrance is on the right lip of an open shaft. Its
+        // ceiling is above the locked camera, even higher than a super jump.
+        // Wait on the lip and let gravity run through the entire approach.
+        const float lip = bounds.right - PLAYER_FRAME_WIDTH * 0.5f + TILESIZE_X;
+        const auto approaching = [&](const PlayerClass &player) {
+            return CoopPlayerReady(player) && player.xpos >= minimum.x &&
+                   player.xpos <= lip + 3 * TILESIZE_X && player.ypos <= maximum.y;
+        };
+        const bool near[] = {approaching(Player[0]), approaching(Player[1])};
+        if (near[0] && near[1] && grouped)
+            return false;
+        for (int p = 0; p < 2; ++p) {
+            // If they separated after crossing, the trailing player can follow.
+            const int other = 1 - p;
+            if (near[other] && Player[other].xpos < std::min(lip, Player[p].xpos))
+                continue;
+            if (near[p] && Player[p].xpos <= lip + TILESIZE_X)
+                WaitForCoopPartner(p, CoopGateSide::Left, lip);
+        }
+        return false;
+    }
     // Remember how the first player entered. The partner can approach around a
     // corner or from another door without moving the barrier or blocking both doors.
     if (waitingPlayer < 0 || !ready[waitingPlayer]) {
@@ -325,7 +321,8 @@ bool GegnerClass::CoopArenaReady() {
             {player.yposold - minimum.y, CoopGateSide::Bottom, minimum.y + TILESIZE_Y},
             {maximum.y - player.yposold, CoopGateSide::Top, maximum.y - TILESIZE_Y}
         };
-        const auto &edge = *std::min_element(std::begin(edges), std::end(edges),
+        // The second factory encounter always opens from the left.
+        const auto &edge = GegnerArt == RIESENSPINNE ? edges[0] : *std::min_element(std::begin(edges), std::end(edges),
             [](const Edge &a, const Edge &b) { return a.distance < b.distance; });
         entranceSide = edge.direction;
         entranceLimit = edge.limit;
@@ -449,15 +446,16 @@ bool GegnerClass::Run() {
         //
         if (groundMovement) {
             // Resolve the actual movement before the enemy can end up inside a floor tile.
-            xPos = TileEngine.ClipWallMotion(startX, xPos + Timer.sync(xSpeed), yPos, rect, true);
+            const uint32_t sideWalls = GegnerArt == DECKENKRABBE ? BLOCKWERT_WAND | BLOCKWERT_GEGNERWAND : BLOCKWERT_WAND;
+            xPos = TileEngine.ClipWallMotion(startX, xPos + Timer.sync(xSpeed), yPos, rect, true, sideWalls);
             const float targetY = yPos + Timer.sync(ySpeed);
             uint32_t verticalWalls = BLOCKWERT_WAND;
             if (targetY > yPos) {
                 verticalWalls |= BLOCKWERT_PLATTFORM;
-                if (GegnerArt == MADE)
+                if (GegnerArt == MADE || GegnerArt == DECKENKRABBE)
                     verticalWalls |= BLOCKWERT_GEGNERWAND;
             }
-            yPos = terrain == GroundMovement::Slopes ? TileEngine.ClipVerticalMotion(yPos, targetY, xPos, rect)
+            yPos = terrain == GroundMovement::Slopes ? TileEngine.ClipVerticalMotion(yPos, targetY, xPos, rect, verticalWalls)
                 : TileEngine.ClipWallMotion(yPos, targetY, xPos, rect, false, verticalWalls);
         } else {
             if ((xSpeed < 0.0f && !(blockl & BLOCKWERT_WAND)) || (xSpeed > 0.0f && !(blockr & BLOCKWERT_WAND)))
@@ -468,9 +466,12 @@ bool GegnerClass::Run() {
 
         // Level verlassen ?
         //
+        // The tower dragon turns beyond the visible edge, which can be
+        // outside the map on ultrawide screens.
+        const bool flyby = GegnerArt == DRACHE && Value2 == 0;
         if (GegnerArt != FAHRSTUHL &&
-            (xPos + GegnerRect[GegnerArt].right < 0.0f || yPos + GegnerRect[GegnerArt].bottom < 0.0f ||
-             xPos > TileEngine.LEVELPIXELSIZE_X || yPos > TileEngine.LEVELPIXELSIZE_Y))
+            ((!flyby && (xPos + rect.right < 0.0f || xPos > TileEngine.LEVELPIXELSIZE_X)) ||
+             yPos + rect.bottom < 0.0f || yPos > TileEngine.LEVELPIXELSIZE_Y))
             Energy = 0.0f;
 
         // Gegner Energie abziehen, wenn der Spieler ein Rad ist
@@ -594,15 +595,23 @@ PlayerClass *GegnerClass::PlattformTest(RECT_struct rect) {
     // Spieler steht auf dem Gegner
     //
     for (int p = 0; p < NUMPLAYERS; p++) {
-        if (!CoopPlayerReady(Player[p])) {
+        if (!CoopPlayerReady(Player[p]) || Player[p].OnDrone() || (Player[p].NoClip && Player[p].FreeFlight())) {
             if (Player[p].AufPlattform == this)
                 Player[p].AufPlattform = nullptr;
             continue;
         }
         if (Player[p].AufPlattform == this) {
             auto &rider = Player[p];
-            const float targetY = yPos + GegnerRect[GegnerArt].top - rider.CollideRect.bottom + Timer.sync(ySpeed);
+            // The elevator draws the deck position saved before it advances.
+            const float stepY = GegnerArt == FAHRSTUHL ? 0.0f : Timer.sync(ySpeed);
+            const float targetY = yPos + GegnerRect[GegnerArt].top - rider.CollideRect.bottom + stepY;
             rider.CarryPlatform(Timer.sync(xSpeed), targetY);
+            // A retracting spike trap crushes only the rider whose upward
+            // movement was stopped by the ceiling. CarryPlatform releases them.
+            if (GegnerArt == STAMPFSTEIN && stepY < 0.0f && !rider.AufPlattform && rider.ypos > targetY) {
+                rider.DamagePlayer(500.0f, true);
+                rider.yspeed = 10.0f;
+            }
 
             // Runtergefallen ?
             //
@@ -611,19 +620,9 @@ PlayerClass *GegnerClass::PlattformTest(RECT_struct rect) {
                 Player[p].AufPlattform = nullptr;
         }
 
-        else if (Player[p].AufPlattform == nullptr &&
-                Player[p].Handlung != PlayerActionEnum::SACKREITEN &&
-                Player[p].Handlung != PlayerActionEnum::DREHEN) {
-            // Feststellen ob der Hurri auf die Plattform gesprungen ist
-            //
-            // TODO
-            // eingestellt, weil man beim pharao boss am anfang nicht draufsteht, wenn er rauskommt
-            // bringt das nachteile, wenn man das blockunten nicht abgfragt? bitte testen ;)
-            if (Player[p].yspeed >= 0.0f) { //       &&
-                //!(TileEngine.BlockUntenNormal(pPlayer->xpos, pPlayer->ypos, pPlayer->xposold, pPlayer->yposold,
-                //!pPlayer->CollideRect) & BLOCKWERT_WAND) && (TileEngine.BlockUntenNormal(pPlayer->xpos, pPlayer->ypos,
-                //!pPlayer->xposold, pPlayer->yposold, pPlayer->CollideRect) & BLOCKWERT_PLATTFORM))
-
+        else if (Player[p].AufPlattform == nullptr) {
+            // A flying player ascends by direct movement with zero vertical velocity.
+            if (Player[p].yspeed >= 0.0f && !(Player[p].FreeFlight() && Player[p].ypos < Player[p].yposold)) {
                 int const laenge = abs(static_cast<int>(Player[p].ypos - Player[p].yposold)) + 2;
 
                 for (int i = 0; i < laenge; i++)
@@ -650,7 +649,7 @@ void GegnerClass::Wegschieben(RECT_struct rect, float dam) {
     // Testen, ob der Spieler den Gegner berührt hat
     //
     for (int i = 0; i < NUMPLAYERS; i++)
-        if (SpriteCollision(xPos, yPos, rect, Player[i].xpos, Player[i].ypos, Player[i].CollideRect) == true &&
+        if (!Player[i].NoClip && SpriteCollision(xPos, yPos, rect, Player[i].xpos, Player[i].ypos, Player[i].CollideRect) &&
             Player[i].AufPlattform != this) {
             // Spieler als Rad ? Dann abprallen
             if (Player[i].Handlung == PlayerActionEnum::RADELN ||
@@ -678,6 +677,12 @@ void GegnerClass::Wegschieben(RECT_struct rect, float dam) {
                                              Player[i].CollideRect) &
                       BLOCKWERT_WAND))
                     Player[i].xpos += Timer.sync(PLAYER_MOVESPEED + 1.0f);
+
+                // Contact pushes run after the player's movement step.
+                if (TileEngine.HasWideBossArena()) {
+                    const auto arena = TileEngine.HorizontalPlayfieldAt(TileEngine.XOffset, true);
+                    Player[i].xpos = std::clamp(Player[i].xpos, arena.left, arena.right - PLAYER_FRAME_WIDTH);
+                }
             }
         }
 }
@@ -758,7 +763,10 @@ RECT_struct GegnerClass::DrawBounds() const {
     const auto *sprite = pGegnerGrafix[GegnerArt];
     const int width = sprite ? sprite->itsXFrameSize : 0;
     const int height = sprite ? sprite->itsYFrameSize : 0;
-    if (GegnerArt == DRACHE || GegnerArt == THEWALL)
+    if (GegnerArt == DRACHE)
+        return {std::min(-400, hitbox.left - 80), std::min(-60, hitbox.top - 60),
+                std::max(430, hitbox.right + 100), std::max(200, hitbox.bottom + 64)};
+    if (GegnerArt == THEWALL)
         return {-400, 0, 400, height};
 
     return {std::min(hitbox.left, 0), std::min(hitbox.top, 0),
@@ -2314,7 +2322,7 @@ GegnerClass* GegnerListClass::PushGegner(float x, float y, int Art, int Value1, 
     //
     if (Art == SHOOTPLATTFORM) {
         // Button anfügen
-        Gegner.PushGegner(pNew->xPos + 42, pNew->yPos - 9, SHOOTBUTTON, 0, 0, Light);
+        Gegner.PushGegner(pNew->xPos + 41, pNew->yPos - 8, SHOOTBUTTON, 0, 0, Light);
     }
 
     return pNew;
@@ -2342,29 +2350,31 @@ int GegnerListClass::GetNumGegner() const {
 // Alle Gegner der Liste animieren
 // --------------------------------------------------------------------------------------
 
-void GegnerListClass::RenderAll(bool secondView) {
-
-    // Zuerst die "Gegner" rendern, die als Background fungieren
-    // z.B. der große Lüfter, damit diese nicht die anderen Gegner verdecken können
-    //
-    for (auto& enemy: Gegner.enemies)
-    {
-        if (enemy->BackGround)
-        {
-            // dann Gegner rendern
-            enemy->AlreadyDrawn = false;
-            enemy->Render(secondView);
-        }
+static GegnerListClass::DrawLayer ObjectDrawLayer(const GegnerClass &object) {
+    using Layer = GegnerListClass::DrawLayer;
+    switch (object.GegnerArt) {
+    case BRUECKE:
+        return Layer::Bridge;
+    case PLATTFORM:
+    case FAHRSTUHL:
+    case FLOATING:
+    case FLOATING2:
+    case FLOATING3:
+    case SHOOTPLATTFORM:
+    case BROCKELROCK:
+    case LIFT:
+    case SPIKELIFT:
+    case SCHLEUSEH:
+    case SCHLEUSEV:
+        return Layer::Terrain;
+    default:
+        return object.BackGround ? Layer::Background : Layer::Actors;
     }
+}
 
-    // Danach alle anderen "richtigen" Gegner rendern
-    //
-
-    for (auto& enemy: Gegner.enemies)
-    {
-        if (!enemy->BackGround)
-        {
-            // dann Gegner rendern
+void GegnerListClass::RenderLayer(DrawLayer layer, bool secondView) {
+    for (auto &enemy : enemies) {
+        if (ObjectDrawLayer(*enemy) == layer) {
             enemy->AlreadyDrawn = false;
             enemy->Render(secondView);
         }
@@ -2386,7 +2396,12 @@ void GegnerListClass::RunAll() {
         enemy->Run();
 
         // ggf Gegner löschen (bei Energy <= 0)
-        if (enemy->Energy <= 0.0f) {
+        // Wheel damage is applied after DoKI. Give a scripted boss its
+        // defeat tick before removal so a final contact hit cannot skip it.
+        const bool pendingDefeat = enemy->Active && enemy->Destroyable &&
+            enemy->Handlung != GEGNER::EXPLODIEREN &&
+            (enemy->GegnerArt == SKELETOR || enemy->GegnerArt == THEWALL || enemy->GegnerArt == DRACHE);
+        if (enemy->Energy <= 0.0f && !pendingDefeat) {
             enemy->GegnerExplode();  // Jeder Gegner explodiert anders
             iter = enemies.erase(iter);
         }

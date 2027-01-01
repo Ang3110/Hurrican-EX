@@ -20,7 +20,17 @@
 #include "DX8Sprite.hpp"
 #include "Globals.hpp"
 
+#include <array>
 #include <bitset>
+#include <deque>
+#include <string>
+
+// The same physical key opens and closes the console with or without Shift.
+#if SDL_VERSION_ATLEAST(2, 0, 0)
+constexpr int ConsoleKeyIndex = SDL_SCANCODE_GRAVE;
+#else
+constexpr int ConsoleKeyIndex = SDLK_BACKQUOTE;
+#endif
 
 // --------------------------------------------------------------------------------------
 // Defines
@@ -43,13 +53,46 @@ class ConsoleClass {
     DirectGraphicsSprite ConsoleGFX;  // Grafik der Konsole
     bool Activate;                    // Aktivierungstaste gedrückt oder nicht
     char Text[MAX_LINES][MAX_CHARS];  // Text in der Konsole
-    char Buffer[MAX_CHARS];
-    std::bitset<256> Pressed;         // Für Tasten-lock
+    char Buffer[MAX_CHARS]{};
+    size_t cursor = 0;
+    std::bitset<512> Pressed;
+    std::deque<std::string> history;
+    size_t historyIndex = 0;
+    std::string draft;
+    size_t draftCursor = 0;
+    int selectedKey = 10;
+    bool mouseActive = false;
+    bool keyboardVisible = false;
+    int activePad = -1;
+    struct RepeatKey {
+        int held = 0;
+        Uint32 repeatAt = 0;
+        bool Pressed(int key, Uint32 now);
+    };
+    struct PadInput {
+        RepeatKey navigation, arrow, erase;
+        bool confirmHeld = true;
+        bool cancelHeld = true;
+        bool spaceHeld = true;
+        bool submitHeld = true;
+    };
+    std::array<PadInput, MAX_JOYSTICKS> padInputs{};
+    struct StartPress {
+        enum Phase { Idle, PauseOnRelease, Holding, Consumed };
+        Phase phase = Idle;
+        Uint32 since = 0;
+    };
+    std::array<StartPress, MAX_JOYSTICKS> startPress{};
+    bool pauseRequested = false;
 
-    bool CONSOLE_CHEAT(char *cheat);
+    void Recall(int step);
+    void EnterKey(int key);
+    void MoveSelection(int direction);
+    void DrawKeyboard();
+    void CheckController();
+
+    bool CheckCheat();
     int GetIntFromBuffer(int index);
-    // DKS - New console joystick support - CursorChar stores the candidate character (space by default)
-    char CursorChar[2];
 
     inline bool CONSOLE_COMMAND(const char* command);
     inline bool CONSOLE_COMMAND_ARG(const char* command, int len);
@@ -66,6 +109,14 @@ class ConsoleClass {
     //      pointer, so moved the loading of sprites from its constructor to this new
     //      function:
     void LoadSprites();
+    void PollToggle();
+    void HandleEvent(const SDL_Event &event);
+    bool MouseActive() const { return mouseActive; }
+    bool PauseRequested() const { return pauseRequested; }
+    bool UsingStartSelect(int slot) const {
+        return slot >= 0 && slot < MAX_JOYSTICKS &&
+               (startPress[slot].phase == StartPress::Holding || startPress[slot].phase == StartPress::Consumed);
+    }
 
     void ShowConsole();    // Menu anzeigen
     void Open();           // öffnen

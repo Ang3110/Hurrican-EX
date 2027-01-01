@@ -41,12 +41,10 @@ Uint8 StickDirections(int x, int y) {
            (y < 0 ? SDL_HAT_UP : 0) | (y > 0 ? SDL_HAT_DOWN : 0);
 }
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
 bool TriggerPressed(Sint16 position, bool wasPressed) {
     // Hysteresis keeps the digital action steady near the actuation point.
     return position >= (wasPressed ? 5000 : 8000);
 }
-#endif
 }
 
 DirectJoystickClass::DirectJoystickClass()
@@ -211,6 +209,9 @@ bool DirectJoystickClass::Update(float deadzone) {
         directions[static_cast<int>(PadDirectionSource::RightStick)] = StickDirections(
             StickAxis(SDL_JoystickGetAxis(lpDIJoystick, 2), deadzone),
             StickAxis(SDL_JoystickGetAxis(lpDIJoystick, 3), deadzone));
+    // On unmapped six-axis pads the two triggers follow the two sticks.
+    if (NumAxis >= 6)
+        buttons[CONTROLLER_RT] = TriggerPressed(SDL_JoystickGetAxis(lpDIJoystick, 5), wasRT);
     const Uint8 dpad = NumHats > 0 ? SDL_JoystickGetHat(lpDIJoystick, 0) : SDL_HAT_CENTERED;
     JoystickPOV = HatAngle(dpad);
     directions[static_cast<int>(PadDirectionSource::DPad)] = dpad;
@@ -457,6 +458,17 @@ int DirectJoystickClass::MenuBinding(MenuPadButton action) const {
             case MenuPadButton::CreditsBack:    return ControllerButton(SDL_CONTROLLER_BUTTON_B);
             case MenuPadButton::Remove: return ControllerButton(SDL_CONTROLLER_BUTTON_Y);
             case MenuPadButton::Pause:  return ControllerButton(SDL_CONTROLLER_BUTTON_START);
+            case MenuPadButton::View:   return ControllerButton(SDL_CONTROLLER_BUTTON_BACK);
+            // Follow the printed X and Y on Nintendo pads, as we do for A and B.
+            case MenuPadButton::Erase:  return ControllerButton(HasNintendoLayout() ? SDL_CONTROLLER_BUTTON_Y : SDL_CONTROLLER_BUTTON_X);
+            case MenuPadButton::Space:  return ControllerButton(HasNintendoLayout() ? SDL_CONTROLLER_BUTTON_X : SDL_CONTROLLER_BUTTON_Y);
+            case MenuPadButton::Submit:
+                if (SDL_GameControllerGetBindForAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT).bindType != SDL_CONTROLLER_BINDTYPE_NONE)
+                    return CONTROLLER_RT;
+                // A pad with no trigger can still submit using the right shoulder.
+                if (SDL_GameControllerGetBindForButton(controller, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER).bindType != SDL_CONTROLLER_BINDTYPE_NONE)
+                    return ControllerButton(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+                return -1;
         }
     }
 #endif
@@ -466,6 +478,13 @@ int DirectJoystickClass::MenuBinding(MenuPadButton action) const {
         case MenuPadButton::CreditsBack:
         case MenuPadButton::Back:   return RAW_BACK;
         case MenuPadButton::Remove: return RAW_DELETE;
+        case MenuPadButton::View:   return NumButtons > 8 ? 8 : 6;
+        case MenuPadButton::Erase:  return NumButtons > 4 ? RAW_DELETE : 2;
+        case MenuPadButton::Space:  return 3;
+        case MenuPadButton::Submit:
+            if (NumAxis >= 6) return CONTROLLER_RT;
+            // Leave Start, Select, and the four face shortcuts available.
+            return NumButtons >= 6 ? 5 : (NumButtons == 5 ? 2 : -1);
         case MenuPadButton::Pause:
 #if defined(GCW)
             if (JoystickName == "GCW Zero") return 5;
@@ -475,8 +494,15 @@ int DirectJoystickClass::MenuBinding(MenuPadButton action) const {
     return RAW_BACK;
 }
 
+bool DirectJoystickClass::MenuButtonPressed(MenuPadButton action) const {
+    // Menu bindings already describe this pad. The gameplay fallback for
+    // unmapped RT is raw button 1, which means Back in the console.
+    const int binding = MenuBinding(action);
+    return binding >= 0 && buttons[binding];
+}
+
 bool DirectJoystickClass::ButtonEnterPressed() const {
-    return buttons[MenuBinding(MenuPadButton::Select)];
+    return MenuButtonPressed(MenuPadButton::Select);
 }
 
 bool DirectJoystickClass::ButtonEscapePressed(MenuPadButton action) const {

@@ -76,7 +76,7 @@ constexpr int ControllerButton(SDL_GameControllerButton button) {
 // Joystick Klasse
 // --------------------------------------------------------------------------------------
 
-enum class MenuPadButton { Select, Back, Remove, Pause, CreditsForward, CreditsBack };
+enum class MenuPadButton { Select, Back, Remove, Pause, CreditsForward, CreditsBack, View, Erase, Space, Submit };
 
 class DirectJoystickClass {
   private:
@@ -132,6 +132,7 @@ class DirectJoystickClass {
     // DKS-Added these three for better joystick support, esp in menus
     // Returns true if button(s) serving as Enter key  are pressed (For menus)
     int MenuBinding(MenuPadButton action) const;
+    bool MenuButtonPressed(MenuPadButton action) const;
     bool ButtonEnterPressed() const;
 
     // Returns true if button(s) serving as Escape key are pressed (For menus)

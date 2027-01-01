@@ -67,6 +67,7 @@ PlayerClass *ChooseAim();
 // --------------------------------------------------------------------------------------
 
 extern GameStateEnum SpielZustand;
+extern bool DEMOPlaying;
 extern bool NochKeinFullScreen;
 
 //----- externe Variablen zum Screen-Wackeln lassen (zB bei SpinnenBombe)

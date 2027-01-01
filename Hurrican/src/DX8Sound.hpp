@@ -332,6 +332,7 @@ class SoundManagerClass {
     //      Cracktro,Outtro and Intro music)
     void UnloadSong(int nr);  // Free a song's data (stopping it first)
 
+    void StartFlightMusic();
     void StopSongs();  // Alle Songs anhalten
     void StopSounds();
     void SetSongVolume(int nr, float volume);  // Volume im Song setzen

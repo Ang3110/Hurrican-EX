@@ -81,6 +81,7 @@ void HUDClass::ShowHUD() {
 
     // Farbe des Huds
     D3DCOLOR Color = D3DCOLOR_RGBA(red, green, blue, Alpha);
+    const D3DCOLOR playerColors[] = {D3DCOLOR_RGBA(255, 80, 48, Alpha), D3DCOLOR_RGBA(80, 170, 255, Alpha)};
 
     HUDGfx.RenderSprite(xpos, ypos, 0, Color);
 
@@ -119,20 +120,21 @@ void HUDClass::ShowHUD() {
     HUDBlitz.SetRect(0, BlitzOff, 6, 18);
 
     // Wenn geblitzt wird, die Blitzwaffe heller anzeigen
-    if (Player[0].Handlung == PlayerActionEnum::BLITZEN)
+    const bool lightning = Player[0].Handlung == PlayerActionEnum::BLITZEN ||
+                           (NUMPLAYERS == 2 && Player[1].Handlung == PlayerActionEnum::BLITZEN);
+    if (lightning)
         SelectedWeapon.RenderSprite(xpos + 212 + 3 * 32, ypos + 14, 3, Color);
 
-    D3DCOLOR color;
-
     // Blitz-Level anzeigen
-    if (Player[0].Handlung == PlayerActionEnum::BLITZEN)
-        color = D3DCOLOR_RGBA(0, 255, 0, 192);
-    else
-        color = D3DCOLOR_RGBA(0, 255, 0, 64);
-
+    const D3DCOLOR color = D3DCOLOR_RGBA(0, 255, 0, lightning ? 192 : 64);
     WeaponRahmen.RenderSprite(xpos + 216 + 3 * 32, ypos + 35, 0, color);
-    for (int j = 0; j < Player[0].CurrentWeaponLevel[3]; j++)
-        WeaponPunkt.RenderSprite(xpos + 217 + 3 * 32, ypos + 50 - j, 0, color);
+    const bool splitBolt = NUMPLAYERS == 2 && Player[0].CurrentWeaponLevel[3] != Player[1].CurrentWeaponLevel[3];
+    for (int p = 0; p < (splitBolt ? 2 : 1); ++p) {
+        const int left = p * 4;
+        WeaponPunkt.SetRect(left, 0, splitBolt && p == 0 ? 4 : 7, 2);
+        for (int j = 0; j < Player[p].CurrentWeaponLevel[3]; ++j)
+            WeaponPunkt.RenderSprite(xpos + 217 + 3 * 32 + left, ypos + 50 - j, splitBolt ? playerColors[p] : color);
+    }
 
     D3DCOLOR playercol;
 
@@ -382,34 +384,52 @@ void HUDClass::ShowHUD() {
     }
 
     if (NUMPLAYERS == 2) {
-        buf = std::to_string(Player[0].CollectedDiamonds);
         pGegnerGrafix[DIAMANT]->RenderSprite(xpos + 555, ypos + 15, 0, Color);
-        pDefaultFont->DrawTextCenterAlign(xpos + 566, ypos + 50, buf.c_str(), Color);
+        if (Player[0].FullDiamonds != Player[1].FullDiamonds) {
+            pDefaultFont->SetScaleFactor(1);
+            for (int p = 0; p < 2; ++p) {
+                const int count = Player[p].FullDiamonds ? DIAMONDS_FOR_EXTRALIFE - 1 : Player[0].CollectedDiamonds;
+                pDefaultFont->DrawTextCenterAlign(xpos + 555 + 22 * p, ypos + 50, std::to_string(count).c_str(),
+                                                  playerColors[p], 0);
+            }
+        } else {
+            buf = std::to_string(Player[0].FullDiamonds ? DIAMONDS_FOR_EXTRALIFE - 1 : Player[0].CollectedDiamonds);
+            pDefaultFont->DrawTextCenterAlign(xpos + 566, ypos + 50, buf.c_str(), Color);
+        }
     }
 
-    // Verbleibende Zeit anzeigen
-    buf = std::to_string(static_cast<int>(TileEngine.Timelimit));
+    // Only split the timer readout while the two players have different clocks.
+    const int focus = NUMPLAYERS == 2 && Player[0].Handlung == PlayerActionEnum::TOT ? 1 : 0;
+    const bool splitTime = CoopNeedsPartner() &&
+        (Player[0].InfiniteTime != Player[1].InfiniteTime ||
+         (!Player[0].InfiniteTime && Player[0].TimeRemaining != Player[1].TimeRemaining));
+    if (splitTime) {
+        pDefaultFont->SetScaleFactor(1);
+        for (int p = 0; p < 2; ++p) {
+            buf = p == 0 ? "P1 " : "P2 ";
+            buf += Player[p].InfiniteTime ? "INF" : std::to_string(static_cast<int>(Player[p].TimeRemaining));
+            pDefaultFont->DrawTextCenterAlign(xpos + 447, ypos + 21 + p * 15, buf.c_str(), playerColors[p], 0);
+        }
+    } else if (Player[focus].InfiniteTime) {
+        pDefaultFont->SetScaleFactor(1);
+        pDefaultFont->DrawTextCenterAlign(xpos + 447, ypos + 29, "INF", Color);
+    } else {
+        const float time = Player[focus].TimeRemaining;
+        buf = std::to_string(static_cast<int>(time));
+        for (std::size_t i = 0; i < buf.length(); i++) {
+            char z = buf[i] - 48;
+            HUDFontBig.SetRect(z * 12, 0, z * 12 + 12, 25);
+            HUDFontBig.RenderSprite(xpos - buf.length() * 13 + i * 13 + 467, ypos + 22, Color);
+        }
 
-    for (std::size_t i = 0; i < buf.length(); i++) {
-        char z = buf[i] - 48;
-
-        HUDFontBig.SetRect(z * 12, 0, z * 12 + 12, 25);
-        HUDFontBig.RenderSprite(xpos - buf.length() * 13 + i * 13 + 467, ypos + 22, Color);
-
-        // Zeit wird knapp? Dann Rote Zahlen rendern
-        if (BossHUDActive <= 0.0f && TileEngine.Timelimit < 10.0f && TileEngine.Timelimit > 0.0f) {
+        // The shared countdown flash is only meaningful for a shared timer.
+        if (BossHUDActive <= 0.0f && time < 10.0f && time > 0.0f) {
             DirectGraphics.SetAdditiveMode();
-
-            float size = (static_cast<float>(static_cast<int>(TileEngine.Timelimit + 1)) - TileEngine.Timelimit) * 255.0f;
-
-            float xoff = 0.0f;
-            if (static_cast<int>(TileEngine.Timelimit) == 1)
-                xoff = -size / 2.4f;
-
+            const float size = (static_cast<float>(static_cast<int>(time + 1)) - time) * 255.0f;
+            const float xoff = static_cast<int>(time) == 1 ? -size / 2.4f : 0.0f;
             HUDFontBig.RenderSpriteScaled(320 - size / 2.0f + xoff, 240 - size / 2.0f, 12 + static_cast<int>(size),
                                           24 + static_cast<int>(size),
                                           D3DCOLOR_RGBA(255, 0, 0, 255 - static_cast<int>(size)));
-
             DirectGraphics.SetColorKeyMode();
         }
     }

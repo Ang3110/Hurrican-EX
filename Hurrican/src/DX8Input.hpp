@@ -91,7 +91,7 @@ class DirectInputClass {
     void UpdateJoysticks();
     void RefreshJoysticks();
     void AssignPlayerJoysticks();
-    void CyclePlayerJoystick(int player);
+    void CyclePlayerJoystick(int player, int steps = 1);
     const DirectJoystickClass *GetJoystick(int slot) const;
     bool AnyPauseButtonDown() const;
     int NextJoystick(int after) const;

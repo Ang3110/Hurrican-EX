@@ -76,7 +76,6 @@ extern bool GameRunning;  // Spiel läuft :-)
 #ifndef NDEBUG
 extern bool DebugMode;  // Debug Mode ein/aus
 #endif
-extern bool FlameThrower;
 extern bool HasCheated;
 
 #endif

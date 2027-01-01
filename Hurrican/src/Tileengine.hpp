@@ -456,7 +456,14 @@ class TileEngineClass {
     int coopFirstPlayer = 0;
     SDL_Rect coopViews[2]{};
     std::array<glm::vec2, 2> coopLook{};
-    float coopSplitAmount = 0.0f;
+    // +1 gives P1 the full screen, 0 gives equal panes, and -1 gives P2 the full screen.
+    float coopDividerPosition = 1.0f;
+    int sharedPlayer = 0;
+    float SharedEdge() const { return sharedPlayer == 0 ? 1.0f : -1.0f; }
+    std::array<glm::vec2, 2> lastPaneFocus{}, deathMergeFocus{};
+    float deathMergeDistance = 0.0f;
+    bool resolvingLifeLoss = false;
+    float DeathMergeProgress() const;
     float coopViewScale = 1.0f;
     float coopTargetViewScale = 1.0f;
     float coopSplitAngle = 0.0f;
@@ -484,7 +491,11 @@ class TileEngineClass {
     DirectGraphicsSprite TileGfx[MAX_TILESETS];  // Tilegrafiken
     DirectGraphicsSprite LiquidGfx[2];           // Flüssigkeit
     DirectGraphicsSprite CloudLayer;             // Wolkenlayer
-    DirectGraphicsSprite Shadow;                 // Schatten im Alien Level
+    std::array<glm::vec2, 2> lampCenters{};
+    int lampCount = 0;
+    float lampFade = 0.0f;
+    static constexpr int lightRadius = 512;
+    std::array<std::array<uint8_t, lightRadius>, lightRadius> shadowOpacity{};
     float WasserU[9];                            // vorberechnete TexturKoordinaten für das Wasser TU
     float WasserV[9];                            // vorberechnete TexturKoordinaten für das Wasser TV
 
@@ -492,6 +503,7 @@ class TileEngineClass {
 
   public:
     bool IsElevatorLevel;
+    bool IsTempleLevel = false;
     bool MustCenterPlayer;
     int ColR1, ColG1, ColB1;  // Farben in RGB
     int ColR2, ColG2, ColB2;
@@ -526,7 +538,6 @@ class TileEngineClass {
     float WasserfallOffset;                      // Wasserfall Offset
     float XOffset, YOffset;                      // Scrolloffset des Levels
     float NewXOffset, NewYOffset;                // Neue Scrolloffsets, falls das Level von einem Gegner gelockt ist
-    float Timelimit;                             // Zeitlimit
     int LEVELSIZE_X;                             // Grösse des Levels
     int LEVELSIZE_Y;                             // in Tiles
     float LEVELPIXELSIZE_X;                      // Levelgrösse in Pixeln
@@ -565,15 +576,20 @@ class TileEngineClass {
     bool CanSplitCoop() const { return levelSplitScreenType == SplitScreenType::Dynamic && HasFreeCoopCamera(); }
     void UpdateCoopViews();
     void AdvanceCoopTransition(float frameSeconds);
-    float CoopSplitAmount() const { return coopSplitAmount; }
+    float CoopSplitAmount() const { return 1.0f - std::abs(coopDividerPosition); }
+    float DisplayedCoopDivider() const;
+    glm::vec2 CoopPaneOrigin(int player, glm::vec2 origin, glm::vec2 size, glm::vec2 focusOffset, glm::vec2 sharedFocus);
     float CoopViewScale() const { return coopViewScale; }
     int RegisterWalkoutExit(int x, int y, int action);
     glm::vec2 ExitViewOrigin(glm::vec2 origin, glm::vec2 size, glm::vec2 focus) const;
     glm::vec2 SharedViewOrigin(float worldScale) const;
     glm::vec2 CoopSplitNormal() const;
-    glm::vec2 CoopLookOffset(int player, glm::vec2 paneSize) const { return coopLook[player] * paneSize * 0.25f; }
+    glm::vec2 CoopLookOffset(int player, glm::vec2 paneSize) const;
     glm::vec2 BackdropCamera(glm::vec2 origin, glm::vec2 viewSize) const;
     bool IsCoopSplit() const { return coopSeparatedX || coopSeparatedY; }
+    bool CanLookSideways() const {
+        return IsCoopSplit() && coopSplitLeftRight && coopDividerPosition == 0.0f && coopTurnProgress == 1.0f;
+    }
     const SDL_Rect &CoopView(int player) const { return coopViews[player]; }
     bool IsInPlayerViews(float left, float top, float right, float bottom, bool widescreen = true) const;
     void CalcRenderRange();                       // Bereiche berechnen, die gerendert werden sollen
@@ -586,16 +602,19 @@ class TileEngineClass {
     void DrawBackLevelOverlay();                  // Boden Tiles, die verdecken
     void DrawOverlayLevel();                      // Sonstige, die verdecken
     void DrawWater();  // Wasser Planes rendern
+    void DrawWaterfalls(bool behindCover);
     void CheckBounds();
     void UpdateLevel();                                                           // Level evtl scrollen usw
     void ScrollLevel(float x, float y, TileStateEnum neu, float sx = 10.0f, float sy = 10.0f);  // Screen scrollen
 
     uint32_t BlockRechts(float &x, float y, float &xo, float yo, RECT_struct rect, bool resolve = false);
     uint32_t BlockLinks(float &x, float y, float &xo, float yo, RECT_struct rect, bool resolve = false);
+    bool OverlapsBlock(float x, float y, const RECT_struct &rect, uint32_t mask) const;
     bool OverlapsSolidWall(float x, float y, const RECT_struct &rect) const;
     float ClipWallMotion(float from, float to, float perpendicular, const RECT_struct &rect, bool horizontal,
                          uint32_t blocking = BLOCKWERT_WAND) const;
-    float ClipVerticalMotion(float from, float to, float x, const RECT_struct &rect) const;
+    float ClipVerticalMotion(float from, float to, float x, const RECT_struct &rect,
+                             uint32_t floorMask = BLOCKWERT_WAND | BLOCKWERT_PLATTFORM) const;
     float ResolveFloorOverlap(float x, float y, const RECT_struct &rect) const;
     uint32_t GroundContact(float x, float y, const RECT_struct &rect) const;
     uint32_t BlockOben(float x, float &y, float xo, float &yo, RECT_struct rect, bool resolve = false);
@@ -623,7 +642,8 @@ class TileEngineClass {
 
     void ComputeCoolLight();  // Coole   Lightberechnung
 
-    void DrawShadow(int viewPlayer = -1);  // Schatten im Alien Level zeichnen
+    bool DrawShadow();
+    uint8_t LampDarkness(float worldX, float worldY) const;
 
     void WertAngleichen(float &nachx, float &nachy, float vonx, float vony);
 
@@ -654,7 +674,7 @@ class TileEngineClass {
         return Tiles[i][j];
     }
 
-    inline void resetTimelimit() { Timelimit = TimelimitSave; }
+    float InitialTime() const { return TimelimitSave; }
     int32_t GetUsedPowerBlock() const { return DateiAppendix.UsedPowerblock; }
     const char* GetSong(int i) const { return DateiAppendix.Songs[i]; }
     void ToggleLamp();

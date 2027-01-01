@@ -108,6 +108,9 @@ class DirectGraphicsClass {
 #if SDL_VERSION_ATLEAST(2, 0, 0)
     bool SetWindowMode(const DisplaySettings &settings);
 #endif
+    bool shadeWorldForeground = false;
+    float hitBrightness = 0.0f;
+    std::vector<VERTEX2D> shadedVertices;
     bool FilterMode;    // Linearer Filter an/aus?
     const char *glextensions;
     shader_t use_shader;
@@ -117,6 +120,8 @@ class DirectGraphicsClass {
     bool SupportedPVRTC;
 #if defined(USE_GL2) || defined(USE_GL3)
     GLuint ProgramCurrent;
+    GLint hitUniform = -1;
+    float lastHitBrightness = -1.0f;
     GLint NameTime;
     GLint NameOutputWidth;
     GLint NameOutputHeight;
@@ -127,6 +132,7 @@ class DirectGraphicsClass {
 #if SDL_VERSION_ATLEAST(2, 0, 0)
     SDL_Window *Window;
     SDL_GLContext GLcontext;
+    SDL_Cursor *systemCursor = nullptr;
 #else /* SDL 1.2 */
     SDL_Surface *Screen;
 #endif
@@ -141,10 +147,16 @@ class DirectGraphicsClass {
     bool framebufferFullColor = false;
 #endif
     void UpdateRenderTarget();
+    glm::vec2 WindowToDrawable(glm::ivec2 position) const;
+    glm::vec2 DrawableToInterface(glm::vec2 pixel) const;
 
   public:
+    void SetHitBrightness(float amount) { hitBrightness = amount; }
+    void SetWorldForegroundLighting(bool enabled) { shadeWorldForeground = enabled; }
     void ShowBackBuffer();  // Present aufrufen
     void ShowBackBuffer(int brightnessGain);
+    glm::vec2 WindowToInterface(glm::ivec2 position) const;
+    glm::vec2 TouchToInterface(glm::vec2 normalized) const;
     void DisplayBuffer() { ShowBackBuffer(); }
 
     DirectGraphicsClass();   // Konstruktor

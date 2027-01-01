@@ -343,6 +343,24 @@ void InvalidateTutorialText() {
         words.clear();
 }
 
+// Older language files sometimes put delimiters directly around a key token.
+static void InsertTutorialBinding(std::string &word, const std::string &token, const std::string &label) {
+    size_t pos = 0;
+    while ((pos = word.find(token, pos)) != std::string::npos) {
+        size_t end = pos + token.size();
+        while (pos > 0 && end < word.size()) {
+            const char left = word[pos - 1], right = word[end];
+            if (!((left == '(' && right == ')') || (left == '[' && right == ']') ||
+                  (left == '\'' && right == '\'') || (left == '"' && right == '"')))
+                break;
+            --pos;
+            ++end;
+        }
+        word.replace(pos, end - pos, label);
+        pos += label.size();
+    }
+}
+
 const std::vector<TutorialWord> &TutorialWords(int lesson) {
     auto &words = tutorialWords.at(lesson);
     if (!words.empty())
@@ -361,7 +379,9 @@ const std::vector<TutorialWord> &TutorialWords(int lesson) {
                 if (word.find(tokens[action]) == std::string::npos)
                     continue;
                 InputBinding selected{};
-                for (const auto binding : player.BindingsFor(pad)[action]) {
+                // Old custom lessons may still refer to a direct weapon shortcut.
+                const int boundAction = IsRetiredWeaponSlot(action) ? AKTION_WAFFEN_CYCLE : action;
+                for (const auto binding : player.BindingsFor(pad)[boundAction]) {
                     if (binding.kind == (pad ? BindingKind::Pad : BindingKind::Key)) {
                         selected = binding;
                         break;
@@ -369,7 +389,7 @@ const std::vector<TutorialWord> &TutorialWords(int lesson) {
                     if (binding.kind == BindingKind::Key)
                         selected = binding;
                 }
-                ReplaceAll(forms[p], tokens[action], selected.Label(pad));
+                InsertTutorialBinding(forms[p], tokens[action], selected.Label(pad));
             }
             if (pad && (word == "key" || word == "keys" || word == "key." || word == "keys."))
                 forms[p].replace(0, 3, "button");

@@ -38,7 +38,6 @@
 #include "Timer.hpp"
 
 extern bool DEMORecording;
-extern bool DEMOPlaying;
 
 int Stage;     // Aktuelles Level
 int NewStage;  // Neues Level
@@ -231,6 +230,12 @@ void PlayerClass::InitPlayer(int player_num) {
 
     GodMode = false;
     WheelMode = false;
+    FlameThrower = false;
+    FlyMode = false;
+    NoClip = false;
+    InfiniteLives = false;
+    InfiniteTime = false;
+    FullDiamonds = false;
     InitNewLevel();
     AutoScrollspeed = 0.0f;
 }
@@ -315,7 +320,8 @@ void PlayerClass::runExplode() {
         CollideRect.bottom = 79;
 
         // Dann ein Leben abziehen
-        Lives--;
+        if (!InfiniteLives)
+            Lives--;
         if (Lives < 0)
             Handlung = PlayerActionEnum::TOT;
 
@@ -342,7 +348,7 @@ void PlayerClass::runExplode() {
         // if (SmartBombs < 1)
         //	SmartBombs = 1;
 
-        if (TileEngine.Zustand == TileStateEnum::SCROLLBAR &&
+        if (Lives >= 0 && TileEngine.Zustand == TileStateEnum::SCROLLBAR &&
                 Handlung != PlayerActionEnum::SACKREITEN &&
                 Handlung != PlayerActionEnum::DREHEN) {
             xpos = JumpxSave;  // Alte Position wieder herstellen, wenn der
@@ -557,6 +563,16 @@ bool InputBinding::Overlaps(InputBinding other) const {
     return b == AutomaticPadBinding(direction);
 }
 
+bool RemoveBinding(BindingPair &pair, InputBinding input) {
+    const bool first = input.Overlaps(pair[0]);
+    const bool second = input.Overlaps(pair[1]);
+    if (second)
+        pair[1] = {};
+    if (first)
+        pair = {pair[1], InputBinding{}};
+    return first || second;
+}
+
 bool InputBinding::Pressed(const DirectJoystickClass *joystick) const {
     if (kind == BindingKind::Key)
         return KeyDown(code);
@@ -566,6 +582,8 @@ bool InputBinding::Pressed(const DirectJoystickClass *joystick) const {
 }
 
 bool PlayerClass::ActionPressed(int action, const DirectJoystickClass *joystick) const {
+    if ((action == ACTION_LOOK_LEFT || action == ACTION_LOOK_RIGHT) && !TileEngine.CanLookSideways())
+        return false;
     for (const auto binding : BindingsFor(joystick)[action]) {
         if (binding.Pressed(joystick))
             return true;
@@ -665,11 +683,6 @@ bool PlayerClass::GetPlayerInput() {
     }
 
     UpdateAimPose();
-
-    // Spieler läuft ins Exit?
-
-    if (StageClearRunning)
-        RunPlayerExit();
 
     // Spieler schiesst?
     //
@@ -952,14 +965,78 @@ uint32_t PlayerClass::CheckSlope() {
     return 0;
 }
 
-void PlayerClass::AnimatePlayer() {
-    // Pause beim Explodieren
-    //
-    if (Handlung == PlayerActionEnum::EXPLODIEREN || Handlung == PlayerActionEnum::TOT)
-        return;
+bool PlayerClass::IsInvulnerable() const {
+    // Toggling god during a lesson must never turn off tutorial protection.
+    return RunningTutorial || GodMode;
+}
 
-    static float look;  // hoch / runter sehen
+bool PlayerClass::FreeFlight() const {
+    // Leave scripted exits, mounts and the end of a charged shot to their own handlers.
+    if ((!FlyMode && !NoClip) || DoFesteAktion || StageClearRunning ||
+        Handlung == PlayerActionEnum::SACKREITEN || Handlung == PlayerActionEnum::DREHEN ||
+        Handlung == PlayerActionEnum::BEAMLADEN || Handlung == PlayerActionEnum::BLITZEN)
+        return false;
+    return NoClip || CollideRect.top == StandingTop || HasStandingClearance();
+}
 
+void PlayerClass::PrepareFlight() {
+    xposold = xpos;
+    yposold = ypos;
+    bl = br = bo = bu = 0;
+    CollideRect.top = StandingTop;
+    JumpAdd = PLAYER_JUMPADDSPEED;
+    yspeed = 0.0f;
+
+    const int dx = int(Aktion[AKTION_RECHTS]) - int(Aktion[AKTION_LINKS]);
+    const int dy = int(Aktion[AKTION_DUCKEN] || Aktion[AKTION_UNTEN]) -
+                   int(Aktion[AKTION_OBEN] || Aktion[AKTION_JUMP]);
+    if (NoClip || dy < 0)
+        AufPlattform = nullptr;
+
+    const float speed = dx && dy ? PLAYER_MOVESPEED / std::sqrt(2.0f) : PLAYER_MOVESPEED;
+    if (dx)
+        Blickrichtung = dx < 0 ? DirectionEnum::LINKS : DirectionEnum::RECHTS;
+
+    const float target = std::clamp(ypos + Timer.sync(dy * speed), 0.0f,
+                                    float(TileEngine.LEVELPIXELSIZE_Y - PLAYER_FRAME_HEIGHT));
+    if (!AufPlattform)
+        ypos = NoClip ? target : TileEngine.ClipVerticalMotion(ypos, target, xpos, CollideRect);
+
+    // Use the same floor sweep as landing, including the one-pixel gap on slopes.
+    if (!NoClip && dy >= 0 && !AufPlattform) {
+        const float floor = TileEngine.ClipVerticalMotion(ypos, ypos + 1.1f, xpos, CollideRect);
+        if (floor <= ypos + 1.0f) {
+            ypos = floor;
+            bu = TileEngine.GroundContact(xpos, ypos, CollideRect);
+            if (!bu)
+                bu = CheckSlope();
+        }
+    }
+    const bool grounded = AufPlattform || bu;
+    JumpPossible = grounded;
+    xspeed = dx * (grounded ? PLAYER_MOVESPEED : speed);
+    const auto pose = !grounded ? PlayerActionEnum::SPRINGEN :
+                      dx ? PlayerActionEnum::LAUFEN : PlayerActionEnum::STEHEN;
+    if (Handlung != pose) {
+        Handlung = pose;
+        AnimPhase = grounded ? 0 : 2;
+        AnimCount = 0.0f;
+    }
+}
+
+void PlayerClass::BoardDrone(float droneX, float droneY) {
+    // Centre the combined sprite on the drone even if the player caught its edge.
+    Handlung = PlayerActionEnum::SACKREITEN;
+    AufPlattform = nullptr;
+    CollideRect = {15, 12, 75, 108};
+    xpos = xposold = droneX - 5.0f;
+    ypos = yposold = droneY - 53.0f;
+    xspeed = yspeed = xadd = yadd = 0.0f;
+    SmokeCount = 1.0f;
+    SoundManager.StartFlightMusic();
+}
+
+void PlayerClass::PrepareMovement() {
     // DKS - Added so we can limit bounds of accesses to Tiles[][] array here
     int levelsize_x = TileEngine.LEVELSIZE_X;
     int levelsize_y = TileEngine.LEVELSIZE_Y;
@@ -988,7 +1065,7 @@ void PlayerClass::AnimatePlayer() {
 
     // auf schrägen laufen/gelandet?
     //
-    if (yspeed >= 0.0f)
+    if (!OnDrone() && yspeed >= 0.0f)
         bu = CheckSlope();
 
     if (Handlung == PlayerActionEnum::RADELN) {
@@ -1003,7 +1080,8 @@ void PlayerClass::AnimatePlayer() {
     // normaler Boden
     //
     if (!(bu & BLOCKWERT_SCHRAEGE_L) && !(bu & BLOCKWERT_SCHRAEGE_R)) {
-        bu = TileEngine.BlockUnten(xpos, ypos, xposold, yposold, CollideRect, yspeed >= 0.0f);
+        if (!OnDrone())
+            bu = TileEngine.BlockUnten(xpos, ypos, xposold, yposold, CollideRect, yspeed >= 0.0f);
         bu = TileEngine.BlockUntenNormal(xpos, ypos, xposold, yposold, CollideRect);
     } else {
         if (Handlung == PlayerActionEnum::SPRINGEN) {
@@ -1068,10 +1146,10 @@ void PlayerClass::AnimatePlayer() {
     yposold = ypos;
 
     // Auf Fliessband ?
-    if ((bo & BLOCKWERT_FLIESSBANDL || bu & BLOCKWERT_FLIESSBANDL) && !(bl & BLOCKWERT_WAND))
+    if (!OnDrone() && (bo & BLOCKWERT_FLIESSBANDL || bu & BLOCKWERT_FLIESSBANDL) && !(bl & BLOCKWERT_WAND))
         xpos -= Timer.sync(11.0f);
 
-    if ((bo & BLOCKWERT_FLIESSBANDR || bu & BLOCKWERT_FLIESSBANDR) && !(br & BLOCKWERT_WAND))
+    if (!OnDrone() && (bo & BLOCKWERT_FLIESSBANDR || bu & BLOCKWERT_FLIESSBANDR) && !(br & BLOCKWERT_WAND))
         xpos += Timer.sync(11.0f);
 
     //---------------------------------------------------------------------------
@@ -1307,7 +1385,7 @@ void PlayerClass::AnimatePlayer() {
             //        SoundManager.its_Sounds[SOUND::DIVE]->isPlaying == false)
             //    SoundManager.PlayWave(100, rand()%255, 8000 + rand()%4000, SOUND::DIVE);
             if (InLiquid && !SoundManager.WaveIsPlaying(SOUND::DIVE))
-                SoundManager.PlayWave(100, GetRandom(255), 8000 + GetRandom(4000), SOUND::DIVE);
+                SoundManager.PlayWave(50, 128, 8000 + GetRandom(4000), SOUND::DIVE);
 
             // Im Sumpf? Dann ein paar Pixel anheben und wieder runterfallen
             if (bu & BLOCKWERT_SUMPF) {
@@ -1666,27 +1744,26 @@ void PlayerClass::AnimatePlayer() {
 
     else
 
-        //------------------------
-        // Auf dem FlugSack reiten
-        //------------------------
+    //------------------------
+    // Auf dem FlugSack reiten
+    //------------------------
 
-        if (Handlung == PlayerActionEnum::SACKREITEN || Handlung == PlayerActionEnum::DREHEN) {
-        // Spieler und Level bewegen (wenn nicht beim Endboss bzw wenn Level scrollbar)
-        // Nur, wenn alle Spieler auf einem Flugsack sitzen
-        //
+    if (OnDrone()) {
         bool BeideFrei = true;
-
         for (int p = 0; p < NUMPLAYERS; p++)
             if (Player[p].FesteAktion > -1)
                 BeideFrei = false;
 
-        if (FlugsackFliesFree == false && Riding() && BeideFrei == true)
-            ypos -= Timer.sync(PLAYER_FLUGSACKSPEED);
+        const float scroll = !FlugsackFliesFree && Riding() && BeideFrei ? PLAYER_FLUGSACKSPEED : 0.0f;
 
         JumpySave = ypos;
         JumpxSave = xpos;
 
         // unten rausgeflogen ? Dann wieder zurücksetzen
+        if (IsInvulnerable() && ypos > TileEngine.YOffset + 475.0f) {
+            ypos = TileEngine.YOffset + 470.0f;
+            yadd = -25.0f;
+        }
         if (ypos > TileEngine.YOffset + 475.0f) {
             SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
             xpos = JumpxSave;  // Alte Position wieder herstellen, wenn der
@@ -1695,26 +1772,6 @@ void PlayerClass::AnimatePlayer() {
             yposold = JumpySave;
             Energy = 0.0f;
         }
-
-        // An der Decke anstoßen
-        if (ypos < TileEngine.YOffset && BeideFrei) {
-            if (yadd < 0.0f)
-                yadd *= -1.0f;
-        }
-
-        // Wände checken
-        if (bl & BLOCKWERT_WAND)
-            if (xadd < 0.0f)
-                xadd = -xadd / 2.0f;
-        if (br & BLOCKWERT_WAND)
-            if (xadd > 0.0f)
-                xadd = -xadd / 2.0f;
-        if (bo & BLOCKWERT_WAND)
-            if (yadd < 0.0f)
-                yadd = -yadd / 2.0f;
-        if (bu & BLOCKWERT_WAND)
-            if (yadd > 0.0f)
-                yadd = -yadd / 2.0f;
 
         // Rauch am Flugsack erzeugen
         SmokeCount -= Timer.sync(1.0f);
@@ -1835,12 +1892,24 @@ void PlayerClass::AnimatePlayer() {
         yadd = std::clamp(yadd, -25.0f, 25.0f);
 
         xspeed = xadd;
-        ypos += Timer.sync(yadd);
+        // Sweep the combined input and scroll displacement once. A ceiling
+        // should cancel upward thrust without affecting sideways control.
+        float targetY = ypos + Timer.sync(yadd - scroll);
+        if (BeideFrei && targetY < TileEngine.YOffset && targetY < ypos) {
+            targetY = std::min(ypos, TileEngine.YOffset);
+            if (yadd < 0.0f)
+                yadd = 0.0f;
+        }
+        const float clippedY = TileEngine.ClipVerticalMotion(ypos, targetY, xpos, CollideRect);
+        if (clippedY != targetY && (targetY - ypos) * yadd > 0.0f)
+            yadd = 0.0f;
+        ypos = clippedY;
 
-        // Wendepunkt erreicht? Dann automatisch abspringen
-        float ytemp = ypos - 1;
-        bu = TileEngine.BlockUntenNormal(xpos, ypos, xposold, ytemp, CollideRect);
-        if (bu & BLOCKWERT_WENDEPUNKT) {
+        // Keep the dismount trigger at the original rider height.
+        const RECT_struct sensor{CollideRect.left, 79, CollideRect.right, 81};
+        if (TileEngine.OverlapsBlock(xpos, ypos, sensor, BLOCKWERT_WENDEPUNKT)) {
+            CollideRect = {20, StandingTop, 50, 79};
+            xadd = yadd = 0.0f;
             Handlung = PlayerActionEnum::SPRINGEN;
             AnimPhase = 0;
             yspeed = -PLAYER_MAXJUMPSPEED;
@@ -1853,8 +1922,10 @@ void PlayerClass::AnimatePlayer() {
             FlugsackFliesFree = true;
             TileEngine.Zustand = TileStateEnum::SCROLLBAR;
 
-            SoundManager.FadeSong(MUSIC::FLUGSACK, -2.0f, 0, true);
-            SoundManager.FadeSong(MUSIC::STAGEMUSIC, 2.0f, 100, true);
+            if (std::none_of(Player, Player + NUMPLAYERS, [](const PlayerClass &p) { return p.OnDrone(); })) {
+                SoundManager.FadeSong(MUSIC::FLUGSACK, -2.0f, 0, true);
+                SoundManager.FadeSong(MUSIC::STAGEMUSIC, 2.0f, 100, true);
+            }
         }
     }
 
@@ -1931,6 +2002,18 @@ void PlayerClass::AnimatePlayer() {
         xspeed = xadd;
     }
 #endif  // 0
+}
+
+void PlayerClass::AnimatePlayer() {
+    if (Handlung == PlayerActionEnum::EXPLODIEREN || Handlung == PlayerActionEnum::TOT)
+        return;
+
+    static float look;  // hoch / runter sehen
+    const bool flying = FreeFlight();
+    if (flying)
+        PrepareFlight();
+    else
+        PrepareMovement();
 
     //----------------------
     // Powerline schiessen ?
@@ -2053,20 +2136,11 @@ void PlayerClass::AnimatePlayer() {
     //-----------------------------------------------
     // Testen, ob sich der Spieler im Wasser befindet
 
-    // DKS - Added bounds check to Tiles[][] array, eliminated divisions while I was here:
-    // uint32_t middle = TileEngine.TileAt(static_cast<int>(xpos + 35) / TILESIZE_X, static_cast<int>(ypos + 40) /
-    // TILESIZE_Y).Block;
-    uint32_t middle = 0;
-    {
-        int const tile_x = (xpos + 35.0f) * (1.0f / TILESIZE_X);
-        int const tile_y = (ypos + 40.0f) * (1.0f / TILESIZE_Y);
-        if (tile_x >= 0 && tile_x < levelsize_x && tile_y >= 0 && tile_y < levelsize_y)
-            middle = TileEngine.TileAt(tile_x, tile_y).Block;
-    }
-
-    if ((bu & BLOCKWERT_LIQUID) || (br & BLOCKWERT_LIQUID) || (bl & BLOCKWERT_LIQUID) || (bo & BLOCKWERT_LIQUID) ||
-        middle & BLOCKWERT_LIQUID) {
-
+    // Collision probes also sample tiles outside the body. Ignore contact at
+    // the soles and keep a small margin on exit to prevent surface chatter.
+    auto submerged = CollideRect;
+    submerged.bottom -= InLiquid ? 1 : 5;
+    if (TileEngine.OverlapsBlock(xpos, ypos, submerged, BLOCKWERT_LIQUID)) {
         // Gerade erst in Flüssigkeit gesprungen ?
         if (InLiquid == false) {
             if (Handlung == PlayerActionEnum::SPRINGEN || Handlung == PlayerActionEnum::RADELN_FALL) {
@@ -2082,7 +2156,8 @@ void PlayerClass::AnimatePlayer() {
             }
 
             InLiquid = true;
-            SoundManager.PlayWave(100, 128, 10000 + GetRandom(2050), SOUND::WATERIN);
+            if (!SoundManager.WaveIsPlaying(SOUND::WATERIN))
+                SoundManager.PlayWave(65, 128, 10000 + GetRandom(2050), SOUND::WATERIN);
         }
     } else {
         // Aus dem Wasser heraus gehopst ?
@@ -2097,7 +2172,8 @@ void PlayerClass::AnimatePlayer() {
                                                 ypos - 25.0f + static_cast<float>(CollideRect.bottom), WASSER_SPRITZER2);
             }
 
-            SoundManager.PlayWave(100, 128, 10000 + GetRandom(2050), SOUND::WATEROUT);
+            if (!SoundManager.WaveIsPlaying(SOUND::WATEROUT))
+                SoundManager.PlayWave(65, 128, 10000 + GetRandom(2050), SOUND::WATEROUT);
             InLiquid = false;
         }
     }
@@ -2118,7 +2194,7 @@ void PlayerClass::AnimatePlayer() {
             PartikelSystem.PushPartikel(xpos + 30.0f, ypos + 20.0f, BUBBLE);
             // ggf noch Tauchgeräusche abspielen
             if (!SoundManager.WaveIsPlaying(SOUND::DIVE))
-                SoundManager.PlayWave(100, GetRandom(255), 8000 + GetRandom(4000), SOUND::DIVE);
+                SoundManager.PlayWave(50, 128, 8000 + GetRandom(4000), SOUND::DIVE);
         }
     }
 
@@ -2191,7 +2267,7 @@ void PlayerClass::AnimatePlayer() {
     };
 
     // Springen
-    if (Handlung == PlayerActionEnum::SPRINGEN || (Handlung == PlayerActionEnum::BLITZEN && yspeed > 0.0f)) {
+    if (!flying && (Handlung == PlayerActionEnum::SPRINGEN || (Handlung == PlayerActionEnum::BLITZEN && yspeed > 0.0f))) {
         // Sprung-Geschwindigkeit manipulieren
         if (InLiquid == false)
             yspeed += Timer.sync(JumpAdd);
@@ -2244,21 +2320,23 @@ void PlayerClass::AnimatePlayer() {
     }
 
     // Spieler "rutscht" weg, weil Level schräg steht?
-    if (bu & BLOCKWERT_WAND || bu & BLOCKWERT_PLATTFORM)
+    if (!OnDrone() && (bu & BLOCKWERT_WAND || bu & BLOCKWERT_PLATTFORM))
         xspeed += Timer.sync(ScreenWinkel * 7.0f);
 
     // Level abhängig von der Spieler-Position scrollen
     if (xspeed != 0.0f) {
         // nur bewegen, wenn keine Wand im Weg ist
         const float target = xpos + Timer.sync(xspeed);
-        if (DoFesteAktion) {
+        if (DoFesteAktion || (flying && NoClip)) {
             xpos = target;
         } else if (Handlung == PlayerActionEnum::RADELN || Handlung == PlayerActionEnum::RADELN_FALL) {
             MoveWheelHorizontally(target);
         } else {
             const float start = xpos;
             xpos = TileEngine.ClipWallMotion(start, target, ypos, CollideRect, true);
-            if (yspeed >= 0.0f && xpos != start && (bu & (BLOCKWERT_SCHRAEGE_L | BLOCKWERT_SCHRAEGE_R))) {
+            if (OnDrone() && xpos != target)
+                xadd = xspeed = 0.0f;
+            if (!OnDrone() && yspeed >= 0.0f && xpos != start && (bu & (BLOCKWERT_SCHRAEGE_L | BLOCKWERT_SCHRAEGE_R))) {
                 float slopeY = ypos;
                 if (TileEngine.BlockSlopes(xpos, slopeY, CollideRect, 0.0f) &&
                     std::abs(slopeY - ypos) <= std::abs(xpos - start) + 2.0f) {
@@ -2270,9 +2348,11 @@ void PlayerClass::AnimatePlayer() {
             }
         }
 
-        // Zwei Spieler Mode? Dann auf Screen beschränken
-        if (NUMPLAYERS == 2 && !TileEngine.HasFreeCoopCamera() && !StageClearRunning) {
-            const bool wide = TileEngine.HasWideBossArena() || TileEngine.LevelSplitScreenType() == SplitScreenType::OneScreen;
+        // Clamp after movement too, so a solo player cannot overshoot a
+        // locked widescreen edge between animation and rendering.
+        const bool wideArena = TileEngine.HasWideBossArena();
+        if (!StageClearRunning && (wideArena || (NUMPLAYERS == 2 && !TileEngine.HasFreeCoopCamera()))) {
+            const bool wide = wideArena || TileEngine.LevelSplitScreenType() == SplitScreenType::OneScreen;
             const auto bounds = TileEngine.HorizontalPlayfieldAt(TileEngine.XOffset, wide);
             xpos = std::clamp(xpos, bounds.left, bounds.right - PLAYER_FRAME_WIDTH);
         }
@@ -2365,6 +2445,36 @@ void PlayerClass::DoPlattformStuff() {
     }
 }
 
+namespace {
+// Damage is sampled in 32px boxes. Using those same boxes for light leaves
+// the flash buried in a wall, or stops it short when a corner grazes the box.
+// Follow the beam centre to the first surface, including partial slope tiles.
+float LightReach(glm::vec2 origin, glm::vec2 direction, float range) {
+    for (float distance = 0; distance < range; distance += 0.5f) {
+        const auto point = origin + direction * distance;
+        if (point.x < 0 || point.y < 0 || point.x >= TileEngine.LEVELSIZE_X * TILESIZE_X ||
+            point.y >= TileEngine.LEVELSIZE_Y * TILESIZE_Y)
+            return distance;
+
+        const int col = static_cast<int>(point.x) / TILESIZE_X;
+        const int row = static_cast<int>(point.y) / TILESIZE_Y;
+        const auto block = TileEngine.TileAt(col, row).Block;
+        const float x = point.x - col * TILESIZE_X;
+        const float y = point.y - row * TILESIZE_Y;
+        if (block & BLOCKWERT_SCHRAEGE_L) {
+            if (y >= x)
+                return distance;
+        } else if (block & BLOCKWERT_SCHRAEGE_R) {
+            if (y >= TILESIZE_X - x)
+                return distance;
+        } else if (block & BLOCKWERT_WAND) {
+            return distance;
+        }
+    }
+    return range;
+}
+}  // namespace
+
 // --------------------------------------------------------------------------------------
 // Spieler an der aktuellen Position zeichnen, je nach Zustand
 //
@@ -2379,7 +2489,7 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
     if (leuchten)
         DirectGraphics.SetAdditiveMode();
 
-    float xdraw = static_cast<float>(static_cast<int>(xpos) - static_cast<int>(TileEngine.XOffset));
+    const float xdraw = xpos - TileEngine.XOffset;
     float ydraw = ypos - TileEngine.YOffset;
 
     // Im Wasser? Dann schwabbeln lassen
@@ -2570,57 +2680,32 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
             break;
     }
 
-    //----- Schuss-Flamme anzeigen
-    if (FlameTime > 0.0f && leuchten == false && farbe == false)
+    // Keep both parts of the flash together at the first surface. Work in
+    // world space so different cameras see the same source at a wall.
+    if (FlameTime > 0.0f && !leuchten && !farbe && !AlreadyDrawn) {
+        const auto spriteOffset = CalcAustrittsPunkt();
+        const glm::vec2 origin(xpos + 35, ypos + (Handlung == PlayerActionEnum::DUCKEN ? 58 : 35));
+        const glm::vec2 muzzle(xpos + AustrittX, ypos + AustrittY);
+        const float distance = glm::length(muzzle - origin);
+        glm::vec2 position(xdraw, ydraw);
+        if (distance > 0.0f) {
+            const auto direction = (muzzle - origin) / distance;
+            position += direction * (LightReach(origin, direction, distance) - distance);
+        }
 
-    {
-        // Zeit der Darstellung verringern
-        //
-
-        DirectGraphics.SetAdditiveMode();
-        CalcFlamePos();
-
-        int FlameOff = FlameThrower ? 1 : SelectedWeapon;
-
-        // DKS - Added check that AustrittAnim was between 0-2, because in the original code,
-        //      SchussFlamme[] had 4 elements, but only the first 3 elements actually were
-        //      ever loaded with textures.
         if (AustrittAnim >= 0 && AustrittAnim < 3) {
-            if (Blickrichtung == DirectionEnum::RECHTS)
-                Projectiles.SchussFlamme[AustrittAnim].RenderSprite(xpos + AustrittX, ypos + AustrittY,
-                                                                    FlameAnim + FlameOff * 2, 0xFFFFFFFF);
-            else
-                Projectiles.SchussFlamme[AustrittAnim].RenderMirroredSprite(xpos + AustrittX, ypos + AustrittY,
-                                                                    FlameAnim + FlameOff * 2, 0xFFFFFFFF);
+            const int frame = FlameAnim + (FlameThrower ? 1 : SelectedWeapon) * 2;
+            auto &flash = Projectiles.QueueLight(Projectiles.SchussFlamme[AustrittAnim],
+                position.x + spriteOffset.x, position.y + spriteOffset.y, 0xFFFFFFFF, 0, frame);
+            flash.mirrored = Blickrichtung == DirectionEnum::LINKS;
         }
-
-        CalcAustrittsPunkt();
-
         if (options_Detail >= DETAIL_MEDIUM) {
-            FlameOff = FlameThrower ? 0 : SelectedWeapon;
-
-            switch (FlameOff) {
-                case 0:
-                    Projectiles.SchussFlammeFlare.RenderSprite(
-                        xpos + AustrittX - 70.0f - TileEngine.XOffset,
-                        ypos + AustrittY - 70.0f - TileEngine.YOffset, 0, 0x88FFCC99);
-                    break;
-
-                case 1:
-                    Projectiles.SchussFlammeFlare.RenderSprite(
-                        xpos + AustrittX - 70.0f - TileEngine.XOffset,
-                        ypos + AustrittY - 70.0f - TileEngine.YOffset, 0, 0x8899CCFF);
-                    break;
-
-                case 2:
-                    Projectiles.SchussFlammeFlare.RenderSprite(
-                        xpos + AustrittX - 70.0f - TileEngine.XOffset,
-                        ypos + AustrittY - 70.0f - TileEngine.YOffset, 0, 0x8899FFCC);
-                    break;
-            }
+            const int color = FlameThrower ? 0 : SelectedWeapon;
+            constexpr uint32_t colors[] = {0x88FFCC99, 0x8899CCFF, 0x8899FFCC};
+            if (color >= 0 && color < 3)
+                Projectiles.QueueLight(Projectiles.SchussFlammeFlare, position.x + AustrittX - 70.0f,
+                                       position.y + AustrittY - 70.0f, colors[color]);
         }
-
-        DirectGraphics.SetColorKeyMode();
     }
 
     // Blitz anzeigen oder Beam aufladen
@@ -2639,7 +2724,6 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
     if (advanceEffects && !Console.Showing)
         DoStuffWhenDamaged();
 
-    CurrentShotTexture = 0;
     PartikelSystem.ResetPartikelTexture();
 
     AlreadyDrawn = true;
@@ -2706,8 +2790,16 @@ void PlayerClass::MovePlayer() {
         xpos = TileEngine.LEVELPIXELSIZE_X - 80.0f;
 
     // unten raus
-    if (ypos > TileEngine.LEVELPIXELSIZE_Y)
-        Energy = 0.0f;
+    if (ypos > TileEngine.LEVELPIXELSIZE_Y) {
+        if (IsInvulnerable()) {
+            xpos = xposold = JumpxSave;
+            ypos = yposold = JumpySave;
+            yspeed = 0.0f;
+            JumpAdd = PLAYER_JUMPADDSPEED;
+        } else {
+            Energy = 0.0f;
+        }
+    }
 
     // A scripted sequence can force the Dynamic camera back to one view.
     if (TileEngine.LevelSplitScreenType() == SplitScreenType::Dynamic && CoopNeedsPartner() &&
@@ -2745,13 +2837,28 @@ void PlayerClass::MovePlayer() {
             // ja, dann checken ob Spieler ausserhalb des Screens, und wenn ja, dann
             // lassen wir ihn halt mal einfach so sterben. Das gehört sich ja auch nicht ;)
             //
-            if (ypos + CollideRect.bottom < TileEngine.YOffset || ypos > TileEngine.YOffset + RENDERHEIGHT)
-                Energy = 0.0f;
+            if (ypos + CollideRect.bottom < TileEngine.YOffset || ypos > TileEngine.YOffset + RENDERHEIGHT) {
+                if (IsInvulnerable()) {
+                    xpos = xposold = TileEngine.XOffset + 320.0f - 35.0f;
+                    ypos = yposold = g_Fahrstuhl_yPos - CollideRect.bottom - 1;
+                    yspeed = 0.0f;
+                } else {
+                    Energy = 0.0f;
+                }
+            }
         } else {
             if (ypos < TileEngine.YOffset)
                 ypos = TileEngine.YOffset;
         }
     }
+}
+
+void PlayerClass::GiveShield() {
+    if (Shield <= 0.0f) {
+        Projectiles.PushProjectile(xpos, ypos, SHIELDSPAWNER, this);
+        Projectiles.PushProjectile(xpos, ypos, SHIELDSPAWNER2, this);
+    }
+    Shield = 100.0f;
 }
 
 void PlayerClass::UsePowerline() {
@@ -3347,197 +3454,111 @@ void PlayerClass::PlayerGrenadeShoot() {
     FlameAnim = GetRandom(2);
 }
 
-// --------------------------------------------------------------------------------------
-// Den alten, billigen Blitz rendern
-// --------------------------------------------------------------------------------------
-
-void PlayerClass::DrawNormalLightning(int DrawLength) {
-    //----- Strahl des Blitzes anzeigen
-
-    float x = xpos - TileEngine.XOffset + 60.0f;  // Position errechnen
-    float y = ypos - TileEngine.YOffset + 36.0f;
-
-    if (Blickrichtung == DirectionEnum::LINKS)
-        x -= 56;
-
-    // Vertice Koordinaten
-    float l = x - 0.5f;                    // Links
-    float o = y - DrawLength * 32 - 0.5f;  // Oben
-    float r = x + 31 + 0.5f;               // Rechts
-    float u = y + 31 + 0.5f;               // Unten
-
-    // Textur Koordinaten
-    float tl = 0.0f;
-    float tr = 1.0f;
-    float to = 0.0f;
-    float tu = 1.0f * DrawLength;
-    if (tu == 0.0f)
-        tu = 1.0f;
-
-    TriangleStrip[0].x = l;  // Links oben
-    TriangleStrip[0].y = o;
-    TriangleStrip[0].tu = tl;
-    TriangleStrip[0].tv = to;
-
-    TriangleStrip[1].x = r;  // Rechts oben
-    TriangleStrip[1].y = o;
-    TriangleStrip[1].tu = tr;
-    TriangleStrip[1].tv = to;
-
-    TriangleStrip[2].x = l;  // Links unten
-    TriangleStrip[2].y = u;
-    TriangleStrip[2].tu = tl;
-    TriangleStrip[2].tv = tu;
-
-    TriangleStrip[3].x = r;  // Rechts unten
-    TriangleStrip[3].y = u;
-    TriangleStrip[3].tu = tr;
-    TriangleStrip[3].tv = tu;
-
-    TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = 0xFFFFFFFF;
-
-    DirectGraphics.SetTexture(Projectiles.Blitzstrahl[BlitzAnim].itsTexIdx);
-
-    // Rotationsmatrix
-    glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), DegreetoRad[static_cast<int>(BlitzWinkel)], glm::vec3(0.0f, 0.0f, 1.0f));
-
-    // Blitz rotieren lassen
-    glm::mat4x4 matTrans, matTrans2;
-
-    D3DXMatrixTranslation(&matTrans, -x - 16, -y - 56, 0.0f);     // Transformation zum Ursprung
-
-    if (Blickrichtung == DirectionEnum::RECHTS)
-        D3DXMatrixTranslation(&matTrans2, x - 23, y, 0.0f);  // Transformation wieder zurück
-    else
-        D3DXMatrixTranslation(&matTrans2, x + 31, y, 0.0f);  // Transformation wieder zurück
-
-    matWorld = matRot * matTrans;     // Verschieben und rotieren
-    matWorld = matTrans2 * matWorld;  // und wieder zurück
-    g_matModelView = matWorld * g_matView;
-#if defined(USE_GL1)
-    load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
-#endif
-
-    DirectGraphics.SetFilterMode(true);
-
-    // Blitzstrahl zeichnen
-    v1.color = v2.color = v3.color = v4.color = 0xFFFFFFFF;
-    DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
-
-    // nochmal rendern bei supershot?
-    if (RiesenShotExtra > 0.0f)
-        DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
-
-    DirectGraphics.SetFilterMode(false);
-
-    // Drop the beam's local rotation before drawing the next world sprite.
-    matWorld = glm::mat4x4(1.0f);
-    g_matModelView = g_matView;
-#if defined(USE_GL1)
-    load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
-#endif
-
-    DirectGraphics.SetColorKeyMode();
-}
-
-// --------------------------------------------------------------------------------------
-// Den neuen, mega geilen Blitz rendern
-// bestehend aus mehreren, zusammengesetzten vertice-strichen
-// Drawlength gibt an, wie lang der Blitz ist
-// --------------------------------------------------------------------------------------
-
-void PlayerClass::DrawCoolLightning(int DrawLength, bool advanceEffects, float mul) {
-
-    constexpr float XSTART = 18.0f;
-    constexpr float YSTART = 4.0f;
-
-    // anzahl zwischenschritte im blitz
-    const int maxintersections = std::min(DrawLength + 2, 30);
-
-    // Blitze neu zusammensetzen?
-    if (advanceEffects && !Console.Showing)
-        changecount -= Timer.sync(1.0f);
-
-    if (advanceEffects && (changecount <= 0.0f || lightningPoints != maxintersections)) {
-        changecount = static_cast<float>(GetRandom(10) + 1) / 10.0f;
-        lightningPoints = maxintersections;
-
-        for (int n = 0; n < 12; n++) {
-            // Farbe festlegen, hell oder dunkel oder fast weiss
-            int zufall = GetRandom(6);
-            int r;
-            D3DCOLOR col;
-            if (zufall < 3) {
-                r = GetRandom(64);
-                col = D3DCOLOR_RGBA(r / 2, r, GetRandom(32) + 224, GetRandom(64) + 192);
-            } else if (zufall < 5) {
-                r = GetRandom(32);
-                col = D3DCOLOR_RGBA(r / 2, r, GetRandom(24) + 64, GetRandom(24) + 192);
-            } else {
-                r = GetRandom(128) + 128;
-                col = D3DCOLOR_RGBA(r, r, 255, GetRandom(16) + 128);
-            }
-
-            // Startpunkt auf 0 setzen
-            int yoff = 0;
-            int size = GetRandom(4) + 1;
-
-            for (int i = 0; i < maxintersections * 2; i += 2) {
-                // zwei neue Punkte zwischen letztem Punkt und Endpunkt per Zufall setzen
-                float xstrahl = XSTART + (GetRandom(32) - 16) * mul;
-                float ystrahl = YSTART - yoff;
-
-                // Am End- und Austrittspunkt gebündelt
-                if (i == 0) {
-                    xstrahl = XSTART + GetRandom(6) - 2;
-                    ystrahl = YSTART;
-                }
-
-                if (i >= (maxintersections - 1) * 2) {
-                    xstrahl = XSTART + GetRandom(6) - 2;
-                    ystrahl = YSTART - (maxintersections - 1) * 32;
-                }
-
-                // Position setzen
-                strahlen[n][i + 0].x = xstrahl - size + XSTART;
-                strahlen[n][i + 1].x = xstrahl + size + XSTART;
-                strahlen[n][i + 0].y = ystrahl + YSTART;
-                strahlen[n][i + 1].y = ystrahl + YSTART;
-
-                // texturkoordinaten setzen
-                strahlen[n][i + 0].tu = 0.0f;
-                strahlen[n][i + 0].tv = 0.0f;
-                strahlen[n][i + 1].tu = 1.0f;
-                strahlen[n][i + 1].tv = 0.0f;
-
-                // Farbe setzen
-                strahlen[n][i + 0].color = col;
-                strahlen[n][i + 1].color = col;
-
-                yoff += GetRandom(21) + 24;
-            }
-        }
-    }
-
-    if (lightningPoints < 2)
+void PlayerClass::PrepareLightning(bool advanceEffects) {
+    if (!advanceEffects || options_Detail < DETAIL_HIGH || lightningLength <= 0.0f)
         return;
 
-    // Position the cached bolt relative to the current viewport.
-    const auto view = g_matModelView;
-    g_matModelView = glm::translate(view, glm::vec3(xpos - TileEngine.XOffset, ypos - TileEngine.YOffset, 0.0f));
-#if defined(USE_GL1)
-    load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
-#endif
-    DirectGraphics.SetTexture(Projectiles.BlitzTexture.itsTexIdx);
+    const int points = std::clamp(static_cast<int>(std::ceil(lightningLength / 32.0f)) + 1, 2, MaxBoltPoints);
+    if (!Console.Showing)
+        changecount -= Timer.sync(1.0f);
+    if (changecount > 0 && lightningPoints == points)
+        return;
 
-    const int strips = (std::min(maxintersections, lightningPoints) - 1) * 2 - 1;
-    for (int n = 0; n < 12; n++) {
-        DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, strips, &strahlen[n][0]);
+    changecount = (GetRandom(10) + 1) / 10.0f;
+    lightningPoints = points;
+    for (auto &strand : strahlen) {
+        const int shade = GetRandom(6);
+        D3DCOLOR color;
+        if (shade < 3) {
+            const int value = GetRandom(64);
+            color = D3DCOLOR_RGBA(value / 2, value, GetRandom(32) + 224, GetRandom(64) + 192);
+        } else if (shade < 5) {
+            const int value = GetRandom(32);
+            color = D3DCOLOR_RGBA(value / 2, value, GetRandom(24) + 64, GetRandom(24) + 192);
+        } else {
+            const int value = GetRandom(128) + 128;
+            color = D3DCOLOR_RGBA(value, value, 255, GetRandom(16) + 128);
+        }
+        const float halfWidth = GetRandom(4) + 1.0f;
+        for (int i = 0; i < points; ++i) {
+            const bool end = i == 0 || i == points - 1;
+            const float offset = end ? 0.0f : float(GetRandom(32) - 16);
+            const float jitter = end ? 0.0f : (GetRandom(17) - 8) / 32.0f;
+            // Normalized distances let the last segment follow a turning
+            // beam even on frames when we reuse its random offsets.
+            const float along = (i + jitter) / (points - 1);
+            strand[i * 2] = {offset - halfWidth, along, color, 0, 0};
+            strand[i * 2 + 1] = {offset + halfWidth, along, color, 1, 0};
+        }
     }
-    g_matModelView = view;
+}
+
+void PlayerClass::DrawLightning() {
+    if (lightningLength <= 0.0f)
+        return;
+    const float length = lightningLength;
+    lightningLength = 0.0f;  // This view's foreground consumes the prepared beam.
+    const auto previous = g_matModelView;
+    glm::mat4 beam(1.0f);
+    beam[0] = glm::vec4(-lightningDirection.y, lightningDirection.x, 0, 0);
+    beam[1] = glm::vec4(lightningDirection * length, 0, 0);
+    beam[3] = glm::vec4(lightningOrigin, 0, 1);
+    g_matModelView = g_matView * beam;
 #if defined(USE_GL1)
     load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
 #endif
+    DirectGraphics.SetAdditiveMode();
+    DirectGraphics.SetFilterMode(true);
+    const int passes = RiesenShotExtra > 0 ? 2 : 1;
+    if (options_Detail >= DETAIL_HIGH && lightningPoints >= 2) {
+        DirectGraphics.SetTexture(Projectiles.BlitzTexture.itsTexIdx);
+        for (int pass = 0; pass < passes; ++pass)
+            for (auto &strand : strahlen)
+                DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, (lightningPoints - 1) * 2, strand);
+    } else {
+        const float repeat = std::max(1.0f, length / 32.0f);
+        VERTEX2D strip[] = {{-16, 1, 0xFFFFFFFF, 0, 0}, {16, 1, 0xFFFFFFFF, 1, 0},
+                            {-16, 0, 0xFFFFFFFF, 0, repeat}, {16, 0, 0xFFFFFFFF, 1, repeat}};
+        DirectGraphics.SetTexture(Projectiles.Blitzstrahl[BlitzAnim].itsTexIdx);
+        for (int pass = 0; pass < passes; ++pass)
+            DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, strip);
+    }
+    DirectGraphics.SetFilterMode(false);
+    DirectGraphics.SetColorKeyMode();
+    g_matModelView = previous;
+#if defined(USE_GL1)
+    load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
+#endif
+}
+
+// Distance along the live bolt to the switch, or -1 for a miss. Use the
+// continuous 32-pixel beam here so a small switch cannot fall between samples.
+float PlayerClass::LightningButtonContact(const GegnerClass &button) const {
+    if (Handlung != PlayerActionEnum::BLITZEN || BlitzStart < PLAYER_BLITZ_START || Energy <= 0.0f)
+        return -1.0f;
+
+    const glm::vec2 origin(xpos + 35, ypos + 35);
+    const glm::vec2 direction(cos_deg(BlitzWinkel - 90.0f), sin_deg(BlitzWinkel - 90.0f));
+    const auto &rect = GegnerRect[SHOOTBUTTON];
+    const glm::vec2 half((rect.right - rect.left) * 0.5f, (rect.bottom - rect.top) * 0.5f);
+    const auto delta = glm::vec2(button.xPos + rect.left, button.yPos + rect.top) + half - origin;
+    const float range = 32.0f * std::clamp(BlitzLength + 1, 1, MaxBoltPoints);
+    const float distance = glm::dot(delta, direction);
+    const float depth = glm::dot(half, glm::abs(direction));
+    if (distance <= 0.0f || distance > range + depth)
+        return -1.0f;
+
+    // At the rider's feet the switch is inside the wider muzzle flash.
+    // Count its bright core when rotating down, even at coarse frame steps.
+    const bool atFeet = AufPlattform && AufPlattform->GegnerArt == SHOOTPLATTFORM &&
+                        direction.y > 0.5f && distance <= 56.0f;
+    const float radius = atFeet ? 24.0f : 16.0f;
+    const glm::vec2 normal(-direction.y, direction.x);
+    if (std::abs(glm::dot(delta, normal)) > radius + glm::dot(half, glm::abs(normal)))
+        return -1.0f;
+
+    const float reach = LightReach(origin, direction, std::min(distance, range));
+    return reach + depth >= distance ? reach : -1.0f;
 }
 
 // --------------------------------------------------------------------------------------
@@ -3548,24 +3569,7 @@ void PlayerClass::DrawCoolLightning(int DrawLength, bool advanceEffects, float m
 // --------------------------------------------------------------------------------------
 
 bool PlayerClass::DoLightning(bool advanceEffects) {
-
-    // Länge des Blitze mit berücksichtigten Wänden im Weg
-    int DrawLength = BlitzLength - 1;  // Vom Maximum ausgehen (das wird später "gekürzt")
-
-    // Einmal im Kreis rumgedreht ? Dann wieder
-    // von vorne beginnen mit der Rotation
-    // und zwar im und gegen den Uhrzeigersinn
     clampAngle(BlitzWinkel);
-
-    // Ende des Blitzes beim Spieler leuchten lassen, falls er ihn grade noch auflädt
-
-    float x = xpos - TileEngine.XOffset + 35;  // Position errechnen
-    float y = ypos - TileEngine.YOffset + 35;
-
-    // if (Blickrichtung == DirectionEnum::LINKS)
-    //	x -= 56;
-
-    DirectGraphics.SetAdditiveMode();
 
     //----- Blitz animieren
 
@@ -3583,56 +3587,35 @@ bool PlayerClass::DoLightning(bool advanceEffects) {
     //----- Wird der Blitz schon angezeigt ?
     //----- wenn nicht, dann das Aufladen anzeigen
 
-    float xstart = xpos + 20;
-    float ystart = ypos + 21;
-
-    // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
-    // xstart += static_cast<float>(36*cos(PI * (BlitzWinkel-90) / 180));
-    // ystart += static_cast<float>(36*sin(PI * (BlitzWinkel-90) / 180));
-    xstart += 36.0f * cos_deg(BlitzWinkel - 90.0f);
-    ystart += 36.0f * sin_deg(BlitzWinkel - 90.0f);
-
-    if (BlitzStart < PLAYER_BLITZ_START) {
-        D3DCOLOR Color, Color2;
-
-        if (BlitzStart < PLAYER_BLITZ_START) {
-            Color = D3DCOLOR_RGBA(255, 255, 255, static_cast<int>(BlitzStart * 25.0f));
-            Color2 = D3DCOLOR_RGBA(255, 255, 255, static_cast<int>(BlitzStart * 25.0f) / 5);
-        } else {
-            Color = D3DCOLOR_RGBA(255, 255, 255, 255);
-            Color2 = D3DCOLOR_RGBA(255, 255, 255, 48);
-        }
-
-        Projectiles.Blitzflash[BlitzAnim].RenderSprite(xstart - 18.0f - TileEngine.XOffset,
-                                                       ystart - 18.0f - TileEngine.YOffset, Color);
-
-        // noch glow um die blitzenden?
+    const glm::vec2 origin(xpos + 35, ypos + 35);
+    const glm::vec2 direction(cos_deg(BlitzWinkel - 90.0f), sin_deg(BlitzWinkel - 90.0f));
+    const glm::vec2 camera(TileEngine.XOffset, TileEngine.YOffset);
+    const bool charging = BlitzStart < PLAYER_BLITZ_START;
+    const float range = charging ? 36.0f : 32.0f * std::clamp(BlitzLength + 1, 1, MaxBoltPoints);
+    float reach = LightReach(origin, direction, range);
+    const auto flash = [&](float distance, int alpha, int glow) {
+        const auto center = origin + direction * distance - camera;
+        Projectiles.QueueLight(Projectiles.Blitzflash[BlitzAnim], center.x - 33, center.y - 32,
+                               D3DCOLOR_RGBA(255, 255, 255, alpha));
         if (options_Detail >= DETAIL_HIGH)
-            Projectiles.Blitzflash[3 - BlitzAnim].RenderSpriteScaled(
-                xstart - 58 - TileEngine.XOffset, ystart - 58.0f - TileEngine.YOffset, 144, 144, 0, Color2);
-
-        DirectGraphics.SetColorKeyMode();
+            Projectiles.QueueLight(Projectiles.Blitzflash[3 - BlitzAnim], center.x - 72, center.y - 72,
+                                   D3DCOLOR_RGBA(255, 255, 255, glow), 144);
+    };
+    if (charging) {
+        const int intensity = static_cast<int>(BlitzStart * 25.0f);
+        flash(reach, intensity, intensity / 5);
         return true;
     }
 
-    //----- Blitz anzeigen - zuerst wird festgestellt, wie lang der Blitz ist,
-    //		d.h., ob er eine Wand getroffen hat
-
-    // Anfang des Blitzes leuchten lassen
-    Projectiles.Blitzflash[BlitzAnim].RenderSprite(xstart - 18.0f - TileEngine.XOffset, ystart - 18.0f - TileEngine.YOffset,
-                                                   0xFFFFFFFF);
-
-    // noch glow um die blitzenden?
-    if (options_Detail >= DETAIL_HIGH) {
-        Projectiles.Blitzflash[3 - BlitzAnim].RenderSpriteScaled(
-            xstart - 58 - TileEngine.XOffset, ystart - 58.0f - TileEngine.YOffset, 144, 144, 0, 0x30FFFFFF);
+    // The switch samples the bolt during simulation. Only shorten the visual
+    // and damage path here, without applying another impulse per rendered view.
+    for (const auto &enemy : Gegner.enemies) {
+        if (enemy->Active && enemy->GegnerArt == SHOOTBUTTON) {
+            const float contact = LightningButtonContact(*enemy);
+            if (contact >= 0.0f)
+                reach = std::min(reach, contact);
+        }
     }
-
-    // Startpunkt der Kollisionsabfrage auch schon mit ein wenig Abstand zum Spieler
-    // xstart -= static_cast<float>(20*cos(PI * (BlitzWinkel-90) / 180));
-    // ystart -= static_cast<float>(20*sin(PI * (BlitzWinkel-90) / 180));
-    xstart -= 20.0f * cos_deg(BlitzWinkel - 90.0f);
-    ystart -= 20.0f * sin_deg(BlitzWinkel - 90.0f);
 
     RECT_struct Rect;  // Rechteck für die Kollisionserkennung
     // ein Blitz-Stück wird grob durch
@@ -3642,7 +3625,10 @@ bool PlayerClass::DoLightning(bool advanceEffects) {
     Rect.bottom = 31;
 
     // Rechtecke für die Kollisionsabfrage rotieren lassen
-    for (int i = 0; i < BlitzLength + 1; i++) {
+    for (float distance = 0; distance < reach; distance += 32.0f) {
+        const auto center = origin + direction * std::min(distance + 16.0f, reach);
+        const float xstart = center.x - 15;
+        const float ystart = center.y - 14;
         // DKS - #ifdef'd this check
 #ifndef NDEBUG
         // Zum anzeigen der Rects, die geprüft werden
@@ -3656,10 +3642,7 @@ bool PlayerClass::DoLightning(bool advanceEffects) {
         // Blitz auf Kollision mit den Gegnern prüfen
         for (auto& pEnemy: Gegner.enemies)
         {
-            if (pEnemy->Active &&     // Ist der Gegner überhaupt aktiv ?
-                pEnemy->Destroyable)  // und zerstörbar ?
-
-            {
+            if (pEnemy->Active && pEnemy->Destroyable && pEnemy->GegnerArt != SHOOTBUTTON) {
                 // Überschneiden sich die Rechtecke ?
                 if (xstart + 31 > pEnemy->xPos && xstart < pEnemy->xPos + GegnerRect[pEnemy->GegnerArt].right &&
                     ystart + 31 > pEnemy->yPos && ystart < pEnemy->yPos + GegnerRect[pEnemy->GegnerArt].bottom) {
@@ -3674,16 +3657,6 @@ bool PlayerClass::DoLightning(bool advanceEffects) {
 
                         if (!SoundManager.WaveIsPlaying(SOUND::HIT + pEnemy->HitSound))
                             SoundManager.PlayWave(100, 128, 21000 + GetRandom(1000), SOUND::HIT + pEnemy->HitSound);
-                    }
-
-                    // PlattForm ShootButton getroffen ? Dann Blitz kürzen
-                    //
-                    if (pEnemy->GegnerArt == SHOOTBUTTON) {
-                        if (advanceEffects && BlitzCount == 0.0f && BlitzAnim % 2 == 0)
-                            PartikelSystem.PushPartikel(xs + 12.0f, ys + 12.0f, LASERFUNKE);  // Funken sprühen
-                        DrawLength = i - 1;                                             // Blitz "kürzen"
-                        i = BlitzLength + 2;
-                        break;  // Und Schleife verlassen
                     }
                 }
             }
@@ -3704,90 +3677,22 @@ bool PlayerClass::DoLightning(bool advanceEffects) {
                 PartikelSystem.PushPartikel(xs + GetRandom(32), ys + GetRandom(32), BUBBLE);
         }
 
-        if (TileEngine.BlockLinks(xs, ys, xs, ys, Rect) & BLOCKWERT_WAND ||  // Eine Wand getroffen ?
-            TileEngine.BlockRechts(xs, ys, xs, ys, Rect) & BLOCKWERT_WAND ||
-            TileEngine.BlockOben(xs, ys, xs, ys, Rect) & BLOCKWERT_WAND ||
-            TileEngine.BlockUnten(xs, ys, xs, ys, Rect) & BLOCKWERT_WAND) {
-            if (advanceEffects && BlitzCount == 0.0f && BlitzAnim % 2 == 0)
-                PartikelSystem.PushPartikel(xs + 12, ys + 12, LASERFUNKE);  // Funken sprühen
-            // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
-            // xstart += static_cast<float>(32*cos(PI * (BlitzWinkel-90) / 180));
-            // ystart += static_cast<float>(32*sin(PI * (BlitzWinkel-90) / 180));
-            xstart += 32.0f * cos_deg(BlitzWinkel - 90.0f);
-            ystart += 32.0f * sin_deg(BlitzWinkel - 90.0f);
-            DrawLength = i - 1;  // Blitz "kürzen"
-            break;               // und Schleife verlassen
-        }
-
-        // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
-        // xstart += static_cast<float>(32*cos(PI * (BlitzWinkel-90) / 180));
-        // ystart += static_cast<float>(32*sin(PI * (BlitzWinkel-90) / 180));
-        xstart += 32.0f * cos_deg(BlitzWinkel - 90.0f);
-        ystart += 32.0f * sin_deg(BlitzWinkel - 90.0f);
     }
 
-    // Position für das Ende des Blitzes wieder ein wenig zurückverschieben
-    // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
-    // xstart -= static_cast<float>(16*cos(PI * (BlitzWinkel-90) / 180));
-    // ystart -= static_cast<float>(16*sin(PI * (BlitzWinkel-90) / 180));
-    xstart -= 16.0f * cos_deg(BlitzWinkel - 90.0f);
-    ystart -= 16.0f * sin_deg(BlitzWinkel - 90.0f);
+    const auto impact = origin + direction * reach;
+    if (reach < range && advanceEffects && BlitzCount == 0.0f && BlitzAnim % 2 == 0)
+        PartikelSystem.PushPartikel(impact.x - 3, impact.y - 2, LASERFUNKE);
 
-    // Ende des Blitzes leuchten lassen
-    Projectiles.Blitzflash[BlitzAnim].RenderSprite(xstart - 18.0f - TileEngine.XOffset,
-                                                   ystart - 18.0f - TileEngine.YOffset, 0xFFFFFFFF);
-
-    // noch glow um die blitzenden?
-    if (options_Detail >= DETAIL_HIGH) {
-        Projectiles.Blitzflash[3 - BlitzAnim].RenderSpriteScaled(
-            xstart - 58.0f - TileEngine.XOffset,
-            ystart - 58.0f - TileEngine.YOffset, 144, 144, 0, 0x30FFFFFF);
-    }
-
-    // Blitz rotieren lassen
-    glm::mat4x4 matRot, matTrans, matTrans2;
-
-    matRot = glm::rotate(glm::mat4x4(1.0f), DegreetoRad[static_cast<int>(BlitzWinkel)], glm::vec3(0.0f, 0.0f, 1.0f));  // Rotationsmatrix
-    D3DXMatrixTranslation(&matTrans, -x, -y, 0.0f);               // Transformation zum Ursprung
-    if (Blickrichtung == DirectionEnum::RECHTS)
-        D3DXMatrixTranslation(&matTrans2, x, y, 0.0f);  // Transformation wieder zurück
-    else
-        D3DXMatrixTranslation(&matTrans2, x, y, 0.0f);     // Transformation wieder zurück
-    matWorld = matRot * matTrans;     // Verschieben und rotieren
-    matWorld = matTrans2 * matWorld;  // und wieder zurück
-    g_matModelView = matWorld * g_matView;
-#if defined(USE_GL1)
-    load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
-#endif
-
-    DirectGraphics.SetFilterMode(true);
-    if (DrawLength < 0)
-        DrawLength = 0;
-
-    if (options_Detail >= DETAIL_HIGH)
-        DrawCoolLightning(DrawLength, advanceEffects);
-    else
-        DrawNormalLightning(DrawLength);
-
-    // nochmal rendern bei supershot?
-    if (RiesenShotExtra > 0.0f) {
-        if (options_Detail >= DETAIL_HIGH)
-            DrawCoolLightning(DrawLength, advanceEffects, 1.2f);
-        else
-            DrawNormalLightning(DrawLength);
-    }
-
-    DirectGraphics.SetFilterMode(false);
-
-    // Drop the beam's local rotation before drawing the next world sprite.
-    matWorld = glm::mat4x4(1.0f);
-    g_matModelView = g_matView;
-#if defined(USE_GL1)
-    load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
-#endif
-
-    DirectGraphics.SetColorKeyMode();
-
+    // Merge both caps at close range rather than placing a second flash
+    // beyond the surface when the gun is pressed against it.
+    constexpr float muzzle = 36.0f;
+    if (reach > muzzle + 8.0f)
+        flash(muzzle, 255, 48);
+    flash(reach, 255, 48);
+    lightningOrigin = origin + direction * muzzle - camera;
+    lightningDirection = direction;
+    lightningLength = std::max(0.0f, reach - muzzle);
+    PrepareLightning(advanceEffects);
     return true;
 }
 
@@ -3813,48 +3718,16 @@ bool PlayerClass::LoadBeam(bool advanceEffects) {
         }
     }
 
-    // Ende des Blitzes beim Spieler leuchten lassen, falls er ihn grade noch auflädt
-    //
+    const glm::vec2 origin(xpos + 35, ypos + 35);
+    const glm::vec2 direction(cos_deg(BlitzWinkel - 90.0f), sin_deg(BlitzWinkel - 90.0f));
+    const auto center = origin + direction * LightReach(origin, direction, 28.0f);
+    const int alpha = std::min(255, static_cast<int>(BlitzStart * 255.0f / PLAYER_BEAM_MAX));
+    Projectiles.QueueLight(Projectiles.Blitzflash[BlitzAnim], center.x - 33 - TileEngine.XOffset,
+                           center.y - 32 - TileEngine.YOffset, D3DCOLOR_RGBA(255, 255, 255, alpha));
 
-    float x = xpos - TileEngine.XOffset + 60.0f;  // Position errechnen
-    // y = static_cast<float>(ypos - TileEngine.YOffset+36);
-
-    if (Blickrichtung == DirectionEnum::LINKS)
-        x -= 56.0f;
-
-    DirectGraphics.SetAdditiveMode();
-
-    //----- Wird der Blitz schon angezeigt ?
-    //----- wenn nicht, dann das Aufladen anzeigen
-
-    int a = static_cast<int>(BlitzStart * 255.0f / 160.0f);
-
-    D3DCOLOR Color;
-
-    if (BlitzStart < PLAYER_BEAM_MAX)
-        Color = D3DCOLOR_RGBA(255, 255, 255, a);
-    else
-        Color = D3DCOLOR_RGBA(255, 255, 255, 255);
-
-    float xstart = xpos + 20.0f;
-    float ystart = ypos + 21.0f;
-
-    // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
-    // xstart += static_cast<float>(28*cos(PI * (BlitzWinkel-90) / 180));
-    // ystart += static_cast<float>(28*sin(PI * (BlitzWinkel-90) / 180));
-    xstart += 28.0f * cos_deg(BlitzWinkel - 90.0f);
-    ystart += 28.0f * sin_deg(BlitzWinkel - 90.0f);
-
-    // Ende des Blitzes leuchten lassen
-    Projectiles.Blitzflash[BlitzAnim].RenderSprite(xstart - 18.0f - TileEngine.XOffset,
-                                                   ystart - 18.0f - TileEngine.YOffset, Color);
-
-    BeamX = xstart + 12;
-    BeamY = ystart + 12;
-
-    // Auflade Partikel erzeugen?
-    //
-    if (BlitzStart < PLAYER_BEAM_MAX) {
+    BeamX = center.x - 3;
+    BeamY = center.y - 2;
+    if (advanceEffects && BlitzStart < PLAYER_BEAM_MAX) {
         BeamCount -= Timer.sync(1.0f);
 
         if (BeamCount < 0.0f) {
@@ -3870,8 +3743,6 @@ bool PlayerClass::LoadBeam(bool advanceEffects) {
         }
     }
 
-    DirectGraphics.SetColorKeyMode();
-
     return true;
 }
 
@@ -3882,7 +3753,7 @@ bool PlayerClass::LoadBeam(bool advanceEffects) {
 
 void PlayerClass::DamagePlayer(float amount, bool Override) {
     if (Handlung == PlayerActionEnum::TOT || Handlung == PlayerActionEnum::EXPLODIEREN ||
-        GodMode || !CanBeDamaged || (Shield > 0.0f && !Override))
+        IsInvulnerable() || !CanBeDamaged || (Shield > 0.0f && !Override))
         return;
 
     // Skill Level berücksichtigen
@@ -3966,22 +3837,14 @@ void PlayerClass::CalcFlamePos() {
             xoff = -33.0f;
     }
 
-    // X-Offset richtig berechnen
-    xoff -= static_cast<int>(TileEngine.XOffset);
-    yoff -= static_cast<int>(TileEngine.YOffset);
+    // These offsets are relative to the player, including between firing poses.
+    AustrittAnim = 0;
+    AustrittX = xoff + (Blickrichtung == DirectionEnum::RECHTS ? -10.0f : 10.0f);
+    AustrittY = yoff + 20.0f;
 
     // Und dann je nach Blickrichtung die Flamme und den Flare dazu setzen
     if (Blickrichtung == DirectionEnum::RECHTS) {
-        if (Handlung == PlayerActionEnum::STEHEN ||
-                Handlung == PlayerActionEnum::SACKREITEN ||
-                Handlung == PlayerActionEnum::DUCKEN) {
-            AustrittAnim = 0;
-            AustrittX = xoff - 10.0f;
-            AustrittY = yoff + 20.0f;
-        } else
-
-            // im Sprung?
-            if (Handlung == PlayerActionEnum::SPRINGEN) {
+        if (Handlung == PlayerActionEnum::SPRINGEN) {
             // dabei hochzielen?
             if (AimingUp()) {
                 // nur noch?
@@ -4035,16 +3898,7 @@ void PlayerClass::CalcFlamePos() {
             AustrittY = yoff - 33.0f;
         }
     } else {
-        if (Handlung == PlayerActionEnum::STEHEN ||
-                Handlung == PlayerActionEnum::SACKREITEN ||
-                Handlung == PlayerActionEnum::DUCKEN) {
-            AustrittAnim = 0;
-            AustrittX = xoff + 10.0f;
-            AustrittY = yoff + 20.0f;
-        } else
-
-            // im Sprung?
-            if (Handlung == PlayerActionEnum::SPRINGEN) {
+        if (Handlung == PlayerActionEnum::SPRINGEN) {
             // dabei hochzielen?
             if (AimingUp()) {
                 // nur noch?
@@ -4102,14 +3956,9 @@ void PlayerClass::CalcFlamePos() {
 // Austrittspunkt des Schusses errechnen
 // --------------------------------------------------------------------------------------
 
-void PlayerClass::CalcAustrittsPunkt() {
-    // float xver = 0.0f;	// Verschiebung des Austrittspunktes, wenn man vor einer Wandsteht
-
-    //----- Genauen Pixel am Anfang derFlamme finden
-    //
+glm::vec2 PlayerClass::CalcAustrittsPunkt() {
     CalcFlamePos();
-    AustrittX += TileEngine.XOffset;
-    AustrittY += TileEngine.YOffset;
+    const glm::vec2 spriteOffset(AustrittX, AustrittY);
     switch (AustrittAnim) {
         // gerade flamme
         case 0: {
@@ -4142,6 +3991,7 @@ void PlayerClass::CalcAustrittsPunkt() {
             AustrittY += 36.0f / 2.0f;
         } break;
     }
+    return spriteOffset;
 }
 
 // --------------------------------------------------------------------------------------
@@ -4221,21 +4071,6 @@ void PlayerClass::PlayerInExit() {
         pMenu->AktuellerPunkt = 0;
         pMenu->AktuellerZustand = MENUZUSTAND_SAVEGAME;
     }
-}
-
-// --------------------------------------------------------------------------------------
-// Spieler läuft grad ins Exit
-// --------------------------------------------------------------------------------------
-
-void PlayerClass::RunPlayerExit() {
-    // DKS - Added support for non-looped music, so this is no longer necessary..
-    //      This was causing stage-clear music to never be heard in the SDL port.
-    //// Musik zuende ?
-    // if (MUSIC::IsFinished(SoundManager.its_Songs[MUSIC::STAGECLEAR]->SongData))
-    //    SoundManager.StopSong(MUSIC::STAGECLEAR, false);
-
-    if (CheckLevelExit())
-        PlayerInExit();
 }
 
 // --------------------------------------------------------------------------------------

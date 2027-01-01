@@ -57,12 +57,11 @@ class IntroClass {
     // DKS - Added dynamically-size vector of text that will actually be displayed on-screen, based on font size:
     std::vector<IntroEntry> entries;
 
-    void EndIntro();
-
   public:
     IntroClass();    // Konstruktor
     ~IntroClass();   // Destruktor
     void DoIntro();  // Intro ablaufen lassen
+    void EndIntro();
 
     bool IsDone() const { return Zustand == IntroStateEnum::DONE; }
 };

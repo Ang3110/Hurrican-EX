@@ -13,6 +13,7 @@
 // --------------------------------------------------------------------------------------
 
 #include "Gameplay.hpp"
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <filesystem>
@@ -160,7 +161,6 @@ bool DEMORecording = false;  // demo wird grad aufgenommen
 bool DEMOPlaying = false;    // demo spielt gradf ab
 std::fstream DEMOFile;       // Datei in der das Demo gespeichert wird
 
-bool FlameThrower = false;
 bool HasCheated = false;
 
 bool RunningTutorial = false;
@@ -198,7 +198,6 @@ const int TextureCount[10] = {
 // --------------------------------------------------------------------------------------
 
 void InitNewGame() {
-    FlameThrower = false;
     HasCheated = false;
 
     int NumTextures = 0;
@@ -220,10 +219,6 @@ void InitNewGame() {
         Player[p].DiamondsFullGame = 0;
         Player[p].LivesFullGame = 0;
         Player[p].BlocksFullGame = 0;
-
-        // nur im Tutorial Level
-        if (RunningTutorial)
-            Player[p].GodMode = true;
     }
 
     HUD.deactivateBossHUD();
@@ -284,6 +279,10 @@ void InitNewGameLevel() {
     // Songs mit Namen aus dem Levelfile Laden
     SoundManager.LoadSong(TileEngine.GetSong(0), MUSIC::STAGEMUSIC);
     SoundManager.LoadSong(TileEngine.GetSong(1), MUSIC::BOSS);
+    // Decode the flight track during loading so boarding never waits for disk I/O.
+    if (std::any_of(Gegner.enemies.begin(), Gegner.enemies.end(),
+                    [](const auto &enemy) { return enemy->GegnerArt == REITFLUGSACK; }))
+        SoundManager.LoadSong("flugsack.it", MUSIC::FLUGSACK);
 
     // DKS - Renamed
     // SoundManager.ResetAllSongVolumes();
@@ -385,7 +384,8 @@ glm::mat4 ApplyWorldTilt(float left, glm::vec2 size, float degrees) {
 void DrawLevelActors(bool secondView = false) {
     TileEngine.DrawBackLevel();
     TileEngine.DrawFrontLevel();
-    Gegner.RenderAll(secondView);
+    Gegner.RenderLayer(GegnerListClass::DrawLayer::Background, secondView);
+    Gegner.RenderLayer(GegnerListClass::DrawLayer::Actors, secondView);
 
     for (int p = 0; p < NUMPLAYERS; ++p) {
         auto &player = Player[p];
@@ -414,12 +414,27 @@ void DrawLevelActors(bool secondView = false) {
     }
 }
 
-void DrawLevelForeground(int viewPlayer = -1) {
+void DrawLevelForeground(bool secondView = false) {
     DirectGraphics.SetColorKeyMode();
     TileEngine.DrawWater();
+    const bool litForeground = TileEngine.DrawShadow();
+    PartikelSystem.DrawImpactLights();
+    for (int p = 0; p < NUMPLAYERS; ++p)
+        Player[p].DrawLightning();
+    Projectiles.DrawLights();
+
+    DirectGraphics.SetColorKeyMode();
+    // Let the metalwork cover the marked sections of falling water.
+    TileEngine.DrawWaterfalls(true);
+    DirectGraphics.SetWorldForegroundLighting(litForeground);
+    Gegner.RenderLayer(GegnerListClass::DrawLayer::Terrain, secondView);
     TileEngine.DrawBackLevelOverlay();
+    // Chain walkways sit over the cave backing but behind the masonry at their ends.
+    Gegner.RenderLayer(GegnerListClass::DrawLayer::Bridge, secondView);
     TileEngine.DrawOverlayLevel();
-    TileEngine.DrawShadow(viewPlayer);
+    DirectGraphics.SetWorldForegroundLighting(false);
+    // A falling sheet crosses the entire bridge, including its solid deck.
+    TileEngine.DrawWaterfalls(false);
 }
 
 struct CoopDivider {
@@ -816,7 +831,9 @@ void UpdateSummaryInput() {
     for (int p = 0; p < 2; ++p) {
         const auto &player = Player[p];
         const bool available = p < NUMPLAYERS && !DEMOPlaying && CoopPlayerReady(player) && !player.StageClearRunning && player.GameOverTimer <= 0;
-        const bool held = available && !Console.Showing && player.ActionPressed(ACTION_SUMMARY, player.GetJoystick());
+        const auto *pad = player.GetJoystick();
+        const bool held = available && !Console.Showing && !(pad && Console.UsingStartSelect(player.JoystickIndex)) &&
+                          player.ActionPressed(ACTION_SUMMARY, pad);
         summaryOpacity[p] = available ? std::clamp(summaryOpacity[p] + (held ? step : -step), 0.0f, 1.0f) : 0;
     }
 }
@@ -923,32 +940,40 @@ void DrawCoopViews(float sharedShake) {
     const int fullWidth = DirectGraphics.GetViewWidth();
     const SDL_Rect screen{0, 0, fullWidth, RENDERHEIGHT};
     const float amount = TileEngine.CoopSplitAmount();
-    float blend = amount * amount * (3.0f - 2.0f * amount);
+    const float dividerPosition = TileEngine.DisplayedCoopDivider();
+    const float blend = 1.0f - std::abs(dividerPosition);
     auto normal = TileEngine.CoopSplitNormal();
     const bool turning = std::min(std::abs(normal.x), std::abs(normal.y)) > 0.0001f;
     const bool useStencil = turning && DirectGraphics.EnsureGameStencil();
     if (!useStencil) {
-        const float horizontal = normal.x * normal.x - normal.y * normal.y;
-        // On render targets without stencil support, close and reopen at the midpoint of a turn.
-        if (turning)
-            blend *= horizontal * horizontal;
-        normal = horizontal >= 0.0f ? glm::vec2(std::copysign(1.0f, normal.x), 0.0f)
-                                    : glm::vec2(0.0f, std::copysign(1.0f, normal.y));
+        // Without stencil clipping, change axes halfway through the turn.
+        // Preserve both pane sizes, including on the turn back after a respawn.
+        normal = std::abs(normal.x) >= std::abs(normal.y) ? glm::vec2(std::copysign(1.0f, normal.x), 0.0f)
+                                                         : glm::vec2(0.0f, std::copysign(1.0f, normal.y));
     }
 
     const glm::vec2 halfSize(fullWidth / 2.0f, RENDERHEIGHT / 2.0f);
     const float halfSpan = glm::dot(glm::abs(normal), halfSize);
     const float exposed = useStencil ? halfSpan * blend : std::round(halfSpan * blend);
-    // Move the divider in from the edge as the second player's view opens.
-    const CoopDivider divider{normal, glm::dot(normal, halfSize) + halfSpan - exposed};
+    const int widePane = dividerPosition < 0.0f ? 1 : 0;
+    const int narrowPane = 1 - widePane;
+    const float edgeOffset = (widePane == 0 ? 1.0f : -1.0f) * (halfSpan - exposed);
+    const CoopDivider divider{normal, glm::dot(normal, halfSize) + edgeOffset};
     const CoopDivider sides[] = {divider, {-divider.normal, -divider.offset}};
     const CoopPane panes[] = {MakeCoopPane(fullWidth, sides[0]), MakeCoopPane(fullWidth, sides[1])};
-    const bool twoPanes = panes[1].viewport.w > 0 && panes[1].viewport.h > 0;
+    const bool twoPanes = panes[narrowPane].viewport.w > 0 && panes[narrowPane].viewport.h > 0;
     const float sharedX = TileEngine.XOffset;
     const float sharedY = TileEngine.YOffset;
     const float sharedLeft = TileEngine.CalculateViewLeft();
     const float sharedScale = TileEngine.CoopViewScale();
     const auto sharedOrigin = TileEngine.SharedViewOrigin(sharedScale);
+    const auto sharedFocus = sharedOrigin + halfSize * sharedScale;
+    if (!twoPanes && amount > 0.0f) {
+        // A death can reverse the split before the opening pane is a pixel wide.
+        const auto edge = halfSize + halfSize * glm::sign(sides[widePane].normal);
+        TileEngine.CoopPaneOrigin(narrowPane, sharedOrigin + edge * sharedScale,
+                                  glm::vec2(0), glm::vec2(0), sharedFocus);
+    }
     const float viewScale = glm::mix(sharedScale, 1.0f, blend);
     const auto sharedBackdrop = TileEngine.BackdropCamera(sharedOrigin, glm::vec2(fullWidth, RENDERHEIGHT) * sharedScale);
 
@@ -967,7 +992,8 @@ void DrawCoopViews(float sharedShake) {
 
     std::array<glm::vec2, 2> projectedHeads[2]{};
     const int views = twoPanes ? 2 : 1;
-    for (int p = 0; p < views; ++p) {
+    for (int view = 0; view < views; ++view) {
+        const int p = twoPanes ? view : widePane;
         const auto &pane = panes[p].viewport;
         const auto focus = panes[p].center - glm::vec2(pane.x, pane.y);
         const float sharedPaneLeft = sharedLeft + pane.x;
@@ -988,7 +1014,7 @@ void DrawCoopViews(float sharedShake) {
         const auto cameraFocus = playerCenter + shift;
         const auto worldOrigin = glm::mix(sharedPaneOrigin, cameraFocus - focus, blend);
         const glm::vec2 viewSize = glm::vec2(pane.w, pane.h) * viewScale;
-        const auto cropOrigin = TileEngine.ExitViewOrigin(worldOrigin, viewSize, playerCenter);
+        const auto cropOrigin = TileEngine.CoopPaneOrigin(p, worldOrigin, viewSize, focus * viewScale, sharedFocus);
         TileEngine.XOffset = cropOrigin.x - projectionLeft;
         TileEngine.YOffset = cropOrigin.y;
 
@@ -1001,10 +1027,10 @@ void DrawCoopViews(float sharedShake) {
         const float shake = twoPanes ? cameraShakes[p].angle : sharedShake;
         const auto tilt = ApplyWorldTilt(projectionLeft, viewSize, ScreenWinkel + shake);
         TileEngine.DrawBackground(cropOrigin - backdropCamera, viewSize, backdropCamera);
-        DrawLevelActors(p != 0);
+        DrawLevelActors(view != 0);
         Projectiles.DrawProjectiles();
         PartikelSystem.DrawOnly();
-        DrawLevelForeground(twoPanes ? p : -1);
+        DrawLevelForeground(view != 0);
         DirectGraphics.SetGameViewport(pane, projectionLeft);
         const CoopDivider paneDivider{sides[p].normal, sides[p].offset -
             glm::dot(sides[p].normal, glm::vec2(pane.x - projectionLeft, pane.y))};
@@ -1025,17 +1051,18 @@ void DrawCoopViews(float sharedShake) {
 #if defined(USE_GL1)
     load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
 #endif
-    auto heads = projectedHeads[0];
+    auto heads = projectedHeads[widePane];
     if (twoPanes) {
-        // P2 is still drawn by the shared camera while the new pane is a sliver.
-        const float crossed = glm::smoothstep(-32.0f, 32.0f, divider.Distance(heads[1]));
+        const float crossed = glm::smoothstep(-32.0f, 32.0f, sides[widePane].Distance(heads[narrowPane]));
         const float own = std::max(glm::smoothstep(0.45f, 0.90f, blend), crossed);
-        heads[1] = glm::mix(heads[1], projectedHeads[1][1], own);
+        heads[narrowPane] = glm::mix(heads[narrowPane], projectedHeads[narrowPane][narrowPane], own);
     }
     DrawIdleCaptions(fullWidth, heads, viewScale, twoPanes ? panes : nullptr, sides, blend);
     DrawTutorialPanels(fullWidth, twoPanes ? panes : nullptr, sides, blend);
-    for (int p = 0; p < views; ++p)
+    for (int view = 0; view < views; ++view) {
+        const int p = twoPanes ? view : widePane;
         DrawLiveSummary(twoPanes ? p : -1, panes[p].viewport, panes[p].center, twoPanes ? &sides[p] : nullptr, blend);
+    }
 
     const float left = DirectGraphics.InterfaceLeft();
     DirectGraphics.SetGameViewport(screen, left);
@@ -1116,7 +1143,7 @@ void KeepPlayersOnOneScreen(const std::array<glm::vec2, 2> &previous) {
         if (pos.x == player.xpos && pos.y == player.ypos)
             continue;
         // Slide vertically along a corrected horizontal boundary even on slopes.
-        if (TileEngine.OverlapsSolidWall(pos.x, pos.y, player.CollideRect)) {
+        if (!player.NoClip && TileEngine.OverlapsSolidWall(pos.x, pos.y, player.CollideRect)) {
             if (TileEngine.OverlapsSolidWall(previous[p].x, previous[p].y, player.CollideRect))
                 continue;
             pos.x = previous[p].x;
@@ -1155,6 +1182,17 @@ void DrawCoopWait() {
 }  // namespace
 
 void GameLoop() {
+    // An exit can load another map and reset the timer. Start that map on
+    // a fresh frame so the loading time never becomes a physics step.
+    for (int p = 0; p < NUMPLAYERS; ++p) {
+        auto &player = Player[p];
+        if (player.StageClearRunning && !Console.Showing && CoopPlayerReady(player) &&
+            player.GameOverTimer == 0.0f && player.CheckLevelExit()) {
+            player.PlayerInExit();
+            return;
+        }
+    }
+
     HUD.bShowArrow = false;
 
     TileEngine.NewXOffset = -1;
@@ -1317,7 +1355,7 @@ void GameLoop() {
     }
 
     // Gameloop verlassen ?
-    if ((KeyDown(DIK_ESCAPE) || DirectInput.AnyPauseButtonDown())
+    if (!Console.Showing && (KeyDown(DIK_ESCAPE) || Console.PauseRequested())
             && Player[0].GameOverTimer == 0.0f)
         LeaveGameLoop();
 
@@ -1437,6 +1475,7 @@ constexpr uint32_t twoSlotFormat = 0x31444e42; // BND1: mixed keyboard/controlle
 constexpr uint32_t separateAimFormat = 0x32444e42; // BND2 included two independent diagonal actions
 constexpr uint32_t previousLayoutFormat = 0x33444e42; // BND3 ends after Summary
 constexpr uint32_t playerLayoutFormat = 0x34444e42; // BND4 adds horizontal camera look
+constexpr uint32_t tabSummaryDefaults = 0x31424154; // TAB1 follows the optional menu volume
 static_assert(sizeof(ControlLayouts) == 2 * MAX_AKTIONEN * 2 * 2 * sizeof(int32_t));
 static_assert(std::is_trivially_copyable_v<ControlLayouts>);
 
@@ -1535,7 +1574,7 @@ ControlLayouts DefaultBindings(int p) {
     layouts.keyboard[ACTION_LOOK_RIGHT][0] = InputBinding::Key(p == 0 ? DIK_PERIOD : DIK_B);
     layouts.controller[ACTION_LOOK_LEFT][0] = InputBinding::Pad(PadDirectionBinding(PadDirectionSource::RightStick, PadDirection::Left));
     layouts.controller[ACTION_LOOK_RIGHT][0] = InputBinding::Pad(PadDirectionBinding(PadDirectionSource::RightStick, PadDirection::Right));
-    layouts.keyboard[ACTION_SUMMARY][0] = InputBinding::Key(p == 0 ? DIK_F1 : DIK_F2);
+    layouts.keyboard[ACTION_SUMMARY][0] = InputBinding::Key(DIK_TAB);
 #if SDL_VERSION_ATLEAST(2, 0, 0)
     layouts.controller[ACTION_SUMMARY][0] = InputBinding::Pad(ControllerButton(SDL_CONTROLLER_BUTTON_BACK));
 #else
@@ -1814,6 +1853,23 @@ bool LoadConfig() {
         if (Datei.read(reinterpret_cast<char *>(&menuVolume), sizeof(menuVolume)) && std::isfinite(menuVolume))
             SoundManager.SetVolumes(Sound, Musik, menuVolume);
     }
+    // Upgrade untouched defaults once. Rebinding Summary to F1/F2 afterwards is valid.
+    uint32_t defaults = 0;
+    if (format == playerLayoutFormat && hasLayouts)
+        Datei.read(reinterpret_cast<char *>(&defaults), sizeof(defaults));
+    if (defaults != tabSummaryDefaults) {
+        const auto consoleKey = InputBinding::Key(KeyCode(ConsoleKeyIndex));
+        for (int p = 0; p < 2; ++p) {
+            auto &controls = Player[p].controls;
+            auto &summary = controls.keyboard[ACTION_SUMMARY];
+            const auto oldDefault = InputBinding::Key(p == 0 ? DIK_F1 : DIK_F2);
+            if (oldDefault.Overlaps(summary[0]) && summary[1].kind == BindingKind::Empty)
+                summary[0] = InputBinding::Key(DIK_TAB);
+            for (auto *layout : {&controls.keyboard, &controls.controller})
+                for (auto &pair : *layout)
+                    RemoveBinding(pair, consoleKey);
+        }
+    }
     if (format != playerLayoutFormat) {
         // An existing remap has priority over a newly introduced camera default.
         for (int p = 0; p < 2; ++p)
@@ -1908,6 +1964,7 @@ void SaveConfig() {
     for (const auto &player : Player)
         Datei.write(reinterpret_cast<const char *>(&player.controls), sizeof(player.controls));
     Datei.write(reinterpret_cast<const char *>(&SoundManager.g_menu_vol), sizeof(SoundManager.g_menu_vol));
+    Datei.write(reinterpret_cast<const char *>(&tabSummaryDefaults), sizeof(tabSummaryDefaults));
 
     Datei.close();
     std::error_code error;
@@ -2043,7 +2100,9 @@ void SummaryScreen() {
         if (!GameRunning)
             break;
 
-        TileEngine.CalcRenderRange();
+        // Keep the walkout's horizontal camera limit when the summary takes over.
+        const float left = TileEngine.SharedViewOrigin(1.0f).x - TileEngine.XOffset;
+        TileEngine.CalcRenderRange(left, DirectGraphics.GetViewWidth(), RENDERHEIGHT);
         if (DirectGraphics.GetViewWidth() > RENDERWIDTH)
             DirectGraphics.ClearBackBuffer();
         DirectGraphics.SetHorizontalView(TileEngine.ViewLeft());
@@ -2054,17 +2113,13 @@ void SummaryScreen() {
         TileEngine.DrawFrontLevel();
 
         Gegner.RunAll();
-        Gegner.RenderAll();
+        Gegner.RenderLayer(GegnerListClass::DrawLayer::Background);
+        Gegner.RenderLayer(GegnerListClass::DrawLayer::Actors);
         Projectiles.DoProjectiles();  // Schüsse abhandeln
 
-        // Overlay Tiles des Levels zeigen und Spieler und Objekte verdecken
-        TileEngine.DrawOverlayLevel();
         PartikelSystem.DoPartikel();  // Partikel abhandeln
 
-        TileEngine.DrawWater();
-        TileEngine.DrawBackLevelOverlay();
-        TileEngine.DrawOverlayLevel();
-        TileEngine.DrawShadow();
+        DrawLevelForeground();
 
         DirectGraphics.SetInterfaceView();
         HUD.DoHUD();  // HUD anhandeln

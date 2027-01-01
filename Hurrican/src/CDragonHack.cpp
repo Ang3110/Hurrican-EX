@@ -55,9 +55,10 @@ void CDragonHack::Run() {
             else {
                 m_AppearCount = 20.0f;
                 m_State = DragonState::FLY;
-                const float left = TileEngine.IsCoopSplit() ? TileEngine.CoopView(0).x : TileEngine.XOffset;
+                const auto view = TileEngine.HorizontalPlayfieldAt(TileEngine.XOffset, true);
+                const float left = TileEngine.IsCoopSplit() ? TileEngine.CoopView(0).x : view.left;
                 const float top = TileEngine.IsCoopSplit() ? TileEngine.CoopView(0).y : TileEngine.YOffset;
-                const int width = TileEngine.IsCoopSplit() ? TileEngine.CoopView(0).w : RENDERWIDTH;
+                const float width = TileEngine.IsCoopSplit() ? TileEngine.CoopView(0).w : view.right - left;
 
                 // von links
                 if (GetRandom(2) == 0) {
@@ -82,7 +83,7 @@ void CDragonHack::Run() {
             m_yPos += Timer.sync(m_ySpeed);
 
             // Ausserhalb des sichtbaren Bereichs? Dann verschwinden lassen
-            if (!TileEngine.IsInPlayerViews(m_xPos - 260.0f, m_yPos - 240.0f, m_xPos + 260.0f, m_yPos + 240.0f, false)) {
+            if (!TileEngine.IsInPlayerViews(m_xPos - 260.0f, m_yPos - 240.0f, m_xPos + 260.0f, m_yPos + 240.0f)) {
                 m_State = DragonState::WAIT;
                 m_AppearCount = GetRandom(100) + 50.0f;
             }

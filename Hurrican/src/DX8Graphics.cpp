@@ -203,6 +203,15 @@ bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
         return false;
     }
 
+    // Use the desktop's arrow for the lifetime of the window. Menu input only toggles visibility.
+    systemCursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_ARROW);
+    SDL_SetCursor(systemCursor ? systemCursor : SDL_GetDefaultCursor());
+
+    if (SDL_Surface *icon = IMG_Load((g_storage_ext + "/data/hurrican-ex.png").c_str())) {
+        SDL_SetWindowIcon(Window, icon);
+        SDL_FreeSurface(icon);
+    }
+
     if (SupportsDisplayMenu() && display.fullscreen && display.width > 0 && !SetWindowMode(display)) {
         Protokoll << "Could not restore saved fullscreen resolution: " << SDL_GetError() << std::endl;
         display.width = display.height = 0;
@@ -226,8 +235,6 @@ bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
         return false;
     }
 #endif
-
-    SDL_ShowCursor(SDL_DISABLE);
 
 #if defined(USE_EGL_SDL) || defined(USE_EGL_RAW) || defined(USE_EGL_RPI)
     int actual_w, actual_h;
@@ -390,6 +397,10 @@ bool DirectGraphicsClass::SupportsCrtFilter() const {
 
 bool DirectGraphicsClass::Exit() {
 #if SDL_VERSION_ATLEAST(2, 0, 0)
+    if (systemCursor) {
+        SDL_FreeCursor(systemCursor);
+        systemCursor = nullptr;
+    }
     if (!GLcontext) {
         SDL_DestroyWindow(Window);
         SDL_Quit();
@@ -513,6 +524,8 @@ bool DirectGraphicsClass::SetDeviceInfo() {
     Shaders[PROGRAM_COLOR].NameClr = Shaders[PROGRAM_COLOR].GetAttribute("a_Color");
     Shaders[PROGRAM_COLOR].NameMvp = Shaders[PROGRAM_COLOR].GetUniform("u_MVPMatrix");
 
+    hitUniform = Shaders[PROGRAM_TEXTURE].GetUniform("u_HitBrightness");
+    lastHitBrightness = -1.0f;
     Shaders[PROGRAM_TEXTURE].NamePos = Shaders[PROGRAM_TEXTURE].GetAttribute("a_Position");
     Shaders[PROGRAM_TEXTURE].NameClr = Shaders[PROGRAM_TEXTURE].GetAttribute("a_Color");
     Shaders[PROGRAM_TEXTURE].NameTex = Shaders[PROGRAM_TEXTURE].GetAttribute("a_Texcoord0");
@@ -676,6 +689,18 @@ void DirectGraphicsClass::RendertoBuffer(GLenum PrimitiveType,
         return;
     }
 
+    if (shadeWorldForeground) {
+        // Apply the lamp field to surfaces drawn after the open-air effects.
+        const auto *vertices = static_cast<const VERTEX2D *>(pVertexStreamZeroData);
+        shadedVertices.assign(vertices, vertices + PrimitiveCount);
+        for (auto &vertex : shadedVertices) {
+            const auto point = g_matModelView * glm::vec4(vertex.x, vertex.y, 0.0f, 1.0f);
+            const auto darkness = TileEngine.LampDarkness(point.x + TileEngine.XOffset, point.y + TileEngine.YOffset);
+            vertex.color.ModulateRGB(255 - darkness);
+        }
+        pVertexStreamZeroData = shadedVertices.data();
+    }
+
 #if defined(USE_GL1)
     // Enable the client states for transfer
     if (use_shader == shader_t::TEXTURE) {
@@ -709,6 +734,12 @@ void DirectGraphicsClass::RendertoBuffer(GLenum PrimitiveType,
         glVertexAttribPointer(Shaders[ProgramCurrent].NameClr, 4, GL_UNSIGNED_BYTE, GL_TRUE, STRIDE,
                               reinterpret_cast<uint8_t *>(pVertexStreamZeroData) + CLR_OFFSET);
 
+        // Leave additive lights and exhaust at their authored intensity.
+        const float brightness = BlendMode == BlendModeEnum::COLORKEY ? hitBrightness : 0.0f;
+        if (ProgramCurrent == PROGRAM_TEXTURE && lastHitBrightness != brightness) {
+            glUniform1f(hitUniform, brightness);
+            lastHitBrightness = brightness;
+        }
         glm::mat4x4 matMVP = matProj * g_matModelView;
         glUniformMatrix4fv(Shaders[ProgramCurrent].NameMvp, 1, GL_FALSE, glm::value_ptr(matMVP));
 #endif
@@ -1040,6 +1071,31 @@ void DirectGraphicsClass::UpdateRenderTarget() {
 #endif
     glViewport(RenderRect.x, WindowView.h - RenderRect.y - RenderRect.h, RenderRect.w, RenderRect.h);
     SetInterfaceView();
+}
+
+glm::vec2 DirectGraphicsClass::WindowToDrawable(glm::ivec2 position) const {
+    int width = WindowView.w, height = WindowView.h;
+#if SDL_VERSION_ATLEAST(2, 0, 0)
+    SDL_GetWindowSize(Window, &width, &height);
+#endif
+    return glm::vec2(position) * glm::vec2(WindowView.w, WindowView.h) /
+           glm::vec2(std::max(1, width), std::max(1, height));
+}
+
+glm::vec2 DirectGraphicsClass::WindowToInterface(glm::ivec2 position) const {
+    // SDL reports window units. The presentation rectangle uses drawable pixels
+    // and can be letterboxed, pillarboxed, or stretched independently on each axis.
+    return DrawableToInterface(WindowToDrawable(position));
+}
+
+glm::vec2 DirectGraphicsClass::TouchToInterface(glm::vec2 normalized) const {
+    return DrawableToInterface(normalized * glm::vec2(WindowView.w, WindowView.h));
+}
+
+glm::vec2 DirectGraphicsClass::DrawableToInterface(glm::vec2 pixel) const {
+    pixel -= glm::vec2(RenderRect.x, RenderRect.y);
+    return glm::vec2(InterfaceLeft(), 0) + pixel * glm::vec2(RenderView.w, RenderView.h) /
+           glm::vec2(std::max(1, int(RenderRect.w)), std::max(1, int(RenderRect.h)));
 }
 
 float DirectGraphicsClass::InterfaceLeft() const {

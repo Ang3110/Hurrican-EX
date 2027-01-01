@@ -123,12 +123,14 @@ struct InputBinding {
 };
 using BindingPair = std::array<InputBinding, 2>;
 using PlayerBindings = std::array<BindingPair, MAX_AKTIONEN>;
+bool RemoveBinding(BindingPair &pair, InputBinding input);
+
 struct ControlLayouts {
     PlayerBindings keyboard{};
     PlayerBindings controller{};
 };
 
-constexpr int NUM_COOL_LIGHTNINGS = 18;  // Anzahl der Blitze, aus denen der neue coole Blitz besteht
+constexpr int NUM_COOL_LIGHTNINGS = 12;  // Anzahl der Blitze, aus denen der neue coole Blitz besteht
 
 //----- Definitionen der "Handlungen"
 
@@ -174,9 +176,11 @@ class PlayerClass {
   private:
     uint32_t bl, br, bo, bu;  // Blockwerte in diesem Frame, damit wir nicht jedesmal
     // die Funktion aufrufen müssen, sondern nur EINMAL pro Frame
-    VERTEX2D v1, v2, v3, v4;                                   // Vertices zum Blitz rendern
-    VERTEX2D TriangleStrip[4];                                 // Strip für ein Sprite
-    VERTEX2D strahlen[NUM_COOL_LIGHTNINGS + 1][(30) * 2 + 1];  // Für den Blitz
+    // Cache random offsets once per frame so both cameras see the same bolt.
+    static constexpr int MaxBoltPoints = 30;
+    VERTEX2D strahlen[NUM_COOL_LIGHTNINGS][MaxBoltPoints * 2];
+    float lightningLength = 0.0f;
+    glm::vec2 lightningOrigin{}, lightningDirection{};
     float AnimCount;                                           // Wann ist nächste Animation ?
     float BlitzStart;                                          // Wie lange braucht man zum Blitzen ?
     float FlameTime;                                           // Schussflamme zu sehen ?
@@ -199,6 +203,8 @@ class PlayerClass {
     void MoveWheelHorizontally(float target);
     bool HasStandingClearance() const;
     uint32_t CheckSlope();
+    void PrepareMovement();
+    void PrepareFlight();
 
     float DamageCounter;        // Wie lange bei Schaden blinken ?
     int PlayerNumber;    // DKS - Added this that indicates whether this
@@ -217,6 +223,19 @@ class PlayerClass {
 
     bool GodMode;     // Unverwundbar ?
     bool WheelMode;   // Unendlich Rad ?
+    bool FlameThrower = false;
+    bool FlyMode = false;
+    bool NoClip = false;
+    bool InfiniteLives = false;
+    bool InfiniteTime = false;
+    bool FullDiamonds = false;
+    float TimeRemaining = 0.0f;
+    bool IsInvulnerable() const;
+    bool TimedOut() const {
+        return TimeRemaining <= 0.0f && !InfiniteTime && !IsInvulnerable() && Handlung != PlayerActionEnum::TOT;
+    }
+    bool FreeFlight() const;
+    void GiveShield();
     bool WasDamaged;  // verwundet diesen Frame?
 
     RECT_struct CollideRect;           // Rechteck für die Kollision
@@ -329,9 +348,10 @@ class PlayerClass {
     void SeparateCoopSpawn(const PlayerClass &partner);
     bool DrawPlayer(bool leuchten, bool farbe, bool advanceEffects = true);
     void FinishDrawingFrame();
+    float LightningButtonContact(const GegnerClass &button) const;
     bool DoLightning(bool advanceEffects);                     // Blitz animieren und zeichnen
-    void DrawNormalLightning(int DrawLength);                  // Den normalen Blitz rendern
-    void DrawCoolLightning(int DrawLength, bool advanceEffects, float mul = 1.0f);
+    void DrawLightning();
+    void PrepareLightning(bool advanceEffects);
     bool LoadBeam(bool advanceEffects);                        // Beam aufladen
     void DamagePlayer(float amount,                            // Spieler erleidet Schaden
                       bool Override = false);
@@ -348,10 +368,13 @@ class PlayerClass {
     void CheckForExplode();     // Keine Energy mehr? Dann explodieren
     //void CalcWeaponLevels();
     void CalcFlamePos();        // Position der Flamme berechnen
-    void CalcAustrittsPunkt();  // Austrittspunkt des Schusses berechnen
+    glm::vec2 CalcAustrittsPunkt();  // Set muzzle coordinates and return the flash sprite offset.
     bool CheckLevelExit() const; // Spieler im Ausgang?
-    void RunPlayerExit();       // Spieler läuft grad ins Exit
     void PlayerInExit();        // Spieler aus dem Level rausgelaufen?
+    bool OnDrone() const {
+        return Handlung == PlayerActionEnum::SACKREITEN || Handlung == PlayerActionEnum::DREHEN;
+    }
+    void BoardDrone(float droneX, float droneY);
     bool Riding() const;        // Alle Spieler auf einem Flugsack?
     void ScrollFlugsack();      // Im Flugsacklevel scrollen?
 

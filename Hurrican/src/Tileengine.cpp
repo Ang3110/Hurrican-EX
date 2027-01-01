@@ -38,6 +38,7 @@ namespace fs = std::filesystem;
 #include "Partikelsystem.hpp"
 #include "Player.hpp"
 #include "Projectiles.hpp"
+#include "SDLPort/texture.hpp"
 #include "Tileengine.hpp"
 #include "Timer.hpp"
 
@@ -63,6 +64,29 @@ float ShadowAlpha;
 namespace {
 constexpr int waterfallWidth = 60;
 constexpr int waterfallHeight = 240;
+D3DCOLOR waterfallColors[3]{};
+
+// A chain supplies its own foreground silhouette. Some maps also mark the
+// scenery in the one-way platform row as cover. Drawing that entire tile
+// over the player and lights leaves a rectangular hole below the links.
+void KeepBridgeSceneryBehindActors(TileEngineClass &level, int x, int y) {
+    const auto &link = *pGegnerGrafix[BRUECKE];
+    if (x <= -link.itsXFrameSize || y <= -link.itsYFrameSize ||
+        x >= level.LEVELPIXELSIZE_X || y >= level.LEVELPIXELSIZE_Y)
+        return;
+
+    // Links can straddle a tile edge or start just above the collision row.
+    const int lastX = std::min(level.LEVELSIZE_X - 1, (x + link.itsXFrameSize - 1) / TILESIZE_X);
+    const int lastY = std::min(level.LEVELSIZE_Y - 1, (y + link.itsYFrameSize - 1) / TILESIZE_Y);
+    for (int col = std::max(0, x / TILESIZE_X); col <= lastX; ++col) {
+        for (int row = std::max(0, y / TILESIZE_Y); row <= lastY; ++row) {
+            auto &tile = level.TileAt(col, row);
+            if (tile.BackArt && !tile.FrontArt && (tile.Block & BLOCKWERT_PLATTFORM) &&
+                !(tile.Block & BLOCKWERT_WAND))
+                tile.Block &= ~BLOCKWERT_VERDECKEN;
+        }
+    }
+}
 }
 
 // --------------------------------------------------------------------------------------
@@ -148,8 +172,6 @@ TileEngineClass::TileEngineClass() {
     // DKS - Moved these to the new TileEngineClass::LoadSprites() function (see note there)
     //// GameOver Schriftzug laden
     // GameOver.LoadImage("gameover.png", 400, 90, 400, 90, 1, 1);
-    //// Shatten für das Alien Level laden
-    // Shadow.LoadImage ("shadow.png", 512, 512, 512, 512, 1, 1);
 
     WasserfallOffset = 0.0f;
 
@@ -227,8 +249,24 @@ void TileEngineClass::LoadSprites() {
     // GameOver Schriftzug laden
     GameOver.LoadImage("gameover.png", 400, 90, 400, 90, 1, 1);
 
-    // Shatten für das Alien Level laden
-    Shadow.LoadImage("shadow.png", 512, 512, 512, 512, 1, 1);
+    // The lamp center is at the bottom right of the original quarter mask.
+    // Cache its alpha by distance in world pixels, independent of GPU texture state.
+    std::string maskPath = g_storage_ext + "/data/textures/shadow.png";
+    if (CommandLineParams.RunOwnLevelList) {
+        const auto custom = g_storage_ext + "/data/levels/" + CommandLineParams.OwnLevelList + "/shadow.png";
+        if (fs::is_regular_file(custom))
+            maskPath = custom;
+    }
+    image_t mask;
+    if (!loadImageSDL(mask, maskPath, nullptr, 0, true) || !mask.w || !mask.h)
+        return;
+    for (int y = 0; y < lightRadius; ++y) {
+        const size_t row = mask.h - 1 - y * mask.h / lightRadius;
+        for (int x = 0; x < lightRadius; ++x) {
+            const size_t col = mask.w - 1 - x * mask.w / lightRadius;
+            shadowOpacity[y][x] = static_cast<uint8_t>(mask.data[(row * mask.w + col) * 4 + 3]);
+        }
+    }
 }
 
 // --------------------------------------------------------------------------------------
@@ -313,7 +351,6 @@ void TileEngineClass::ClearLevel() {
 
     // DKS - Added unloading of Punisher.it music (it is now loaded on-demand in Gegner_Helper.cpp)
     SoundManager.UnloadSong(MUSIC::PUNISHER);
-    // DKS - Added unloading of flugsack.it music (it is now loaded on-demand in Gegner_Helper.cpp)
     SoundManager.UnloadSong(MUSIC::FLUGSACK);
     // DKS - Might as well unload stage & boss music too, although LoadSong() will free any old songs for us
     SoundManager.UnloadSong(MUSIC::STAGEMUSIC);
@@ -360,6 +397,7 @@ loadfile:
     StopStageMusicAtStart = false;
 
     ClearLevel();
+    IsTempleLevel = Temp == g_storage_ext + "/data/levels/temple.map";
 
     // Drache im Hintergrund ggf. löschen
     if (pDragonHack != nullptr) {
@@ -397,20 +435,22 @@ loadfile:
     ParallaxLayer[0].LoadImage(DateiHeader.ParallaxAFile, 640, 480, 640, 480, 1, 1, TextureLayout::Parallax);
     ParallaxLayer[1].LoadImage(DateiHeader.ParallaxBFile, 640, 480, 640, 480, 1, 1, TextureLayout::Parallax);
     CloudLayer.LoadImage(DateiHeader.CloudFile, 640, 240, 640, 240, 1, 1, TextureLayout::Parallax);
-    Timelimit = static_cast<float>(FixEndian(DateiHeader.Timelimit));
+    TimelimitSave = static_cast<float>(FixEndian(DateiHeader.Timelimit));
     DateiHeader.NumObjects = FixEndian(DateiHeader.NumObjects);
 
-    if (Timelimit <= 0.0f)
-        Timelimit = 500.0f;
+    if (TimelimitSave <= 0.0f)
+        TimelimitSave = 500.0f;
 
-    Player[0].PunisherActive = false;
-    Player[1].PunisherActive = false;
+    for (auto &player : Player) {
+        player.TimeRemaining = TimelimitSave;
+        player.PunisherActive = false;
+    }
 
     bool hasSecondStart = false;
     std::optional<LevelObjectStruct> firstStart;
+    GegnerClass *startingLift = nullptr;
     Player[1].xpos = Player[1].ypos = 0.0f;
 
-    TimelimitSave = Timelimit;
     MaxSecrets = 0;
     MaxDiamonds = 0;
     MaxOneUps = 0;
@@ -719,9 +759,14 @@ loadfile:
 
                 // Gegner bei aktuellem Skill level überhaupt erzeugen ?
                 if (LoadObject.Skill <= Skill) {
-                    Gegner.PushGegner(static_cast<float>(LoadObject.XPos),
-                                      static_cast<float>(LoadObject.YPos), LoadObject.ObjectID,
-                                      LoadObject.Value1, LoadObject.Value2, LoadObject.ChangeLight);
+                    auto *object = Gegner.PushGegner(static_cast<float>(LoadObject.XPos),
+                                                     static_cast<float>(LoadObject.YPos), LoadObject.ObjectID,
+                                                     LoadObject.Value1, LoadObject.Value2, LoadObject.ChangeLight);
+                    if (LoadObject.ObjectID == FAHRSTUHL && LoadObject.Value1 == 0)
+                        startingLift = object;
+
+                    if (LoadObject.ObjectID == BRUECKE && object)
+                        KeepBridgeSceneryBehindActors(*this, LoadObject.XPos, LoadObject.YPos);
 
                     if (LoadObject.ObjectID == REITFLUGSACK && NUMPLAYERS == 2)
                         Gegner.PushGegner(static_cast<float>(LoadObject.XPos + 60),
@@ -749,6 +794,26 @@ loadfile:
         Player[1].SeparateCoopSpawn(Player[0]);
     Player[1].xposold = Player[1].JumpxSave = Player[1].xpos;
     Player[1].yposold = Player[1].JumpySave = Player[1].ypos;
+
+    // The lift and the two spawn markers can appear in any order. Establish
+    // contact now, before the first movement step or on-screen activation.
+    if (startingLift && startingLift->PlattformTest(GegnerRect[FAHRSTUHL])) {
+        startingLift->Active = true;
+        if (Filename == "elevator.map" && !CommandLineParams.RunOwnLevelList) {
+            // The shaft starts at the top map boundary. Leave room for the
+            // HUD and both head tags in the empty stretch above the first pickup.
+            constexpr float riderClearance = 110.0f;
+            startingLift->yPos = std::max(startingLift->yPos, TILESIZE_Y + riderClearance + PLAYER_FRAME_HEIGHT);
+        }
+        startingLift->yPosOld = g_Fahrstuhl_yPos = startingLift->yPos;
+        for (int p = 0; p < NUMPLAYERS; ++p) {
+            auto &rider = Player[p];
+            if (rider.AufPlattform == startingLift) {
+                rider.ypos = startingLift->yPos + GegnerRect[FAHRSTUHL].top - rider.CollideRect.bottom;
+                rider.yposold = rider.JumpySave = rider.ypos;
+            }
+        }
+    }
 
     Datei.read(reinterpret_cast<char *>(&DateiAppendix), sizeof(DateiAppendix));
 
@@ -778,6 +843,12 @@ loadfile:
     Col1 = D3DCOLOR_RGBA(ColR1, ColG1, ColB1, ColA1);
 
     Col2 = D3DCOLOR_RGBA(ColR2, ColG2, ColB2, ColA2);
+
+    // Both moving sheets blend over the same scenery. Limit each to half
+    // opacity so their combined coverage still leaves the bridge visible.
+    waterfallColors[0] = D3DCOLOR_RGBA(ColR1, ColG1, ColB1, std::min(ColA1, 127));
+    waterfallColors[1] = D3DCOLOR_RGBA(ColR2, ColG2, ColB2, std::min(ColA2, 127));
+    waterfallColors[2] = D3DCOLOR_RGBA(180, 240, 255, 60);
 
     ColR3 = ColR1 + ColR2 + 32;
     if (ColR3 > 255)
@@ -859,27 +930,64 @@ constexpr float coopSwapMargin = 6.0f;
 
 void TileEngineClass::ResetCoopViews() {
     coopSeparatedX = coopSeparatedY = false;
-    coopSplitAmount = 0.0f;
+    sharedPlayer = 0;
+    coopDividerPosition = SharedEdge();
+    deathMergeDistance = 0.0f;
+    resolvingLifeLoss = false;
     coopViewScale = coopTargetViewScale = 1.0f;
     coopLook = {};
 }
 
 void TileEngineClass::UpdateCoopViews() {
-    if (!CanSplitCoop()) {
+    // A pipe locks input for a short entry cue. Keep the existing panes
+    // until loading finishes so the camera never shows the gap between rooms.
+    if (Player[0].StageClearRunning && IsTutorialPipe(NewStage, Player[0].FesteAktion))
+        return;
+
+    // Lives counts spare suits. Zero still has an active suit; runExplode
+    // commits its loss by decrementing Lives below zero.
+    const bool firstOut = Player[0].Lives < 0;
+    const bool secondOut = Player[1].Lives < 0;
+    // The camera updates before CheckForExplode. Hold the divider from the
+    // lethal hit through the entire animation, including simultaneous deaths.
+    const auto pending = [](const PlayerClass &player) {
+        return player.Lives >= 0 && (player.Energy <= 0.0f || !CoopPlayerReady(player));
+    };
+    resolvingLifeLoss = pending(Player[0]) || pending(Player[1]);
+    const bool keepPanes = NUMPLAYERS == 2 && CoopSplitAmount() > 0.0f &&
+                           (resolvingLifeLoss || firstOut != secondOut);
+    // A camera lock may change the destination, but must not discard visible panes.
+    if (!CanSplitCoop() && !keepPanes) {
         ResetCoopViews();
         return;
     }
 
-    if (Player[0].Handlung == PlayerActionEnum::TOT || Player[1].Handlung == PlayerActionEnum::TOT) {
-        if (IsCoopSplit()) {
-            const auto &survivor = Player[Player[0].Handlung == PlayerActionEnum::TOT ? 1 : 0];
-            XOffset = survivor.xpos + 35.0f - RENDERWIDTH / 2;
-            YOffset = survivor.ypos + 40.0f - RENDERHEIGHT / 2;
-            CheckBounds();
+    if (resolvingLifeLoss)
+        return;
+    if (firstOut || secondOut) {
+        coopSeparatedX = coopSeparatedY = false;
+        coopTargetViewScale = 1.0f;
+        if (firstOut != secondOut) {
+            const int survivor = firstOut ? 1 : 0;
+            if (CoopSplitAmount() == 0.0f) {
+                sharedPlayer = survivor;
+                coopDividerPosition = SharedEdge();
+            } else if (deathMergeDistance == 0.0f || sharedPlayer != survivor) {
+                sharedPlayer = survivor;
+                deathMergeFocus = lastPaneFocus;
+                const glm::vec2 center(Player[survivor].xpos + 35.0f, Player[survivor].ypos + 40.0f);
+                deathMergeFocus[survivor] -= center;
+                deathMergeDistance = std::abs(SharedEdge() - coopDividerPosition);
+                if (CanSplitCoop()) {
+                    XOffset = center.x - RENDERWIDTH * 0.5f;
+                    YOffset = center.y - RENDERHEIGHT * 0.5f;
+                    CheckBounds();
+                }
+            }
         }
-        ResetCoopViews();
         return;
     }
+    deathMergeDistance = 0.0f;
 
     const int fullWidth = DirectGraphics.GetViewWidth();
     const bool wasSplit = IsCoopSplit();
@@ -900,7 +1008,7 @@ void TileEngineClass::UpdateCoopViews() {
         // Dropping to a different aspect ratio while paused invalidates the old panes.
         const int oldWidth = coopViews[0].w + (coopSplitLeftRight ? coopViews[1].w : 0);
         if (oldWidth != fullWidth)
-            coopSplitAmount = 0.0f;
+            coopDividerPosition = SharedEdge();
         return;
     }
 
@@ -939,12 +1047,36 @@ void TileEngineClass::UpdateCoopViewBounds(int fullWidth) {
     }
 }
 
+glm::vec2 TileEngineClass::CoopLookOffset(int player, glm::vec2 paneSize) const {
+    // Use the visible width for both drawing and culling. As a pane widens
+    // during a turn, ease out the old pan. A full-width pane has zero travel.
+    const float hiddenWidth = DirectGraphics.GetViewWidth() - paneSize.x;
+    const float panWidth = std::clamp(hiddenWidth, 0.0f, paneSize.x);
+    return coopLook[player] * glm::vec2(panWidth, paneSize.y) * 0.25f;
+}
+
 glm::vec2 TileEngineClass::CoopSplitNormal() const {
     if (coopTurnProgress < 1.0f)
         return glm::normalize(glm::vec2(cos(coopSplitAngle), sin(coopSplitAngle)));
 
     const float side = coopFirstPlayer == 0 ? 1.0f : -1.0f;
     return coopSplitLeftRight ? glm::vec2(side, 0.0f) : glm::vec2(0.0f, side);
+}
+
+float TileEngineClass::DeathMergeProgress() const {
+    const float remaining = std::abs(SharedEdge() - coopDividerPosition) / deathMergeDistance;
+    return glm::smoothstep(0.0f, 1.0f, 1.0f - remaining);
+}
+
+float TileEngineClass::DisplayedCoopDivider() const {
+    const auto ease = [](float offset) {
+        return std::copysign(glm::smoothstep(0.0f, 1.0f, std::abs(offset)), offset);
+    };
+    if (deathMergeDistance == 0.0f)
+        return ease(coopDividerPosition);
+    // Ease from the displayed edge, even if the survivor started in the smaller pane.
+    const float start = SharedEdge() * (1.0f - deathMergeDistance);
+    return glm::mix(ease(start), SharedEdge(), DeathMergeProgress());
 }
 
 void TileEngineClass::AdvanceCoopTransition(float frameSeconds) {
@@ -957,7 +1089,7 @@ void TileEngineClass::AdvanceCoopTransition(float frameSeconds) {
     const bool firstIsPlayerOne = coopFirstPlayer == 0;
     const float targetAngle = coopSplitLeftRight ? (firstIsPlayerOne ? 0.0f : PI)
                                                 : (firstIsPlayerOne ? HALF_PI : -HALF_PI);
-    if (coopSplitAmount == 0.0f) {
+    if (CoopSplitAmount() == 0.0f) {
         coopSplitAngle = coopTurnTarget = targetAngle;
         coopTurnProgress = 1.0f;
     } else if (targetAngle != coopTurnTarget) {
@@ -973,21 +1105,31 @@ void TileEngineClass::AdvanceCoopTransition(float frameSeconds) {
         coopSplitAngle = coopTurnStart + (coopTurnTarget - coopTurnStart) * eased;
     }
     const bool split = IsCoopSplit();
-    coopSplitAmount = std::clamp(coopSplitAmount + (split ? step : -step), 0.0f, 1.0f);
-    if (coopSplitAmount == 0.0f) {
+    const float target = split ? 0.0f : SharedEdge();
+    if (!resolvingLifeLoss) {
+        constexpr float deathMergeSeconds = 0.75f;
+        const float travel = deathMergeDistance > 0.0f ? deathMergeDistance * frameTime / deathMergeSeconds : step;
+        coopDividerPosition += std::clamp(target - coopDividerPosition, -travel, travel);
+    }
+    if (CoopSplitAmount() == 0.0f) {
+        deathMergeDistance = 0.0f;
         coopLook = {};
     } else {
         const float lookEase = 1.0f - std::exp(-11.0f * frameTime);
+        // Recenter any previous pan as the divider rotates to horizontal.
+        const float panLimit = std::abs(CoopSplitNormal().x);
         for (int p = 0; p < 2; ++p) {
             const auto &player = Player[p];
             glm::vec2 target(0.0f);
-            if (split && !Console.Showing && player.GameOverTimer == 0.0f) {
-                target.x = static_cast<float>(player.Aktion[ACTION_LOOK_RIGHT]) -
-                           static_cast<float>(player.Aktion[ACTION_LOOK_LEFT]);
+            if (split && CoopPlayerReady(player) && !Console.Showing && player.GameOverTimer == 0.0f) {
+                if (CanLookSideways())
+                    target.x = static_cast<float>(player.Aktion[ACTION_LOOK_RIGHT]) -
+                               static_cast<float>(player.Aktion[ACTION_LOOK_LEFT]);
                 target.y = static_cast<float>(player.Aktion[AKTION_UNTEN]) -
                          static_cast<float>(player.Aktion[AKTION_OBEN]);
             }
             coopLook[p] = glm::mix(coopLook[p], target, lookEase);
+            coopLook[p].x = std::clamp(coopLook[p].x, -panLimit, panLimit);
             if (glm::length(coopLook[p] - target) < 0.002f)
                 coopLook[p] = target;
         }
@@ -1070,13 +1212,32 @@ glm::vec2 TileEngineClass::SharedViewOrigin(float worldScale) const {
     return glm::clamp(origin, glm::vec2(0), glm::max(glm::vec2(0), glm::vec2(LEVELPIXELSIZE_X, LEVELPIXELSIZE_Y) - size));
 }
 
+glm::vec2 TileEngineClass::CoopPaneOrigin(int p, glm::vec2 origin, glm::vec2 size,
+                                         glm::vec2 focusOffset, glm::vec2 sharedFocus) {
+    glm::vec2 playerCenter(Player[p].xpos + 35.0f, Player[p].ypos + 40.0f);
+    if (deathMergeDistance > 0.0f) {
+        // Keep the eliminated player's last view steady while the survivor's pane expands.
+        glm::vec2 focus = deathMergeFocus[p];
+        if (p == sharedPlayer) {
+            focus = glm::mix(playerCenter + focus, sharedFocus, DeathMergeProgress());
+        } else {
+            playerCenter = focus;
+        }
+        origin = focus - focusOffset;
+    }
+    origin = ExitViewOrigin(origin, size, playerCenter);
+    lastPaneFocus[p] = origin + focusOffset;
+    return origin;
+}
+
 bool TileEngineClass::IsInPlayerViews(float left, float top, float right, float bottom, bool widescreen) const {
-    if (IsCoopSplit()) {
+    if (IsCoopSplit() || CoopSplitAmount() > 0.0f) {
         for (const auto &view : coopViews) {
             if (right >= view.x && left <= view.x + view.w && bottom >= view.y && top <= view.y + view.h)
                 return true;
         }
-        return false;
+        if (IsCoopSplit())
+            return false;
     }
 
     const float scale = widescreen ? coopViewScale : 1.0f;
@@ -1222,9 +1383,27 @@ void TileEngineClass::DrawBackground(glm::vec2 crop, glm::vec2 viewSize, glm::ve
 
 // So funzt das auch bei FrontLevel und (vielleicht bald) Overlay
 //
-// Hier werden alle Tiles im Back-Layer gesetzt, die KEINE Wand sind,
-// da die Wände später gesetzt werden, da sie alles verdecken, was in sie reinragt
 // --------------------------------------------------------------------------------------
+
+// A covering front tile supplies the silhouette (for example a pipe rim).
+// Under ordinary transparent trim, the painted solid backing still occludes.
+static bool BackTileOccludesActors(const LevelTileStruct &tile) {
+    if (tile.Block & BLOCKWERT_WAND)
+        return !(tile.FrontArt && (tile.Block & BLOCKWERT_VERDECKEN));
+    // Only the lip of a submerged one-way crate carries the platform
+    // flag. Keep it in the same underwater pass as the rest of the crate.
+    if (tile.Block & BLOCKWERT_WASSER)
+        return false;
+    return !tile.FrontArt && (tile.Block & BLOCKWERT_PLATTFORM) && (tile.Block & BLOCKWERT_VERDECKEN);
+}
+
+static bool FrontTileOccludesActors(const LevelTileStruct &tile) {
+    // Moving conveyor surfaces belong behind the actors standing on them.
+    if ((tile.Block & (BLOCKWERT_FLIESSBANDL | BLOCKWERT_FLIESSBANDR)) && !(tile.Block & BLOCKWERT_VERDECKEN))
+        return false;
+    return tile.Block & (BLOCKWERT_WAND | BLOCKWERT_PLATTFORM | BLOCKWERT_VERDECKEN |
+                         BLOCKWERT_MOVELINKS | BLOCKWERT_MOVERECHTS | BLOCKWERT_MOVEVERTICAL);
+}
 
 void TileEngineClass::DrawBackLevel() {
 
@@ -1250,10 +1429,7 @@ void TileEngineClass::DrawBackLevel() {
         for (int i = RenderPosX; i < RenderPosXTo; i++) {
             const LevelTileStruct& tile = TileAt(xLevel + i, yLevel + j);
 
-            if (tile.BackArt > 0 &&  // Überhaupt ein Tile drin ?
-                (!(tile.Block & BLOCKWERT_WAND) ||
-                 (tile.FrontArt > 0 &&
-                  tile.Block & BLOCKWERT_VERDECKEN))) {
+            if (tile.BackArt > 0 && !BackTileOccludesActors(tile)) {
                 // Neue Textur ?
                 if (tile.TileSetBack != ActualTexture) {
                     // Aktuelle Textur sichern
@@ -1410,9 +1586,7 @@ void TileEngineClass::DrawFrontLevel() {
         for (int i = RenderPosX; i < RenderPosXTo; i++) {
             const LevelTileStruct& tile = TileAt(xLevel + i, yLevel + j);
 
-            if (tile.FrontArt > 0 &&
-                !(tile.Block & BLOCKWERT_VERDECKEN) &&
-                !(tile.Block & BLOCKWERT_WAND)) {
+            if (tile.FrontArt > 0 && !FrontTileOccludesActors(tile)) {
                 // Neue Textur ?
                 if (tile.TileSetFront != ActualTexture) {
                     // Aktuelle Textur sichern
@@ -1596,9 +1770,7 @@ void TileEngineClass::DrawBackLevelOverlay() {
 
             // Hintergrundtile nochmal neu setzen?
             //
-            if (tile.BackArt > 0 && tile.Block & BLOCKWERT_WAND &&
-                (!(tile.FrontArt > 0 &&
-                   tile.Block & BLOCKWERT_VERDECKEN))) {
+            if (tile.BackArt > 0 && BackTileOccludesActors(tile)) {
                 // Neue Textur ?
                 if (tile.TileSetBack != ActualTexture) {
                     // Aktuelle Textur sichern
@@ -1710,166 +1882,100 @@ void TileEngineClass::DrawOverlayLevel() {
         for (int i = RenderPosX; i < RenderPosXTo; i++) {
             const LevelTileStruct& tile = TileAt(xLevel + i, yLevel + j);
 
-            // Vordergrund Tiles setzen, um Spieler zu verdecken
-            if ((tile.FrontArt > 0 &&
-                 (tile.Block & BLOCKWERT_VERDECKEN ||
-                  tile.Block & BLOCKWERT_WAND)) ||
-                tile.Block & BLOCKWERT_WASSERFALL ||
-                tile.Block & BLOCKWERT_MOVELINKS ||
-                tile.Block & BLOCKWERT_MOVERECHTS ||
-                tile.Block & BLOCKWERT_MOVEVERTICAL) {
-                // Screen-Koordinaten der Vertices
-                float const l = xScreen;               // Links
-                float const o = yScreen;               // Oben
-                float const r = xScreen + TILESIZE_X;  // Rechts
-                float const u = yScreen + TILESIZE_Y;  // Unten
-                /*
-                                // Wasserfall
-                                //
-                                if (TileAt(xLevel+i, yLevel+j).Block & BLOCKWERT_WASSERFALL)
-                                {
-                                    // Tiles zeichnen
-                                    if (NumToRender > 0)
-                                    {
-                                        DirectGraphics.RendertoBuffer (GL_TRIANGLES, NumToRender*2,
-                   &TilesToRender[0]); NumToRender   = 0;
-                                    }
+            if (tile.FrontArt > 0 && FrontTileOccludesActors(tile)) {
+                const float l = xScreen, r = l + TILESIZE_X;
+                const float o = yScreen, u = o + TILESIZE_Y;
+                // Neue Textur ?
+                if (tile.TileSetFront != ActualTexture) {
+                    // Aktuelle Textur sichern
+                    ActualTexture = tile.TileSetFront;
 
-                                    ActualTexture = -1;
+                    // Tiles zeichnen
+                    if (NumToRender > 0)
+                        DirectGraphics.RendertoBuffer(GL_TRIANGLES, NumToRender * 2, &TilesToRender[0]);
 
-                                    // Drei Schichten Wasserfall rendern =)
-                                    //
+                    // Neue aktuelle Textur setzen
+                    DirectGraphics.SetTexture(TileGfx[ActualTexture].itsTexIdx);
 
-                                    // Schicht 1
-                                    //
-                                    int xoff = (i+xLevel) % 3 * 20;
-                                    int yoff = (j+yLevel) % 3 * 20 + 120 - int (WasserfallOffset);
-
-                                    Wasserfall[0].SetRect (xoff, yoff, xoff+20, yoff+20);
-                                    Wasserfall[0].RenderSprite(static_cast<float>(i*20-xTileOffs),
-                   static_cast<float>(j*20-yTileOffs), Col1);
-
-                                    // Schicht 2
-                                    //
-                                    xoff = (i+xLevel+1) % 3 * 20;
-                                    yoff = (j+yLevel)   % 3 * 20 + 120 - int (WasserfallOffset / 2.0f);
-
-                                    Wasserfall[0].SetRect (xoff, yoff, xoff+20, yoff+20);
-                                    Wasserfall[0].RenderSprite(static_cast<float>(i*20-xTileOffs),
-                   static_cast<float>(j*20-yTileOffs), Col2);
-
-                                    // Glanzschicht (Schicht 3) drüber
-                                    //
-                                    DirectGraphics.SetAdditiveMode();
-                                    Wasserfall[1].SetRect ((i*20-xTileOffs)%640, (j*20-yTileOffs)%480,
-                   (i*20-xTileOffs)%640+20, (j*20-yTileOffs)%480+20);
-                                    Wasserfall[1].RenderSprite(static_cast<float>(i*20-xTileOffs),
-                   static_cast<float>(j*20-yTileOffs), D3DCOLOR_RGBA (180, 240, 255, 60));
-                                    DirectGraphics.SetColorKeyMode();
-                                }
-
-
-                                // normales Overlay Tile
-                                else
-                */
-                if ((tile.FrontArt > 0 &&
-                     (tile.Block & BLOCKWERT_VERDECKEN ||
-                      tile.Block & BLOCKWERT_MOVEVERTICAL ||
-                      tile.Block & BLOCKWERT_MOVELINKS ||
-                      tile.Block & BLOCKWERT_MOVERECHTS ||
-                      tile.Block & BLOCKWERT_WAND))) {
-                    // Neue Textur ?
-                    if (tile.TileSetFront != ActualTexture) {
-                        // Aktuelle Textur sichern
-                        ActualTexture = tile.TileSetFront;
-
-                        // Tiles zeichnen
-                        if (NumToRender > 0)
-                            DirectGraphics.RendertoBuffer(GL_TRIANGLES, NumToRender * 2, &TilesToRender[0]);
-
-                        // Neue aktuelle Textur setzen
-                        DirectGraphics.SetTexture(TileGfx[ActualTexture].itsTexIdx);
-
-                        // Und beim rendern wieder von vorne anfangen
-                        NumToRender = 0;
-                    }
-
-                    // "normales" Overlay Tile setzen
-                    unsigned int Type = tile.FrontArt - INCLUDE_ZEROTILE;
-
-                    // Animiertes Tile ?
-                    if (tile.Block & BLOCKWERT_ANIMIERT_FRONT)
-                        Type += 36 * TileAnimPhase;
-
-                    // richtigen Ausschnitt für das aktuelle Tile setzen
-                    RECT_struct const Rect = TileRects[Type];
-
-                    // Textur-Koordinaten
-                    auto [tl, tr, to, tu] = TileGfx[ActualTexture].FrameUV(Rect);
-
-                    // bewegtes Tile vertikal
-                    if (tile.Block & BLOCKWERT_MOVEVERTICAL) {
-                        to -= movement;
-                        tu -= movement;
-                    }
-
-                    // bewegtes Tile links
-                    if (tile.Block & BLOCKWERT_MOVELINKS) {
-                        tl += movement;
-                        tr += movement;
-                    }
-
-                    // bewegtes Tile rechts
-                    if (tile.Block & BLOCKWERT_MOVERECHTS) {
-                        tl -= movement;
-                        tr -= movement;
-                    }
-
-                    // al = tile.Alpha;
-
-                    if (tile.Block & BLOCKWERT_OVERLAY_LIGHT) {
-                        v1.color = tile.Color[0];
-                        v2.color = tile.Color[1];
-                        v3.color = tile.Color[2];
-                        v4.color = tile.Color[3];
-                    } else {
-                        v1.color = v2.color = v3.color = v4.color =
-                            D3DCOLOR_RGBA(255, 255, 255, tile.Alpha);
-                    }
-
-                    // DKS - Variable was unused in original source, disabled:
-                    // off = (static_cast<int>(SinPos2) + (yLevel * 2) % 40 + j*2) % 1024;
-
-                    v1.x = l;  // Links oben
-                    v1.y = o;
-                    v1.tu = tl;
-                    v1.tv = to;
-
-                    v2.x = r;  // Rechts oben
-                    v2.y = o;
-                    v2.tu = tr;
-                    v2.tv = to;
-
-                    v3.x = l;  // Links unten
-                    v3.y = u;
-                    v3.tu = tl;
-                    v3.tv = tu;
-
-                    v4.x = r;  // Rechts unten
-                    v4.y = u;
-                    v4.tu = tr;
-                    v4.tv = tu;
-
-                    // Zu rendernde Vertices ins Array schreiben
-                    TilesToRender[NumToRender * 6 + 0] = v1;  // Jeweils 2 Dreicke als
-                    TilesToRender[NumToRender * 6 + 1] = v2;  // als ein viereckiges
-                    TilesToRender[NumToRender * 6 + 2] = v3;  // Tile ins Array kopieren
-                    TilesToRender[NumToRender * 6 + 3] = v3;
-                    TilesToRender[NumToRender * 6 + 4] = v2;
-                    TilesToRender[NumToRender * 6 + 5] = v4;
-
-                    NumToRender++;  // Weiter im Vertex Array
+                    // Und beim rendern wieder von vorne anfangen
+                    NumToRender = 0;
                 }
+
+                // "normales" Overlay Tile setzen
+                unsigned int Type = tile.FrontArt - INCLUDE_ZEROTILE;
+
+                // Animiertes Tile ?
+                if (tile.Block & BLOCKWERT_ANIMIERT_FRONT)
+                    Type += 36 * TileAnimPhase;
+
+                // richtigen Ausschnitt für das aktuelle Tile setzen
+                RECT_struct const Rect = TileRects[Type];
+
+                // Textur-Koordinaten
+                auto [tl, tr, to, tu] = TileGfx[ActualTexture].FrameUV(Rect);
+
+                // bewegtes Tile vertikal
+                if (tile.Block & BLOCKWERT_MOVEVERTICAL) {
+                    to -= movement;
+                    tu -= movement;
+                }
+
+                // bewegtes Tile links
+                if (tile.Block & BLOCKWERT_MOVELINKS) {
+                    tl += movement;
+                    tr += movement;
+                }
+
+                // bewegtes Tile rechts
+                if (tile.Block & BLOCKWERT_MOVERECHTS) {
+                    tl -= movement;
+                    tr -= movement;
+                }
+
+                // al = tile.Alpha;
+
+                if (tile.Block & BLOCKWERT_OVERLAY_LIGHT) {
+                    v1.color = tile.Color[0];
+                    v2.color = tile.Color[1];
+                    v3.color = tile.Color[2];
+                    v4.color = tile.Color[3];
+                } else {
+                    v1.color = v2.color = v3.color = v4.color =
+                        D3DCOLOR_RGBA(255, 255, 255, tile.Alpha);
+                }
+
+                // DKS - Variable was unused in original source, disabled:
+                // off = (static_cast<int>(SinPos2) + (yLevel * 2) % 40 + j*2) % 1024;
+
+                v1.x = l;  // Links oben
+                v1.y = o;
+                v1.tu = tl;
+                v1.tv = to;
+
+                v2.x = r;  // Rechts oben
+                v2.y = o;
+                v2.tu = tr;
+                v2.tv = to;
+
+                v3.x = l;  // Links unten
+                v3.y = u;
+                v3.tu = tl;
+                v3.tv = tu;
+
+                v4.x = r;  // Rechts unten
+                v4.y = u;
+                v4.tu = tr;
+                v4.tv = tu;
+
+                // Zu rendernde Vertices ins Array schreiben
+                TilesToRender[NumToRender * 6 + 0] = v1;  // Jeweils 2 Dreicke als
+                TilesToRender[NumToRender * 6 + 1] = v2;  // als ein viereckiges
+                TilesToRender[NumToRender * 6 + 2] = v3;  // Tile ins Array kopieren
+                TilesToRender[NumToRender * 6 + 3] = v3;
+                TilesToRender[NumToRender * 6 + 4] = v2;
+                TilesToRender[NumToRender * 6 + 5] = v4;
+
+                NumToRender++;  // Weiter im Vertex Array
             }
 
             xScreen += TILESIZE_X;  // Am Screen weiter
@@ -2121,9 +2227,13 @@ void TileEngineClass::DrawWater() {
         }
     }
 
+    DirectGraphics.SetFilterMode(false);
+}
+
+void TileEngineClass::DrawWaterfalls(bool behindCover) {
+    DirectGraphics.SetFilterMode(true);
     // The two flows scroll through whole texture periods at their original
     // speeds. Keep the highlight at its authored scale on every viewport.
-    const D3DCOLOR waterfallColors[] = {Col1, Col2, D3DCOLOR_RGBA(180, 240, 255, 60)};
     DirectGraphics.SetColorKeyMode();
     for (int layer = 0; layer < 3; ++layer) {
         const bool highlight = layer == 2;
@@ -2136,7 +2246,15 @@ void TileEngineClass::DrawWater() {
             const float top = static_cast<float>(j * TILESIZE_Y - yTileOffs);
             for (int i = RenderPosX; i < RenderPosXTo; ++i) {
                 const int tileX = i + xLevel;
-                if (!(TileAt(tileX, tileY).Block & BLOCKWERT_WASSERFALL))
+                const auto &tile = TileAt(tileX, tileY);
+                if (!(tile.Block & BLOCKWERT_WASSERFALL))
+                    continue;
+                // A girder can use front art for its rims and solid back art
+                // for its web. Route the flow behind both parts.
+                const bool covered = (tile.Block & BLOCKWERT_VERDECKEN) ||
+                    (tile.BackArt && BackTileOccludesActors(tile)) ||
+                    (tile.FrontArt && FrontTileOccludesActors(tile));
+                if (covered != behindCover)
                     continue;
 
                 const float left = static_cast<float>(i * TILESIZE_X - xTileOffs);
@@ -2229,26 +2347,24 @@ void TileEngineClass::UpdateLevel() {
     if (Console.Showing)
         return;
 
-    // Zeit ablaufen lassen
-    if (RunningTutorial == false && Timelimit > 0.0f && !HUD.isBossHUDActive()) {
-        if (Skill == SKILL_EASY)
-            Timelimit -= Timer.sync(0.05f);
-        else if (Skill == SKILL_MEDIUM)
-            Timelimit -= Timer.sync(0.075f);
-        else
-            Timelimit -= Timer.sync(0.1f);
-    }
-
-    // Zeit abgelaufen? Dann Punisher erscheinen lassen
-    //
-    if (Timelimit < 0.0f) {
-        if (Player[0].PunisherActive == false && !HUD.isBossHUDActive()) {
+    // Both clocks advance together until a player-specific cheat changes one.
+    if (!RunningTutorial && !HUD.isBossHUDActive() && !Player[0].StageClearRunning) {
+        const float rate = Skill == SKILL_EASY ? 0.05f : Skill == SKILL_MEDIUM ? 0.075f : 0.1f;
+        const bool chasing = Player[0].PunisherActive || Player[1].PunisherActive;
+        bool expired = false;
+        for (int p = 0; p < NUMPLAYERS; ++p) {
+            auto &player = Player[p];
+            if (!player.InfiniteTime)
+                player.TimeRemaining = std::max(0.0f, player.TimeRemaining - Timer.sync(rate));
+            if (player.TimedOut()) {
+                player.PunisherActive = true;
+                expired = true;
+            }
+        }
+        if (expired && !chasing) {
             Gegner.PushGegner(0, 0, PUNISHER, 0, 0, false);
-            Player[0].PunisherActive = true;
             PartikelSystem.SetThunderColor(0, 0, 0, 255);
         }
-
-        Timelimit = 0.0f;
     }
 
     XOffset += ScrollSpeedX * Timer.getSpeedFactor();
@@ -2347,10 +2463,13 @@ void TileEngineClass::UpdateLevel() {
         float newx, newy;
 
         if (NUMPLAYERS == 2) {
-            if (Player[0].Handlung == PlayerActionEnum::TOT) {
+            const bool freeDynamic = CanSplitCoop() && CoopSplitAmount() == 0.0f;
+            if (Player[0].Handlung == PlayerActionEnum::TOT ||
+                (freeDynamic && !CoopPlayerReady(Player[0]) && CoopPlayerReady(Player[1]))) {
                 newx = Player[1].xpos + 35;
                 newy = Player[1].ypos;
-            } else if (Player[1].Handlung == PlayerActionEnum::TOT) {
+            } else if (Player[1].Handlung == PlayerActionEnum::TOT ||
+                       (freeDynamic && !CoopPlayerReady(Player[1]) && CoopPlayerReady(Player[0]))) {
                 newx = Player[0].xpos + 35;
                 newy = Player[0].ypos;
             } else {
@@ -2378,14 +2497,13 @@ void TileEngineClass::UpdateLevel() {
         {
             bool CenterDone = true;
 
-            if (newx < XOffset + 320.0f - SCROLL_BORDER_HORIZ) {
+            // A few steps by one partner should leave the shared view steady.
+            const float margin = HasFreeCoopCamera() && !IsCoopSplit() &&
+                CoopPlayerReady(Player[0]) && CoopPlayerReady(Player[1]) ? TILESIZE_X : SCROLL_BORDER_HORIZ;
+            const float targetX = newx - RENDERWIDTH * 0.5f;
+            angleichx = std::clamp(XOffset, targetX - margin, targetX + margin);
+            if (angleichx != XOffset)
                 CenterDone = false;
-                angleichx = newx - 320.0f + SCROLL_BORDER_HORIZ;
-            }
-            if (newx > XOffset + 320.0f + SCROLL_BORDER_HORIZ) {
-                CenterDone = false;
-                angleichx = newx - 320.0f + SCROLL_BORDER_HORIZ;
-            }
             if (newy < YOffset + 240.0f - SCROLL_BORDER_TOP) {
                 CenterDone = false;
                 angleichy = newy - 240.0f + SCROLL_BORDER_TOP;
@@ -2455,7 +2573,7 @@ void TileEngineClass::UpdateLevel() {
         if (minY <= maxY)
             YOffset = std::clamp(YOffset, minY, maxY);
     } else if (CanSplitCoop() && !IsCoopSplit() &&
-               Player[0].Handlung != PlayerActionEnum::TOT && Player[1].Handlung != PlayerActionEnum::TOT) {
+               CoopPlayerReady(Player[0]) && CoopPlayerReady(Player[1])) {
         // Keep both sprites inside the shared view while the regular camera catches up.
         const float halfWidth = DirectGraphics.GetViewWidth() / 2.0f;
         const float centerX = (Player[0].xpos + Player[1].xpos) / 2.0f + 35.0f - RENDERWIDTH / 2;
@@ -3007,11 +3125,15 @@ TileSpan TilesOverlapping(float begin, float end, int tileSize, int levelSize) {
 }
 
 bool TileEngineClass::OverlapsSolidWall(float x, float y, const RECT_struct &rect) const {
+    return OverlapsBlock(x, y, rect, BLOCKWERT_WAND);
+}
+
+bool TileEngineClass::OverlapsBlock(float x, float y, const RECT_struct &rect, uint32_t mask) const {
     const auto columns = TilesOverlapping(x + rect.left, x + rect.right, TILESIZE_X, LEVELSIZE_X);
     const auto rows = TilesOverlapping(y + rect.top, y + rect.bottom, TILESIZE_Y, LEVELSIZE_Y);
     for (int column = columns.begin; column < columns.end; ++column)
         for (int row = rows.begin; row < rows.end; ++row)
-            if (Tiles[column][row].Block & BLOCKWERT_WAND)
+            if (Tiles[column][row].Block & mask)
                 return true;
     return false;
 }
@@ -3045,11 +3167,11 @@ float TileEngineClass::ClipWallMotion(float from, float to, float perpendicular,
     return to;
 }
 
-float TileEngineClass::ClipVerticalMotion(float from, float to, float x, const RECT_struct &rect) const {
+float TileEngineClass::ClipVerticalMotion(float from, float to, float x, const RECT_struct &rect, uint32_t floorMask) const {
     if (to <= from)
         return ClipWallMotion(from, to, x, rect, false);
 
-    float result = ClipWallMotion(from, to, x, rect, false, BLOCKWERT_WAND | BLOCKWERT_PLATTFORM);
+    float result = ClipWallMotion(from, to, x, rect, false, floorMask);
     const float left = x + rect.left;
     const float right = x + rect.right;
     const auto columns = TilesOverlapping(left, right, TILESIZE_X, LEVELSIZE_X);
@@ -3733,42 +3855,67 @@ void TileEngineClass::ComputeCoolLight() {
 // "Taschenlampen" Ausschnitt im Alien Level rendern
 // --------------------------------------------------------------------------------------
 
-void TileEngineClass::DrawShadow(int viewPlayer) {
-    if (!bDrawShadow)
-        return;
-
-    float x, y;
-
-    if (NUMPLAYERS == 1 || viewPlayer >= 0) {
-        const auto &player = Player[NUMPLAYERS == 1 ? 0 : viewPlayer];
-        x = player.xpos + 35.0f - 512.0f - XOffset;
-        y = player.ypos + 40.0f - 512.0f - YOffset;
-    } else {
-        x = XOffset + 320.0f;
-        y = YOffset + 240.0f;
+uint8_t TileEngineClass::LampDarkness(float worldX, float worldY) const {
+    uint8_t opacity = 255;
+    for (int i = 0; i < lampCount; ++i) {
+        const int dx = static_cast<int>(std::abs(worldX - lampCenters[i].x));
+        const int dy = static_cast<int>(std::abs(worldY - lampCenters[i].y));
+        if (dx < lightRadius && dy < lightRadius)
+            opacity = std::min(opacity, shadowOpacity[dy][dx]);
     }
+    return static_cast<uint8_t>(opacity * lampFade + 0.5f);
+}
 
-    D3DCOLOR col = D3DCOLOR_RGBA(255, 255, 255, static_cast<int>(ShadowAlpha));
+bool TileEngineClass::DrawShadow() {
+    lampCount = 0;
+    if (!bDrawShadow || ShadowAlpha <= 0.0f)
+        return false;
 
-    Shadow.RenderSprite(x, y, col);
-    Shadow.RenderSprite(x + 512, y, 0, col, true);
+    // Each lamp follows its player in world space across camera transitions.
+    for (int p = 0; p < NUMPLAYERS; ++p) {
+        if (Player[p].Handlung != PlayerActionEnum::TOT)
+            lampCenters[lampCount++] = {Player[p].xpos + PLAYER_FRAME_WIDTH * 0.5f,
+                                        Player[p].ypos + PLAYER_FRAME_HEIGHT * 0.5f};
+    }
+    if (lampCount == 0)
+        return false;
 
-    Shadow.RenderMirroredSprite(x, y + 512, col, false, true);
-    Shadow.RenderMirroredSprite(x + 512, y + 512, col, true, true);
+    lampFade = std::min(ShadowAlpha, 255.0f) / 255.0f;
+    const auto shadowAt = [&](float x, float y) {
+        return D3DCOLOR_RGBA(0, 0, 0, LampDarkness(x, y));
+    };
 
-    col = D3DCOLOR_RGBA(0, 0, 0, static_cast<int>(ShadowAlpha));
-
-    // Seitenränder
-    const float width = RenderRight - RenderLeft;
-    const float top = std::clamp(y, 0.0f, static_cast<float>(RenderHeight));
-    const float bottom = std::clamp(y + 1024, 0.0f, static_cast<float>(RenderHeight));
-    const float left = std::clamp(x, RenderLeft, RenderRight);
-    const float right = std::clamp(x + 1024, RenderLeft, RenderRight);
-
-    RenderRect(RenderLeft, 0, width, top, col);
-    RenderRect(RenderLeft, bottom, width, RenderHeight - bottom, col);
-    RenderRect(RenderLeft, top, left - RenderLeft, bottom - top, col);
-    RenderRect(right, top, RenderRight - right, bottom - top, col);
+    // Use the same grid and buffer as the scenery. A fully lit tile gets
+    // no overlay at all. Overlapping lamps never darken one another.
+    size_t used = 0;
+    for (int row = RenderPosY; row < RenderPosYTo; ++row) {
+        const float y = (yLevel + row) * TILESIZE_Y;
+        float x = (xLevel + RenderPosX) * TILESIZE_X;
+        auto topLeft = shadowAt(x, y);
+        auto bottomLeft = shadowAt(x, y + TILESIZE_Y);
+        for (int col = RenderPosX; col < RenderPosXTo; ++col, x += TILESIZE_X) {
+            const auto topRight = shadowAt(x + TILESIZE_X, y);
+            const auto bottomRight = shadowAt(x + TILESIZE_X, y + TILESIZE_Y);
+            if (topLeft || topRight || bottomLeft || bottomRight) {
+                const float left = x - XOffset, right = x + TILESIZE_X - XOffset;
+                const float top = y - YOffset, bottom = y + TILESIZE_Y - YOffset;
+                auto *quad = TilesToRender.data() + used;
+                quad[0] = {left, top, topLeft, 0, 0};
+                quad[1] = quad[4] = {right, top, topRight, 0, 0};
+                quad[2] = quad[3] = {left, bottom, bottomLeft, 0, 0};
+                quad[5] = {right, bottom, bottomRight, 0, 0};
+                used += 6;
+            }
+            topLeft = topRight;
+            bottomLeft = bottomRight;
+        }
+    }
+    if (used > 0) {
+        DirectGraphics.SetColorKeyMode();
+        DirectGraphics.SetTexture(-1);
+        DirectGraphics.RendertoBuffer(GL_TRIANGLES, used / 3, TilesToRender.data());
+    }
+    return true;
 }
 
 // --------------------------------------------------------------------------------------

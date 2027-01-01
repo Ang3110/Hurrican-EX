@@ -2424,12 +2424,9 @@ void PartikelClass::Run() {
                     // DKS - converted to float:
                     float Abstand = sqrtf((xdiff * xdiff) + (ydiff * ydiff));
 
-                    int vol = static_cast<int>((100.0f - Abstand / 6.0f) * 1.5f);
-                    if (vol < 0)
-                        vol = 0;
-
-                    // DKS - Added function WaveIsPlaying() to SoundManagerClass:
-                    if (!SoundManager.WaveIsPlaying(SOUND::DROP))
+                    // Keep nearby drips below the volume of the player's splash.
+                    const int vol = static_cast<int>(45.0f * (1.0f - Abstand / 600.0f));
+                    if (vol > 0 && !SoundManager.WaveIsPlaying(SOUND::DROP))
                         SoundManager.PlayWave(vol, 128, 6000 + GetRandom(6000), SOUND::DROP);
                 }
 
@@ -4279,6 +4276,7 @@ void PartikelsystemClass::ClearDeadParticles() {
 // Alle Partikel der Liste löschen
 // --------------------------------------------------------------------------------------
 void PartikelsystemClass::ClearAll() {
+    impactLights.clear();
 #ifdef USE_NO_MEMPOOLING
     for (auto& particle: particles) {
         delete particle;
@@ -4297,6 +4295,89 @@ int PartikelsystemClass::GetNumPartikel() const {
     return particles.size();
 }
 
+void PartikelsystemClass::DrawParticle(PartikelClass *particle) {
+    switch (particle->PartikelArt) {
+        // The explosion animation uses normal alpha. Its flare is additive.
+        // Defer both so a tile cannot split the centre from the glow.
+        case EXPLOSION_MEDIUM:
+        case EXPLOSION_MEDIUM2:
+        case EXPLOSION_MEDIUM3:
+        case EXPLOSION_GREEN:
+        case EXPLOSION_BIG:
+        case EXPLOSION_GIANT:
+        case EXPLOSION_ALIEN:
+        case BLUE_EXPLOSION:
+        case EXPLOSION_GIGA:
+        case FUNKE:
+        case FUNKE2:
+        case LASERFUNKE:
+        case LASERFUNKE2:
+        case LONGFUNKE:
+        case EVILFUNKE:
+        case EVILROUNDSMOKE:
+        case ROCKETSMOKE:
+        case ROCKETSMOKEBLUE:
+        case ROCKETSMOKEGREEN:
+        case FIREBALL_SMOKE:
+        case SHOCKEXPLOSION:
+        case EXPLOSION_MEDIUM2_ADD:
+        case EXPLOSION_MEDIUM3_ADD:
+        case EXPLOSION_TRACE:
+        case EXPLOSION_REGULAR:
+        case EXPLOSION_KRINGEL:
+        case LILA:
+        case LILA2:
+        case LILA3:
+        case LASERFLAME:
+        case LASERFLAMEPHARAO:
+        case PHARAOSMOKE:
+        case BEAMSMOKE:
+        case BEAMSMOKE2:
+        case BEAMSMOKE3:
+        case BEAMSMOKE4:
+        case BEAMSMOKE5:
+        case UFOLASERFLARE:
+        case STELZFLARE:
+        case MINIFLARE:
+        case GRENADEFLARE:
+        case EXPLOSIONFLARE:
+        case EXPLOSIONFLARE2:
+        case SHOTFLARE:
+        case SHOTFLARE2:
+        case LASERFLARE:
+            impactLights.push_back(particle);
+            break;
+        default:
+            particle->Render();
+    }
+}
+
+// Flushed in the same view, before the next particle update can recycle entries.
+void PartikelsystemClass::DrawImpactLights() {
+    if (impactLights.empty())
+        return;
+
+    CurrentPartikelTexture = -1;
+    DrawMode = DrawModeEnum::NORMAL;
+    // Both particle passes enqueue normal sprites first, then additive ones.
+    DirectGraphics.SetColorKeyMode();
+    bool additive = false;
+    for (auto *particle : impactLights) {
+        if (!additive && particle->PartikelArt >= ADDITIV_GRENZE) {
+            DirectGraphics.SetAdditiveMode();
+            additive = true;
+        }
+        particle->Render();
+    }
+    impactLights.clear();
+    DirectGraphics.SetColorKeyMode();
+    matWorld = glm::mat4x4(1.0f);
+    g_matModelView = g_matView;
+#if defined(USE_GL1)
+    load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
+#endif
+}
+
 // --------------------------------------------------------------------------------------
 // Alle Partikel der Liste nur anzeigen
 // --------------------------------------------------------------------------------------
@@ -4310,7 +4391,7 @@ void PartikelsystemClass::DrawOnly() {
 
     for (auto& particle: particles) {
         if (particle->Lebensdauer > 0.0f && particle->PartikelArt < ADDITIV_GRENZE) {
-            particle->Render();
+            DrawParticle(particle);
         }
     }
 
@@ -4321,7 +4402,7 @@ void PartikelsystemClass::DrawOnly() {
 
     for (auto& particle: particles) {
         if (particle->Lebensdauer > 0.0f && particle->PartikelArt >= ADDITIV_GRENZE) {
-            particle->Render();
+            DrawParticle(particle);
         }
     }
 
@@ -4341,6 +4422,7 @@ void PartikelsystemClass::DrawOnly() {
 void PartikelsystemClass::DoPartikelSpecial(bool ShowThem) {
     if (Console.Showing) {
         DrawOnly();
+        DrawImpactLights();
         return;
     }
 
@@ -4414,7 +4496,7 @@ void PartikelsystemClass::DoPartikel(bool draw) {
             particle->Run();  // Partikel animieren/bewegen
 
             if (draw && particle->Lebensdauer > 0.0f) {
-                particle->Render();
+                DrawParticle(particle);
             }
         }
     }
@@ -4428,7 +4510,7 @@ void PartikelsystemClass::DoPartikel(bool draw) {
             particle->Run();  // Partikel animieren/bewegen
 
             if (draw && particle->Lebensdauer > 0.0f) {
-                particle->Render();
+                DrawParticle(particle);
             }
         }
     }

@@ -292,6 +292,8 @@ class PartikelsystemClass {
 
     int MAX_PARTIKEL;  // was wohl
     int CurrentPartikelTexture;     // Aktuelle Textur der Partikel
+    std::vector<PartikelClass *> impactLights;
+    void DrawParticle(PartikelClass *particle);
     float xtarget, ytarget;         // Zielpunkt, auf den sich bestimmte Partikel richten
     float ThunderAlpha;             // Alpha für Blitz
     unsigned char ThunderColor[3];  // Farbe des Blitzes (r, g, b)
@@ -322,6 +324,7 @@ class PartikelsystemClass {
     void DoPartikel(bool draw = true);
     void DoPartikelSpecial(bool ShowThem);  // Alle Partikel der Liste animieren/anzeigen
     void DrawOnly();                    // Alle Partikel der Liste nur anzeigen
+    void DrawImpactLights();
     void DoThunder();
     void ClearPowerUpEffects();
     void SetParticleCount();  // Je nach Detailstufe Maximum setzen
