@@ -7,6 +7,8 @@
 class GegnerWandKrabbe : public GegnerClass {
   private:
     DirectionEnum lastPlayerAction;
+    PlayerClass *rider = nullptr;
+    int halfTurns = 0;
     float rot;
 
   public:

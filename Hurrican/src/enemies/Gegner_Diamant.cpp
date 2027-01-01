@@ -93,7 +93,7 @@ void GegnerDiamant::DoKI() {
         if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[i].xpos, Player[i].ypos, Player[i].CollideRect) ==
             true) {
             // Partikel erzeugen
-            if (Player[0].PunisherActive == false)
+            if (!Player[0].PunisherActive && !Player[1].PunisherActive)
                 PartikelSystem.PushPartikel(xPos, yPos, DIAMANTCOLLECTED);
 
             // Punisher anschiessen
@@ -102,27 +102,17 @@ void GegnerDiamant::DoKI() {
             }
 
             Player[0].Score += 100;         // Punkte erhöhen
-            Player[0].CollectedDiamonds++;  // Zahl gesammelter Diamanten erhöhen
             Player[i].DiamondsThisLevel++;
             Player[0].DiamondsFullGame++;
-            if (Player[0].CollectedDiamonds  // Limit überchritten ?
-                >= DIAMONDS_FOR_EXTRALIFE) {
-                Player[0].CollectedDiamonds = 0;  // Dann auf 0 setzen
-                TileEngine.Timelimit += 100.0f;
-
-                if (TileEngine.Timelimit > 999.0f)
-                    TileEngine.Timelimit = 999.0f;
-
-                // Punisher ggf verschwinden lassen
-                Player[0].PunisherActive = false;
-                Player[1].PunisherActive = false;
-
-                for (auto& enemy: Gegner.enemies) {
-                    if (enemy->GegnerArt == PUNISHER) {
-                        GegnerPunisher *pPunisher = reinterpret_cast<GegnerPunisher *>(enemy.get());
-                        pPunisher->Vanish();
-                    }
-                }
+            // A targeted grant pays out on its owner's next pickup, then rejoins
+            // the team counter without spending the other player's diamonds.
+            if (Player[i].FullDiamonds) {
+                Player[i].FullDiamonds = false;
+                Player[i].TimeRemaining = std::min(999.0f, Player[i].TimeRemaining + 100.0f);
+            } else if (++Player[0].CollectedDiamonds >= DIAMONDS_FOR_EXTRALIFE) {
+                Player[0].CollectedDiamonds = 0;
+                for (int p = 0; p < NUMPLAYERS; ++p)
+                    Player[p].TimeRemaining = std::min(999.0f, Player[p].TimeRemaining + 100.0f);
             }
             Energy = 0.0f;
             break;

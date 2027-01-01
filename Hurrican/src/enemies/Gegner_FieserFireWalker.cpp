@@ -43,11 +43,8 @@ void GegnerFieserFireWalker::DoDraw() {
     if (Handlung == GEGNER::STEHEN) {
         // Leuchten beim Schiessen rendern
         //
-        DirectGraphics.SetAdditiveMode();
-        Projectiles.LavaFlare.RenderSprite(xPos - TileEngine.XOffset - 30.0f +
-                                               static_cast<float>(6 + Direction::asInt(BlickRichtung) * 36),
-                                           yPos - TileEngine.YOffset - 30.0f, 0, 0xFFFF8822);
-        DirectGraphics.SetColorKeyMode();
+        Projectiles.QueueLight(Projectiles.LavaFlare, xPos - TileEngine.XOffset - 24.0f +
+                               Direction::asInt(BlickRichtung) * 36, yPos - TileEngine.YOffset - 30.0f, 0xFFFF8822);
     }
 
     AlreadyDrawn = true;

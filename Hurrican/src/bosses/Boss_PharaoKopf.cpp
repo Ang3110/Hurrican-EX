@@ -66,16 +66,37 @@ void GegnerPharaoKopf::DoKI() {
     if (Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(6000, Energy);
 
-    //----- Pharao dient auch als Plattform
-    PlattformTest(GegnerRect[GegnerArt]);
+    // The locked arena constrains the player's origin at Value2. Stop the
+    // upward attack when the rider runs out of headroom, before carrying
+    // into a ceiling tile would release the rider and lose the impact.
+    float ceiling = static_cast<float>(Value2);
+    if (Handlung == GEGNER::CRUSHEN && ySpeed < 0.0f) {
+        for (int p = 0; p < NUMPLAYERS; ++p) {
+            const auto &rider = Player[p];
+            if (rider.AufPlattform == this && CoopPlayerReady(rider))
+                ceiling = std::max(ceiling, static_cast<float>(Value2 + rider.CollideRect.bottom));
+        }
+    }
+    const bool atCeiling = Handlung == GEGNER::CRUSHEN && ySpeed < 0.0f && yPos <= ceiling;
+    if (!atCeiling)
+        PlattformTest(GegnerRect[GegnerArt]);
 
     //----- Pharao Bewegungs Code
 
-    // Levelausschnitt auf den PharaoKopf zentrieren, sobald dieser sichtbar wird
+    // Keep Temple's original left edge on screen. The centered widescreen
+    // margin would otherwise reveal the blocked approach under the wall.
+    // Value1 stays in world coordinates for the head and player collisions.
+    const float cameraX = Value1 - (TileEngine.IsTempleLevel ? DirectGraphics.InterfaceLeft() : 0.0f);
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
-        TileEngine.ScrollBossArena(static_cast<float>(Value1), static_cast<float>(Value2));  // Level auf die Faust zentrieren
+        TileEngine.ScrollBossArena(cameraX, static_cast<float>(Value2));
 
         SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+    } else if (TileEngine.IsTempleLevel && TileEngine.ScrolltoX != cameraX &&
+               (TileEngine.Zustand == TileStateEnum::SCROLLTOLOCK || TileEngine.Zustand == TileStateEnum::LOCKED)) {
+        // The output aspect ratio can change in the pause menu.
+        TileEngine.ScrolltoX = cameraX;
+        if (TileEngine.Zustand == TileStateEnum::LOCKED)
+            TileEngine.XOffset = cameraX;
     }
 
     // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
@@ -100,8 +121,22 @@ void GegnerPharaoKopf::DoKI() {
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
-    // Kopf zieht dem Spieler Energie an wenn er ihn berührt
-    TestDamagePlayers(Timer.sync(2.0f));
+    // Keep the collision boundary aligned with the boss's left stop.
+    const float arenaLeft = static_cast<float>(Value1 + BORDER);
+    if (Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN) {
+        for (int p = 0; p < NUMPLAYERS; ++p) {
+            auto &player = Player[p];
+            if (CoopPlayerReady(player))
+                player.xpos = std::max(player.xpos, arenaLeft - player.CollideRect.left);
+        }
+    }
+
+    const auto &body = GegnerRect[GegnerArt];
+    const auto touchesBody = [&](const PlayerClass &player) {
+        return CoopPlayerReady(player) && player.AufPlattform != this &&
+               player.ypos + player.CollideRect.bottom > yPos + body.top &&
+               SpriteCollision(xPos, yPos, body, player.xpos, player.ypos, player.CollideRect);
+    };
 
     if (Energy >= 3000 && AnimPhase > 1)
         AnimPhase = 0;
@@ -166,21 +201,6 @@ void GegnerPharaoKopf::DoKI() {
             float const limit = static_cast<float>(Value2 + RENDERHEIGHT - BORDER2 - GegnerRect[GegnerArt].bottom);
             if (yPos <= limit)  // Weit genug unten ?
             {
-                for (int p = 0; p < NUMPLAYERS; p++)
-                    if (Player[p].AufPlattform == this) {
-                        ySpeed = -10.0f;
-                        yAcc = -3.0f;
-                        goto _weiter;
-                    }
-
-                if (pAim->xpos < xPos) {
-                    xSpeed = -1.0f;
-                    xAcc = -3.0f;
-                } else {
-                    xSpeed = 1.0f;
-                    xAcc = 3.0f;
-                }
-            _weiter:
                 yPos = limit;
                 SoundManager.PlayWave(100, 128, 8000, SOUND::STONEFALL);
 
@@ -190,36 +210,18 @@ void GegnerPharaoKopf::DoKI() {
 
         case GEGNER::LAUFEN:  // In Richtung Spieler rutschen
         {
-            xSpeed = 0.0f;
-            ySpeed = 0.0f;
-
-            // Spieler steht auf dem Pharao Kopf ?
-            for (int p = 0; p < NUMPLAYERS; p++)
-                if (Player[p].AufPlattform == this) {
-                    ySpeed = -10.0f;
-                    yAcc = -3.0f;
-                    goto _weiter2;
-                }
-
-                // Spieler ist am Boden
-                else {
-                    if (pAim->xpos < xPos) {
-                        xSpeed = -1.0f;
-                        xAcc = -3.0f;
-                    } else {
-                        xSpeed = 1.0f;
-                        xAcc = 3.0f;
-                    }
-
-                    for (p = 0; p < NUMPLAYERS; p++)
-                        if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos,
-                                            Player[p].CollideRect) == true) {
-                            xSpeed = -xSpeed;
-                            xAcc = -xAcc;
-                        }
-                }
-        _weiter2:
-
+            xSpeed = xAcc = ySpeed = yAcc = 0.0f;
+            const bool hasRider = std::any_of(Player, Player + NUMPLAYERS,
+                [this](const PlayerClass &player) { return player.AufPlattform == this; });
+            if (hasRider) {
+                ySpeed = -10.0f;
+                yAcc = -3.0f;
+            } else {
+                xSpeed = pAim->xpos < xPos ? -1.0f : 1.0f;
+                if (std::any_of(Player, Player + NUMPLAYERS, touchesBody))
+                    xSpeed = -xSpeed;
+                xAcc = 3.0f * xSpeed;
+            }
             Handlung = GEGNER::CRUSHEN;
         } break;
 
@@ -230,17 +232,31 @@ void GegnerPharaoKopf::DoKI() {
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(224)),
                                             yPos + 210.0f, ROCKSPLITTERSMALL);
 
-            // Links an die Wand rutschen ?
-            if (xSpeed < 0) {
-                // Hurri verschieben
-                for (int p = 0; p < NUMPLAYERS; p++)
-                    if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos,
-                                        Player[p].CollideRect) == true &&
-                        !(TileEngine.BlockLinks(Player[p].xpos, Player[p].ypos, Player[p].xposold, Player[p].yposold,
-                                                Player[p].CollideRect) &
-                          BLOCKWERT_WAND))
-                        Player[p].xpos += Timer.sync(xSpeed);
+            // Only the leading face can pin a player. A rider is already
+            // carried by PlattformTest, even when the other player is hit.
+            const auto pushSide = [&](bool left) {
+                for (int p = 0; p < NUMPLAYERS; ++p) {
+                    auto &player = Player[p];
+                    const float center = player.xpos + (player.CollideRect.left + player.CollideRect.right) * 0.5f;
+                    if (!touchesBody(player) || (center < xPos + body.right * 0.5f) != left)
+                        continue;
+                    const float target = std::max(arenaLeft - player.CollideRect.left,
+                                                  player.xpos + Timer.sync(xSpeed));
+                    player.xpos = TileEngine.ClipWallMotion(player.xpos, target, player.ypos, player.CollideRect, true);
+                }
+            };
+            const auto crushSide = [&](bool left) {
+                for (int p = 0; p < NUMPLAYERS; ++p) {
+                    auto &player = Player[p];
+                    const float edge = left ? player.xpos + player.CollideRect.left - xPos :
+                                              xPos + body.right - player.xpos - player.CollideRect.right;
+                    if (edge < player.CollideRect.right - player.CollideRect.left && touchesBody(player))
+                        player.DamagePlayer(1000.0f);
+                }
+            };
 
+            if (xSpeed < 0) {
+                pushSide(true);
                 // an die Wand gekommen?
                 if (Links()) {
                     xSpeed = 0.0f;
@@ -263,7 +279,7 @@ void GegnerPharaoKopf::DoKI() {
                     AnimCount = 10.0f;
 
                     // Hurri dabei erwischt ?
-                    TestDamagePlayers(1000.0f);
+                    crushSide(true);
 
                     // Screen Wackeln lassen
                     ShakeAtCenter(3);
@@ -272,13 +288,7 @@ void GegnerPharaoKopf::DoKI() {
 
             // Rechts an die Wand rutschen ?
             if (xSpeed > 0) {
-                // Hurri verschieben
-                for (int p = 0; p < NUMPLAYERS; p++)
-                    if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos,
-                                        Player[p].CollideRect) == true &&
-                        !(blockr & BLOCKWERT_WAND))
-                        Player[p].xpos += Timer.sync(xSpeed);
-
+                pushSide(false);
                 // an die Wand gekommen?
                 if (Rechts()) {
                     for (int p = 0; p < NUMPLAYERS; p++)
@@ -300,7 +310,7 @@ void GegnerPharaoKopf::DoKI() {
                     AnimCount = 10.0f;
 
                     // Hurri dabei erwischt ?
-                    TestDamagePlayers(1000.0f);
+                    crushSide(false);
 
                     // Screen Wackeln lassen
                     ShakeAtCenter(3);
@@ -309,7 +319,7 @@ void GegnerPharaoKopf::DoKI() {
 
             // An die Decke gekommen ?
             if (ySpeed < 0) {
-                if (yPos < static_cast<float>(Value2)) {
+                if (atCeiling) {
                     for (int i = 0; i < 20; i++) {
                         PartikelSystem.PushPartikel(xPos - 30.0f + static_cast<float>(GetRandom(224)),
                                                     yPos, SMOKEBIG);
@@ -320,15 +330,15 @@ void GegnerPharaoKopf::DoKI() {
                     }
 
                     SoundManager.PlayWave(100, 128, 11025, SOUND::PHARAORAMM);
-                    yPos = static_cast<float>(Value2);
+                    yPos = ceiling;
                     ySpeed = 5.0f;
                     yAcc = 10.0f;
 
                     for (int p = 0; p < NUMPLAYERS; p++) {
-                        if (Player[p].AufPlattform == this)
+                        if (Player[p].AufPlattform == this) {
                             Player[p].DamagePlayer(200.0f);
-
-                        Player[p].AufPlattform = nullptr;
+                            Player[p].AufPlattform = nullptr;
+                        }
                     }
 
                     // Screen Wackeln lassen
@@ -340,9 +350,7 @@ void GegnerPharaoKopf::DoKI() {
                 if (ySpeed > 0.0f) {
                 // Hurri dabei erwischt ?
                 for (int p = 0; p < NUMPLAYERS; p++)
-                    if (Player[p].Energy > 0 && Player[p].AufPlattform == nullptr &&
-                        SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos,
-                                        Player[p].CollideRect) == true) {
+                    if (touchesBody(Player[p]) && Player[p].ypos + Player[p].CollideRect.top > yPos + body.bottom * 0.5f) {
                         Player[p].DamagePlayer(25.0f);
 
                         // Wieder hoch fliegen

@@ -46,33 +46,16 @@ void GegnerDeckenKrabbe::DoDraw() {
 void GegnerDeckenKrabbe::DoKI() {
     clampAngle(zRot);
 
-    // runterfallen?
-    //
+    const bool grounded = (blocku & (BLOCKWERT_WAND | BLOCKWERT_PLATTFORM | BLOCKWERT_GEGNERWAND |
+                                     BLOCKWERT_SCHRAEGE_L | BLOCKWERT_SCHRAEGE_R)) != 0;
     if (Handlung != GEGNER::STEHEN) {
-        if (!(blocku & BLOCKWERT_SCHRAEGE_R) && !(blocku & BLOCKWERT_SCHRAEGE_L)) {
-            blocku = TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]);
-
-            if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
-                if (ySpeed == 0.0f)
-                    ySpeed = 5.0f;
-
-                yAcc = 3.0f;
-            }
-
-            else {
-                ySpeed = 0.0f;
-                yAcc = 0.0f;
-            }
+        if (grounded) {
+            ySpeed = yAcc = 0.0f;
+        } else {
+            if (ySpeed == 0.0f)
+                ySpeed = 5.0f;
+            yAcc = 3.0f;
         }
-    }
-
-    if (Handlung == GEGNER::LAUFEN || Handlung == GEGNER::DREHEN || Handlung == GEGNER::DREHEN2) {
-        // Schrägen checken
-        //
-        if (ySpeed >= 0.0f)
-            // DKS - Rewrote BlockSlopes function to only take the parameters it uses:
-            // blocku = TileEngine.BlockSlopes(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt], ySpeed, true);
-            blocku = TileEngine.BlockSlopes(xPos, yPos, GegnerRect[GegnerArt], ySpeed);
     }
 
     switch (Handlung) {
@@ -83,20 +66,9 @@ void GegnerDeckenKrabbe::DoKI() {
             if (DamageTaken != 0.0f || (PlayerAbstandHoriz() < 100 && PlayerAbstandVert() < 800 && pAim->ypos > yPos)) {
                 // Rotationsspeed errechnen, je nachdem, wie weit der Boden entfernt ist
                 //
-                int a = 0;
-                uint32_t b =
-                    TileEngine.TileAt(static_cast<int>(xPos / TILESIZE_X),
-                                      static_cast<int>(yPos / TILESIZE_Y) + a)
-                        .Block;
-
-                while (a < 20 && !(b & BLOCKWERT_WAND)) {
-                    b = TileEngine.TileAt(static_cast<int>(xPos / TILESIZE_X),
-                                          static_cast<int>(yPos / TILESIZE_Y) + a)
-                            .Block;
-                    a++;
-                }
-
-                zSpeed = 50.0f - a * 1.8f;
+                const float landingY = TileEngine.ClipVerticalMotion(yPos, yPos + 20 * TILESIZE_Y, xPos,
+                    GegnerRect[GegnerArt], BLOCKWERT_WAND | BLOCKWERT_PLATTFORM | BLOCKWERT_GEGNERWAND);
+                zSpeed = 50.0f - (landingY - yPos) / TILESIZE_Y * 1.8f;
                 ySpeed = 5.0f;
                 yAcc = 5.0f;
                 Handlung = GEGNER::FALLEN;
@@ -206,7 +178,7 @@ void GegnerDeckenKrabbe::DoKI() {
                 zRot = 0.0f;
 
             // Auf Boden gelandet ?
-            if (blocku & BLOCKWERT_WAND) {
+            if (grounded) {
                 Handlung = GEGNER::DREHEN2;
                 ySpeed = 0.0f;
                 yAcc = 0.0f;

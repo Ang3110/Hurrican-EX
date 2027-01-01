@@ -209,10 +209,11 @@ void GegnerStachelbeere::DoKI() {
 
             // an der Wand umdrehen
             // oder am Screenrand, wenn der Screen gelockt ist
-            if ((TileEngine.Zustand == TileStateEnum::LOCKED && BlickRichtung == DirectionEnum::LINKS && xPos < TileEngine.XOffset) ||
+            const auto arena = TileEngine.HorizontalPlayfieldAt(TileEngine.XOffset, TileEngine.HasWideBossArena());
+            if ((TileEngine.Zustand == TileStateEnum::LOCKED && BlickRichtung == DirectionEnum::LINKS && xPos < arena.left) ||
 
                 (TileEngine.Zustand == TileStateEnum::LOCKED && BlickRichtung == DirectionEnum::RECHTS &&
-                 xPos > TileEngine.XOffset + RENDERWIDTH - 50) ||
+                 xPos > arena.right - 50) ||
 
                 (BlickRichtung == DirectionEnum::LINKS && (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND)) ||
 

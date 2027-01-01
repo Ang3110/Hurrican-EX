@@ -240,16 +240,8 @@ void GegnerExtras::DoKI() {
         }
 
         // Schutzschild
-        if (Value1 == 4) {
-            // Schutzuschild Spawner erzeugen
-            if (pCollector->Shield <= 0.0f) {
-                Projectiles.PushProjectile(pCollector->xpos, pCollector->ypos, SHIELDSPAWNER, pCollector);
-                Projectiles.PushProjectile(pCollector->xpos, pCollector->ypos, SHIELDSPAWNER2, pCollector);
-            }
-
-            // Schild setzen
-            pCollector->Shield = 100.0f;
-        }
+        if (Value1 == 4)
+            pCollector->GiveShield();
 
         // Energie auffrischen
         if (Value1 == 5)

@@ -59,9 +59,6 @@ const int TunnelOffx = -320;
 const int TunnelOffY = +140;
 
 void GegnerTheWall::DoDraw() {
-    if (PlayerAbstand() > 800)
-        return;
-
     // DKS - Added initialization to 0 to silence compiler warning:
     D3DCOLOR Color = 0, col = 0;
 
@@ -197,7 +194,7 @@ void GegnerTheWall::NeueAktion() {
         bool DoLaser = false;
 
         for (int p = 0; p < NUMPLAYERS; p++)
-            if (Player[p].ypos < TileEngine.YOffset + RENDERHEIGHT - 20.0f * 8)
+            if (CoopPlayerReady(Player[p]) && Player[p].ypos < TileEngine.YOffset + RENDERHEIGHT - 20.0f * 8)
                 DoLaser = true;
 
         if (DoLaser == true)
@@ -240,11 +237,24 @@ void GegnerTheWall::NeueAktion() {
 // Den Schädel wieder zurückpfeiffen
 // --------------------------------------------------------------------------------------
 
-void GegnerTheWall::ReturnSkull() {
+// A checkpoint or a lost pursuit must not leave the machine waiting for
+// a skull that no longer exists. Reuse the live one whenever possible.
+static GegnerClass *FindOrSpawnSkull(float x, float y) {
+    for (auto &enemy : Gegner.enemies)
+        if (enemy->GegnerArt == SKULL && enemy->Energy > 0.0f)
+            return enemy.get();
+    return Gegner.PushGegner(x, y, SKULL, 0, 99, false);
+}
 
-    for (auto& enemy: Gegner.enemies) {
-        if (enemy->GegnerArt == SKULL)
-            enemy->Handlung = GEGNER::SPECIAL2;
+void GegnerTheWall::ReturnSkull() {
+    const auto view = TileEngine.HorizontalPlayfieldAt(TileEngine.XOffset, true);
+    const float entry = std::max(0.0f, view.left - 30.0f);
+    if (auto *skull = FindOrSpawnSkull(entry, yPos + 200.0f)) {
+        // Bring a distant co-op pursuer in through the nearest edge.
+        skull->xPos = std::clamp(skull->xPos, entry, view.right);
+        skull->yPos = std::clamp(skull->yPos, yPos - 40.0f, yPos + RENDERHEIGHT);
+        skull->Active = true;
+        skull->Handlung = GEGNER::SPECIAL2;
     }
 }
 
@@ -253,8 +263,18 @@ void GegnerTheWall::ReturnSkull() {
 // --------------------------------------------------------------------------------------
 
 void GegnerTheWall::DoKI() {
-    if (Handlung == GEGNER::INIT && TileEngine.Zustand == TileStateEnum::SCROLLBAR && !CoopArenaReady())
-        return;
+    if (Handlung == GEGNER::INIT && Value1 == -1) {
+        // Test the room once. The collision rectangle moves from the skull
+        // to the heart during combat, so it cannot also be an entry trigger.
+        if (!CoopArenaReady())
+            return;
+        // CoopArenaReady has already clamped the origin to the last map tile.
+        TileEngine.ScrollBossArena(TileEngine.XOffset, TileEngine.YOffset);
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);
+        Value1 = -2;
+        ReturnSkull();
+        SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::LAUGH);
+    }
 
     // Auf den Spieler schiessen?
     if (Energy < 1500.0f && Value1 == 1) {
@@ -265,11 +285,6 @@ void GegnerTheWall::DoKI() {
             Projectiles.PushProjectile(xPos, yPos + 240.0f, SUCHSCHUSS2, pAim);
             SoundManager.PlayWave(50, 128, 14000 + GetRandom(2000), SOUND::GOLEMSHOT);
         }
-    }
-
-    if (Laughing > 0.0f) {
-        Laughing -= Timer.sync(1.0f);
-        return;
     }
 
     if (Handlung != GEGNER::EXPLODIEREN) {
@@ -394,15 +409,6 @@ void GegnerTheWall::DoKI() {
         if (Handlung != GEGNER::INIT)
             HUD.ShowBossHUD(4000, Energy);
 
-        // Boss aktivieren und Mucke laufen lassen
-        //
-        if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
-            if (PlayerAbstand() < 800 && PlayerAbstandHoriz() < 400.0f) {
-                TileEngine.ScrollLevel(xPos - 355.0f, yPos, TileStateEnum::SCROLLTOLOCK);  // Level auf den Boss zentrieren
-                SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);         // Ausfaden und pausieren
-            }
-        }
-
         // Keine Energie mehr? Dann explodieren lassen
         if (Energy < 100.0f) {
             Energy = 100.0f;
@@ -452,36 +458,28 @@ void GegnerTheWall::DoKI() {
             // Wie lange warten?
             AnimCount = 100.0f;
 
-            // Den Schädel verschwinden lassen
-            for (auto& enemy: Gegner.enemies) {
-                if (enemy->GegnerArt == SKULL) {
-                    enemy->Value1 = 0;
-                    enemy->AnimCount = 0.5f;
-                    enemy->Handlung = GEGNER::SPECIAL3;
-                }
+            // The flying skull restores the game speed and drops the escape mounts.
+            if (auto *skull = FindOrSpawnSkull(xPos + 3.0f, yPos + 228.0f)) {
+                skull->Active = true;
+                skull->Value1 = 0;
+                skull->AnimCount = 0.5f;
+                skull->Handlung = GEGNER::SPECIAL3;
             }
         }
-    } else {
-        // int x = 0;    // PICKLE not used
     }
 
-    // je nach handlung richtig verhalten
+    // Laughter pauses the attack clock, never damage or the defeat sequence.
+    if (Laughing > 0.0f) {
+        Laughing -= Timer.sync(1.0f);
+        return;
+    }
+
     switch (Handlung) {
         case GEGNER::INIT: {
-            if (PlayerAbstandHoriz() < 400.0f && PlayerAbstandVert() < 400.0f && PlayerAbstand(true) < 600.0f) {
-                // Den Schädel wieder zurückpfeiffen
-                if (Value1 == -1) {
-                    Value1 = -2;
-                    ReturnSkull();
-                    SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::LAUGH);
-                }
-
-                // und loslegen (nach kurzer Pause)
-                if (Value1 == 1) {
-                    AnimCount -= Timer.sync(1.0f);
-                    if (AnimCount <= 0.0f)
-                        NeueAktion();
-                }
+            if (Value1 == 1) {
+                AnimCount -= Timer.sync(1.0f);
+                if (AnimCount <= 0.0f)
+                    NeueAktion();
             }
         } break;
 
@@ -614,6 +612,7 @@ void GegnerTheWall::DoKI() {
                                                 SMOKEBIG);
 
                 Handlung = GEGNER::STEHEN;
+                Destroyable = false;
                 AnimCount = 20.0f;
                 OldEnergy = Energy;
                 SkullEnergy = 250.0f;
@@ -629,7 +628,9 @@ void GegnerTheWall::DoKI() {
             if (AnimCount < 0.0f) {
                 if (ShotCount > 0) {
                     ShotCount = 0;
-                    ScrolltoPlayeAfterBoss();
+                    TileEngine.Zustand = TileStateEnum::SCROLLBAR;
+                    if (FlugsackFliesFree)
+                        TileEngine.MustCenterPlayer = true;
                 }
             }
         } break;

@@ -20,6 +20,7 @@ GegnerShootButton::GegnerShootButton(GegnerClass *Plattform) {
     Value2 = 0;
     ChangeLight = false;
     Destroyable = true;
+    TestBlock = false;
     AnimEnde = 2;
     AnimSpeed = 5.0f;
     pPlattForm = Plattform;
@@ -33,8 +34,8 @@ GegnerShootButton::GegnerShootButton(GegnerClass *Plattform) {
 
 void GegnerShootButton::DoDraw() {
     // Button rendern
-    pGegnerGrafix[GegnerArt]->RenderSprite(pPlattForm->xPos - TileEngine.XOffset + 41.0f,
-                                           pPlattForm->yPos - TileEngine.YOffset - 8.0f, AnimPhase,
+    pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
+                                           yPos - TileEngine.YOffset, AnimPhase,
                                            0xFFFFFFFF);
 }
 
@@ -45,11 +46,21 @@ void GegnerShootButton::DoDraw() {
 void GegnerShootButton::DoKI() {
     SimpleAnimation();
 
-    yPos = pPlattForm->yPos - 9.0f + Timer.sync(pPlattForm->ySpeed);
+    // The parent has already moved in this step. Keep the sprite and hitbox
+    // together, including when multiple physics steps run between frames.
+    xPos = pPlattForm->xPos + 41.0f;
+    yPos = pPlattForm->yPos - 8.0f;
 
-    // beschossen ?
-    //
-    if (Energy < 100.0f) {
+    bool powered = Energy < 100.0f;
+    for (int p = 0; p < NUMPLAYERS && !powered; ++p) {
+        if (Player[p].LightningButtonContact(*this) >= 0.0f) {
+            RegisterHit(&Player[p]);
+            if (!SoundManager.WaveIsPlaying(SOUND::HIT + HitSound))
+                SoundManager.PlayWave(100, 128, 21000 + GetRandom(1000), SOUND::HIT + HitSound);
+            powered = true;
+        }
+    }
+    if (powered) {
         Energy = 100.0f;
         pPlattForm->yAcc = -3.0f;
 

@@ -16,6 +16,7 @@ GegnerEndLevel::GegnerEndLevel(int Wert1, int Wert2, bool Light, int edge) : sce
     Handlung = GEGNER::STEHEN;
     Value1 = Wert1;
     Value2 = Wert2;
+    Active = IsTutorialPipe(Wert1, Wert2);
     ChangeLight = Light;
     Destroyable = false;
     Energy = 100;

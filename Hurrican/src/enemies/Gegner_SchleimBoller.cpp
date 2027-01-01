@@ -57,15 +57,9 @@ void GegnerSchleimBoller::DoDraw() {
 
     // Leuchten noch dazurendern?
     //
-    if (AlreadyDrawn == false) {
-        if (options_Detail >= DETAIL_HIGH) {
-            DirectGraphics.SetAdditiveMode();
-            Projectiles.LavaFlare.RenderSpriteScaled(xPos - TileEngine.XOffset + static_cast<float>(30 - Size),
-                                                     yPos - TileEngine.YOffset + static_cast<float>(40 - Size),
-                                                     Size * 2, Size * 2, 0x8888FF88);
-            DirectGraphics.SetColorKeyMode();
-        }
-    }
+    if (!AlreadyDrawn && options_Detail >= DETAIL_HIGH && Size > 0)
+        Projectiles.QueueLight(Projectiles.LavaFlare, xPos - TileEngine.XOffset + 30 - Size,
+                               yPos - TileEngine.YOffset + 40 - Size, 0x8888FF88, Size * 2);
 
     AlreadyDrawn = true;
 }

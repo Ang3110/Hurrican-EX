@@ -52,19 +52,27 @@ void GegnerStampfstein::DoDraw() {
 void GegnerStampfstein::DoKI() {
     Energy = 5000.0f;
 
-    // Spieler kann seitlich nicht durchlaufen
-    //
-    Wegschieben(GegnerRect[GegnerArt], 0.0f);
+    const auto &stone = GegnerRect[GegnerArt];
+    // The origin is at the top of the chains, 165 pixels above the actual slab.
+    // Resolve landings before pushing the sides or testing the spikes below.
+    if (Handlung == GEGNER::INIT || Handlung == GEGNER::SPRINGEN)
+        PlattformTest(stone);
 
-    // Spieler kann von unten nicht durchspringen
-    //
-    for (int p = 0; p < NUMPLAYERS; p++)
-        if (SpriteCollision(Player[p].xpos, Player[p].ypos, Player[p].CollideRect, xPos, yPos, GegnerRect[GegnerArt]) ==
-                true &&
-            yPos < Player[p].ypos && Player[p].yspeed < 0.0f)
-            Player[p].yspeed *= -0.25f;
+    for (int p = 0; p < NUMPLAYERS; ++p) {
+        auto &player = Player[p];
+        if (player.AufPlattform == this || !CoopPlayerReady(player) ||
+            !SpriteCollision(player.xpos, player.ypos, player.CollideRect, xPos, yPos, stone))
+            continue;
+        const float head = player.ypos + player.CollideRect.top;
+        if (head < yPos + (stone.top + stone.bottom) * 0.5f)
+            continue;
+        if (player.yspeed < 0.0f)
+            player.yspeed *= -0.25f;
+        player.DamagePlayer(Handlung == GEGNER::FALLEN ? 500.0f : Timer.sync(20.0f));
+    }
 
-    // Ja nach Handlung richtig verhalten
+    Wegschieben(stone, 0.0f);
+
     switch (Handlung) {
         // warten, bis der Hurri vorbeikommt ;)
         //
@@ -99,18 +107,7 @@ void GegnerStampfstein::DoKI() {
             if (ySpeed > 40.0f)
                 ySpeed = 40.0f;
 
-            // Spieler beim Runterfallen berührt? Dann stirbt er leider ;)
-            //
-            for (int p = 0; p < NUMPLAYERS; p++) {
-                if (Player[p].AufPlattform != this &&
-                    SpriteCollision(Player[p].xpos, Player[p].ypos, Player[p].CollideRect, xPos, yPos,
-                                    GegnerRect[GegnerArt]) == true &&
-                    Player[p].ypos + Player[p].CollideRect.bottom >= yPos)
-                    TestDamagePlayers(500.0f);
-            }
-
-            // Am Boden ? Dann aufstampfen und wieder nach oben fahren
-            if (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM || blocku & BLOCKWERT_WAND) {
+            if (blocku & (BLOCKWERT_WAND | BLOCKWERT_PLATTFORM)) {
                 // Staub erzeugen
                 for (int i = 0; i < 20; i++)
                     PartikelSystem.PushPartikel(xPos + i * 5 - 30, yPos + 220, SMOKEBIG);
@@ -140,7 +137,6 @@ void GegnerStampfstein::DoKI() {
 
         // Stein wartet kurz und wird dann wieder hochgezogen
         case GEGNER::INIT: {
-            PlattformTest(GegnerRect[GegnerArt]);
 
             AnimCount -= Timer.sync(1.0f);
             if (AnimCount < 0.0f) {
@@ -165,7 +161,6 @@ void GegnerStampfstein::DoKI() {
         // Stein wird hochgezogen
         //
         case GEGNER::SPRINGEN: {
-            PlattformTest(GegnerRect[GegnerArt]);
 
             //			SoundManager.Update3D(static_cast<int>(xPos + 40), static_cast<int>(yPos + 20), SOUND::CHAIN);
 
@@ -182,33 +177,8 @@ void GegnerStampfstein::DoKI() {
                 }
             }
 
-            // Spieler zwischen Decke und Stein eingeklemmt?
-            //
-            for (int p = 0; p < NUMPLAYERS; p++)
-                if (Player[p].AufPlattform == this &&
-                    TileEngine.BlockOben(Player[p].xpos, Player[p].ypos, Player[p].xposold, Player[p].yposold,
-                                         Player[p].CollideRect) &
-                        BLOCKWERT_WAND) {
-                    Player[p].DamagePlayer(500.0f, true);
-                    Player[p].AufPlattform = nullptr;
-                    Player[p].ypos += 10.0f;
-                    Player[p].yspeed = 10.0f;
-                }
         } break;
-
-    }  // switch
-
-    // Spieler hat Stein von unten berührt (an den Stacheln) ?
-    //
-    for (int p = 0; p < NUMPLAYERS; p++)
-        if (SpriteCollision(Player[p].xpos, Player[p].ypos, Player[p].CollideRect, xPos, yPos, GegnerRect[GegnerArt]) ==
-                true &&
-            Player[p].ypos > yPos)
-            Player[p].DamagePlayer(Timer.sync(20.0f));
+    }
 }
-
-// --------------------------------------------------------------------------------------
-// Stampfstein explodiert (geht ja garnich *g*)
-// --------------------------------------------------------------------------------------
 
 void GegnerStampfstein::GegnerExplode() {}

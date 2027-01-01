@@ -148,42 +148,43 @@ void GegnerWandKrabbe::DoKI() {
         } break;
 
         case GEGNER::SPECIAL: {
-            // Gegner hängt am Spieler
-            //
-            xPos = pAim->xpos + Value1;
-            yPos = pAim->ypos + Value2;
+            // Enemy targeting can switch between co-op views. An attached
+            // spider stays on the rider it actually hit.
+            const auto &host = rider ? *rider : *pAim;
+            xPos = host.xpos + Value1;
+            yPos = host.ypos + Value2;
 
-            if (xPos + 15 < pAim->xpos + 35)
+            if (xPos + 15 < host.xpos + 35)
                 BlickRichtung = DirectionEnum::LINKS;
             else
                 BlickRichtung = DirectionEnum::RECHTS;
 
-            // Spieler schüttelt Gegner ab? (schnelles links/rechts drücken)
-            // nur, wenn nicht beide gleichzeitig gedrückt werden
-            //
-            if (!(pAim->Aktion[AKTION_LINKS] == true && pAim->Aktion[AKTION_RECHTS] == true)) {
-                if (lastPlayerAction == DirectionEnum::LINKS && pAim->Aktion[AKTION_RECHTS]) {
+            bool release = host.Energy <= 0.0f || host.Handlung == PlayerActionEnum::TOT;
+            if (rider) {
+                // The drone changes facing only when its manual turn animation
+                // finishes. Two reversals make a full turn, even across frames.
+                if (host.Aktion[AKTION_SHOOT])
+                    halfTurns = 0;
+                else if (host.Blickrichtung != lastPlayerAction)
+                    ++halfTurns;
+                lastPlayerAction = host.Blickrichtung;
+                release |= !host.OnDrone() || halfTurns >= 2;
+            } else if (!(host.Aktion[AKTION_LINKS] && host.Aktion[AKTION_RECHTS])) {
+                // Preserve the original left/right shake on foot.
+                if (lastPlayerAction == DirectionEnum::LINKS && host.Aktion[AKTION_RECHTS]) {
                     lastPlayerAction = DirectionEnum::RECHTS;
                     Value2 += GetRandom(4) + 2;
                 }
 
-                if (lastPlayerAction == DirectionEnum::RECHTS && pAim->Aktion[AKTION_LINKS]) {
+                if (lastPlayerAction == DirectionEnum::RECHTS && host.Aktion[AKTION_LINKS]) {
                     lastPlayerAction = DirectionEnum::LINKS;
                     Value2 += GetRandom(4) + 2;
                 }
-
-                // Gegner abgeschüttelt?
-                //
-                if (Value2 > 80) {
-                    ySpeed = 5.0f;
-                    yAcc = 3.0f;
-                    Handlung = GEGNER::FALLEN;
-                }
+                release |= Value2 > 80;
             }
 
-            // Spieler tot? Dann abfallen
-            //
-            if (pAim->Energy <= 0.0f) {
+            if (release) {
+                rider = nullptr;
                 ySpeed = 5.0f;
                 yAcc = 3.0f;
                 Handlung = GEGNER::FALLEN;
@@ -212,6 +213,11 @@ void GegnerWandKrabbe::DoKI() {
         pAim->DamagePlayer(10.0f);
 
         Handlung = GEGNER::SPECIAL;
+        if (pAim->OnDrone()) {
+            rider = pAim;
+            lastPlayerAction = rider->Blickrichtung;
+            halfTurns = 0;
+        }
 
         // Position am Spieler merken
         //

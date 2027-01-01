@@ -151,28 +151,11 @@ void GegnerReitFlugsack::DoKI() {
 
             // Spieler steht drauf ?
             for (int i = 0; i < NUMPLAYERS; i++)
-                if (Player[i].AufPlattform == this &&
-                        Player[i].Handlung != PlayerActionEnum::SACKREITEN &&
-                        Player[i].Handlung != PlayerActionEnum::DREHEN) {
-                    Player[i].Handlung = PlayerActionEnum::SACKREITEN;
-                    Player[i].CollideRect.left = 15;  // Kollisionsrechteck anpassen
-                    Player[i].CollideRect.right = 75;
-                    Player[i].CollideRect.top = 10;
-                    Player[i].CollideRect.bottom = 80;
-                    Player[i].SmokeCount = 1.0f;
+                if (Player[i].AufPlattform == this && !Player[i].OnDrone()) {
+                    Player[i].BoardDrone(xPos, yPos);
                     Energy = 0.0f;
-
                     FlugsackFliesFree = (Value1 != 1);
-
-                    // Flugsack Musik spielen
-                    if (Value1 == 1 && Player[0].Riding()) {
-                        // DKS - Really, we should stop all music
-                        // SoundManager.StopSong(MUSIC::STAGEMUSIC, true);
-                        // SoundManager.StopSong(MUSIC::BOSS, false);
-                        // SoundManager.StopSong(MUSIC::PUNISHER, false);
-                        SoundManager.StopSongs();  // DKS - Added this to replace above 3 lines
-                        SoundManager.PlaySong(MUSIC::FLUGSACK, false);
-                    }
+                    break;
                 }
 
         } break;

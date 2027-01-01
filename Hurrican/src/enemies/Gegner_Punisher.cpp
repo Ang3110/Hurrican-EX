@@ -89,6 +89,15 @@ void GegnerPunisher::FollowPlayer() {
 // --------------------------------------------------------------------------------------
 
 void GegnerPunisher::DoKI() {
+    // Split-screen targeting may have selected a partner who still has time.
+    if (Handlung != GEGNER::SPECIAL && !pAim->TimedOut()) {
+        for (int p = 0; p < NUMPLAYERS; ++p)
+            if (Player[p].TimedOut())
+                pAim = &Player[p];
+        if (!pAim->TimedOut())
+            Vanish();
+    }
+
     switch (Handlung) {
         // initialisieren
         case GEGNER::INIT: {
@@ -127,8 +136,10 @@ void GegnerPunisher::DoKI() {
             FollowPlayer();
 
             // Testen, ob der Spieler den Punisher berührt hat
+            bool caught = false;
             for (int p = 0; p < NUMPLAYERS; p++)
-                if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos,
+                if (Player[p].TimedOut() &&
+                    SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos,
                                     Player[p].CollideRect) == true) {
                     // Spieler stirbt
                     Player[p].Energy = 0.0f;
@@ -138,14 +149,15 @@ void GegnerPunisher::DoKI() {
                         if (Player[p].CurrentWeaponLevel[i] > 1)
                             Player[p].CurrentWeaponLevel[i]--;
 
-                    //Player[p].CalcWeaponLevels();
-
-                    // bekommt dafür aber wieder Zeit
-                    TileEngine.resetTimelimit();
-
-                    // ausfaden
-                    Energy = 0.0f;
+                    caught = true;
                 }
+            // Check both collisions before resetting any expired clock.
+            if (caught) {
+                for (int p = 0; p < NUMPLAYERS; ++p)
+                    if (Player[p].TimedOut())
+                        Player[p].TimeRemaining = TileEngine.InitialTime();
+                Energy = 0.0f;
+            }
 
             // Animphase setzen
             if (xAcc < 0.0f) {
@@ -214,10 +226,11 @@ void GegnerPunisher::Vanish() {
 // --------------------------------------------------------------------------------------
 
 void GegnerPunisher::GegnerExplode() {
-    TileEngine.Timelimit += 100;
-
-    Player[0].PunisherActive = false;
-    Player[1].PunisherActive = false;
+    for (int p = 0; p < NUMPLAYERS; ++p) {
+        if (Player[p].PunisherActive && !Player[p].InfiniteTime)
+            Player[p].TimeRemaining = std::min(999.0f, Player[p].TimeRemaining + 100.0f);
+        Player[p].PunisherActive = false;
+    }
 
     SoundManager.SetSongVolume(MUSIC::STAGEMUSIC, 0);
     SoundManager.FadeSong(MUSIC::STAGEMUSIC, 2.0f, 100, true);

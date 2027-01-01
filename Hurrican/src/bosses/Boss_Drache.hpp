@@ -13,6 +13,7 @@ class GegnerDrache : public GegnerClass {
     DirectGraphicsSprite Leg;
     DirectGraphicsSprite Arm;
 
+    bool seenFlyby = false;
     int Attack;          // Welche "Unterhandlung"
     int mirrorOffset;    // Zum Zeichnen wenn gespiegelt
     int ShotCount;
@@ -31,6 +32,7 @@ class GegnerDrache : public GegnerClass {
     bool HeadLocked;     // Kopf ist fest und dreht nicht zu Spieler
     bool Growl;          // Heute schon gegröhlt? =)
 
+    void UpdatePose();
     void ComputeHeadWinkel();
 
   public:

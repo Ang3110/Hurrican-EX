@@ -41,14 +41,9 @@ void GegnerBigRocket::DoDraw() {
     // Im Flug noch den Schweif anzeigen
     //
     if (options_Detail >= DETAIL_HIGH) {
-        DirectGraphics.SetAdditiveMode();
-        Projectiles.LavaFlare.RenderSprite(xPos - 27.0f - TileEngine.XOffset,
-                                           yPos + 237.0f - TileEngine.YOffset, 0, 0xCCFFFFFF);
-        Projectiles.LavaFlare.RenderSprite(xPos - 27.0f - TileEngine.XOffset,
-                                           yPos + 237.0f - TileEngine.YOffset, 0, 0xCCAAAA00);
-        Projectiles.LavaFlare.RenderSprite(xPos - 27.0f - TileEngine.XOffset,
-                                           yPos + 237.0f - TileEngine.YOffset, 0, 0xCCAA0000);
-        DirectGraphics.SetColorKeyMode();
+        for (auto color : {0xCCFFFFFF, 0xCCAAAA00, 0xCCAA0000})
+            Projectiles.QueueLight(Projectiles.LavaFlare, xPos - 27.0f - TileEngine.XOffset,
+                                   yPos + 237.0f - TileEngine.YOffset, color);
     }
 }
 

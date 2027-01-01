@@ -156,12 +156,11 @@ void GegnerSkeletor::DoKI() {
     //
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         // Ausserhalb des Screens setzen
-        xPos = TileEngine.XOffset + 100.0f;
-        yPos = TileEngine.YOffset - 250.0f;
+        xPos = Value1 + 100.0f;
+        yPos = Value2 - 250.0f;
         DrawNow = true;
 
-        TileEngine.ScrollLevel(static_cast<float>(Value1), static_cast<float>(Value2),
-                               TileStateEnum::SCROLLTOLOCK);  // Level auf den Boss zentrieren
+        TileEngine.ScrollBossArena(static_cast<float>(Value1), static_cast<float>(Value2));
 
         SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
     }
@@ -499,7 +498,7 @@ void GegnerSkeletor::DoKI() {
             break;
     }  // switch
 
-    if (Energy < 0.0f && Handlung != GEGNER::EXPLODIEREN) {
+    if (Energy <= 0.0f && Handlung != GEGNER::EXPLODIEREN) {
         Energy = 1.0f;
         Destroyable = false;
         Handlung = GEGNER::EXPLODIEREN;

@@ -74,40 +74,14 @@ GegnerDrache::GegnerDrache(int Wert1, int Wert2, bool Light) :
 
 constexpr int NUM_TAILS = 20;
 
-void GegnerDrache::DoDraw() {
-    if (PlayerAbstand() > 1000)
-        return;
-
-    int mirrored = 0;
-
-    if (xSpeed < 0.0f) {
-        mirrored = -1;
-        mirrorOffset = -1;
-        GegnerRect[DRACHE].left = -50;
-        GegnerRect[DRACHE].right = 161;
-    } else if (xSpeed > 0.0f) {
-        mirrored = 1;
-        mirrorOffset = 0;
-        GegnerRect[DRACHE].left = 40;
-        GegnerRect[DRACHE].right = 250;
-    } else if (Position == DirectionEnum::LINKS) {
-        mirrored = -1;
-        mirrorOffset = -1;
-        GegnerRect[DRACHE].left = -50;
-        GegnerRect[DRACHE].right = 161;
-    } else {
-        mirrored = 1;
-        mirrorOffset = 0;
-        GegnerRect[DRACHE].left = 40;
-        GegnerRect[DRACHE].right = 250;
-    }
-
-    if (Destroyable == false) {
+void GegnerDrache::UpdatePose() {
+    if (!Destroyable)
         Position = DirectionEnum::LINKS;
-        BlickRichtung = DirectionEnum::LINKS;
-        mirrored = -1;
-        mirrorOffset = -1;
-    }
+    const bool left = !Destroyable || xSpeed < 0.0f || (xSpeed == 0.0f && Position == DirectionEnum::LINKS);
+    BlickRichtung = left ? DirectionEnum::LINKS : DirectionEnum::RECHTS;
+    mirrorOffset = left ? -1 : 0;
+    GegnerRect[DRACHE].left = left ? -50 : 40;
+    GegnerRect[DRACHE].right = left ? 161 : 250;
 
     // Kopf kann man treffen?
     if (Handlung == GEGNER::LAUFEN3) {
@@ -133,7 +107,15 @@ void GegnerDrache::DoDraw() {
         GegnerRect[DRACHE].bottom = 135;
     }
 
-    BlickRichtung = mirrored < 0 ? DirectionEnum::LINKS : DirectionEnum::RECHTS;
+}
+
+void GegnerDrache::DoDraw() {
+    // The distant flyby is a separate sprite. Keep the parked dragon and
+    // the entire departing mount out of both the intro and the summary.
+    if (Handlung == -1 || Handlung == GEGNER::NOTVISIBLE || Handlung == GEGNER::EINFLIEGEN2)
+        return;
+
+    const int mirrored = Direction::asInt(BlickRichtung);
 
     // Hinteres Bein rendern
     //
@@ -306,17 +288,22 @@ void GegnerDrache::ComputeHeadWinkel() {
 // --------------------------------------------------------------------------------------
 
 void GegnerDrache::DoKI() {
+    if (Handlung == -1)
+        return;
+
+    const auto arena = TileEngine.HorizontalPlayfieldAt(static_cast<float>(Value1), true);
+    const float exitLeft = arena.left - 500.0f;
+    const float exitRight = arena.right + 360.0f;
+    // The rider surface and attack hitbox follow simulation even when both cameras look away.
+    UpdatePose();
     // Energie anzeigen
     if (Value2 == 0 && Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(7000, Energy);
 
     // Levelausschnitt auf den Drache zentrieren, sobald dieser sichtbar wird
     if (Value2 == 0 && Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
-        TileEngine.ScrollLevel(static_cast<float>(Value1), yPos,
-                               TileStateEnum::SCROLLTOLOCK);  // Level auf den Drache zentrieren
-
-        // Drache aus Screen bringen
-        xPos = Value1 - 500.0f;
+        TileEngine.ScrollBossArena(static_cast<float>(Value1), yPos);
+        xPos = exitLeft;
         SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
     }
 
@@ -419,8 +406,8 @@ void GegnerDrache::DoKI() {
             if (KieferWinkel < PI)
                 KieferWinkel += Timer.sync(0.5f);
 
-            if (xPos < Value1 - 500.0f) {
-                xPos = Value1 - 500.0f;
+            if (xPos < exitLeft) {
+                xPos = exitLeft;
                 xSpeed = 0.0f;
                 ySpeed = 0.0f;
                 xAcc = 0.0f;
@@ -435,6 +422,7 @@ void GegnerDrache::DoKI() {
                 }
 
                 StageClear();
+                return;
             }
         } break;
 
@@ -450,13 +438,11 @@ void GegnerDrache::DoKI() {
             }
 
             // Rauchen
-            if (PlayerAbstand() < 1000) {
+            if (PlayerAbstand(true) < 1000)
                 AnimCount -= 1.0f;
 
-                // testen, ob Spieler noch draufsteht
-                if (Attack == GEGNER::STEHEN)
-                    PlattformTest(GegnerRect[GegnerArt]);
-            }
+            if (Attack == GEGNER::STEHEN)
+                PlattformTest(GegnerRect[GegnerArt]);
 
             if (AnimCount < 0.0f) {
                 AnimCount = 15.0f;
@@ -659,17 +645,15 @@ void GegnerDrache::DoKI() {
 
         case GEGNER::EINFLIEGEN2:  // Gegner kommt DAS ERSTE MAL in den Screen geflogen
         {
-            static bool drachevorbei = false;
-
             Energy = 7000;
             DamageTaken = 0.0f;
 
             // mindestens einmal vorbeigeflogen?
             if (TileEngine.pDragonHack->GetState() == DragonState::FLY)
-                drachevorbei = true;
+                seenFlyby = true;
 
             // Hinten vorbeigeflogen?
-            if (TileEngine.pDragonHack->GetState() == DragonState::WAIT && drachevorbei == true) {
+            if (TileEngine.pDragonHack->GetState() == DragonState::WAIT && seenFlyby) {
                 delete TileEngine.pDragonHack;
                 TileEngine.pDragonHack = nullptr;
 
@@ -694,7 +678,7 @@ void GegnerDrache::DoKI() {
                     else
                         BlickRichtung = DirectionEnum::RECHTS;
 
-                    xPos = Value1 + 320.0f + 100 + 800.0f * Direction::asInt(BlickRichtung);
+                    xPos = BlickRichtung == DirectionEnum::LINKS ? arena.left - 380.0f : arena.right + 580.0f;
                     yPos = StartPosY - 80.0f;
                     xSpeed = -15.0f * Direction::asInt(BlickRichtung);
                     ySpeed = 5.0f;
@@ -729,7 +713,7 @@ void GegnerDrache::DoKI() {
                     else
                         BlickRichtung = DirectionEnum::RECHTS;
 
-                    xPos = Value1 + 320.0f + 100 + 800.0f * Direction::asInt(BlickRichtung);
+                    xPos = BlickRichtung == DirectionEnum::LINKS ? arena.left - 380.0f : arena.right + 580.0f;
                     yPos = StartPosY + 50.0f;
                     xSpeed = -50.0f * Direction::asInt(BlickRichtung);
                     ySpeed = 0.0f;
@@ -811,8 +795,8 @@ void GegnerDrache::DoKI() {
 
                 // Feuerbälle schiessen
                 case GEGNER::BOMBARDIEREN: {
-                    if (xPos + 100.0f - mirrorOffset > TileEngine.XOffset + 0.0f &&
-                        xPos + 100.0f - mirrorOffset < TileEngine.XOffset + RENDERWIDTH)
+                    if (xPos + 100.0f - mirrorOffset > arena.left &&
+                        xPos + 100.0f - mirrorOffset < arena.right)
                         AnimCount -= Timer.sync(1.0f);
 
                     if (AnimCount < 0.0f) {
@@ -823,7 +807,7 @@ void GegnerDrache::DoKI() {
             }
 
             // Am Rand angekommen? Dann wieder neue Aktion wählen
-            if ((xSpeed > 0.0f && xPos > Value1 + 1000.0f) || (xSpeed < 0.0f && xPos < Value1 - 500))
+            if ((xSpeed > 0.0f && xPos > exitRight) || (xSpeed < 0.0f && xPos < exitLeft))
                 Handlung = GEGNER::AUSWAHL;
 
         } break;
@@ -835,8 +819,8 @@ void GegnerDrache::DoKI() {
                 // Suchgegner werden
                 case GEGNER::BOMBARDIEREN: {
                     // Raketen gegner abwerfen
-                    if (xPos + 100.0f - mirrorOffset > TileEngine.XOffset + 50.0f &&
-                        xPos + 100.0f - mirrorOffset < TileEngine.XOffset + 600.0f)
+                    if (xPos + 100.0f - mirrorOffset > arena.left + 50.0f &&
+                        xPos + 100.0f - mirrorOffset < arena.right - 40.0f)
                         ShotDelay -= Timer.sync(1.0f);
 
                     if (ShotDelay < 0.0f) {
@@ -851,8 +835,8 @@ void GegnerDrache::DoKI() {
                         if (BlickRichtung == DirectionEnum::RECHTS) {
                             WinkelUebergabe = 180.0f;
 
-                            if (xPos > TileEngine.XOffset)
-                                PartikelSystem.PushPartikel(TileEngine.XOffset + 10.0f,
+                            if (xPos > arena.left)
+                                PartikelSystem.PushPartikel(arena.left + 10.0f,
                                                             TileEngine.YOffset + static_cast<float>(GetRandom(RENDERHEIGHT)),
                                                             BLATT2);
 
@@ -861,8 +845,8 @@ void GegnerDrache::DoKI() {
                         } else {
                             WinkelUebergabe = 0.0f;
 
-                            if (xPos < TileEngine.XOffset + 550.0f)
-                                PartikelSystem.PushPartikel(TileEngine.XOffset + RENDERWIDTH,
+                            if (xPos < arena.right - 90.0f)
+                                PartikelSystem.PushPartikel(arena.right,
                                                             TileEngine.YOffset + static_cast<float>(GetRandom(RENDERHEIGHT)),
                                                             BLATT2);
 
@@ -874,7 +858,7 @@ void GegnerDrache::DoKI() {
             }
 
             // Am Rand angekommen? Dann wieder neue Aktion wählen
-            if ((xSpeed > 0.0f && xPos > Value1 + 1000.0f) || (xSpeed < 0.0f && xPos < Value1 - 500))
+            if ((xSpeed > 0.0f && xPos > exitRight) || (xSpeed < 0.0f && xPos < exitLeft))
                 Handlung = GEGNER::AUSWAHL;
 
         } break;
@@ -886,10 +870,10 @@ void GegnerDrache::DoKI() {
                 // Reinkommen?
                 case GEGNER::EINFLIEGEN: {
                     if (Position == DirectionEnum::RECHTS) {
-                        xPos = Value1 - 300.0f;
+                        xPos = arena.left - 300.0f;
                         xPos += static_cast<float>(sin(AnimCount)) * 150.0f;
                     } else {
-                        xPos = Value1 + 740.0f;
+                        xPos = arena.right + 100.0f;
                         xPos -= static_cast<float>(sin(AnimCount)) * 150.0f;
                     }
 
@@ -953,8 +937,8 @@ void GegnerDrache::DoKI() {
 
                     // Kopf am Boden? Dann sound, funken, speed umdrehen und kurz warten
                     if ((HeadYSpeed > 0.0f && yPos + 50 + HeadY > StartPosY + 380.0f) ||
-                        (HeadXSpeed > 0.0f && xPos + HeadX > static_cast<float>(Value1) + 400.0f) ||
-                        (HeadXSpeed < 0.0f && xPos + HeadX < static_cast<float>(Value1) + 100.0f) ||
+                        (HeadXSpeed > 0.0f && xPos + HeadX > arena.right - 240.0f) ||
+                        (HeadXSpeed < 0.0f && xPos + HeadX < arena.left + 100.0f) ||
                         PlayerHit == true) {
                         Attack = GEGNER::SCHLIESSEN;
                         AnimCount = 4.0f;
@@ -1002,10 +986,10 @@ void GegnerDrache::DoKI() {
 
                 case GEGNER::EINFLIEGEN2: {
                     if (Position == DirectionEnum::RECHTS) {
-                        xPos = Value1 - 300.0f;
+                        xPos = arena.left - 300.0f;
                         xPos += static_cast<float>(sin(AnimCount)) * 150.0f;
                     } else {
-                        xPos = Value1 + 740.0f;
+                        xPos = arena.right + 100.0f;
                         xPos -= static_cast<float>(sin(AnimCount)) * 150.0f;
                     }
 

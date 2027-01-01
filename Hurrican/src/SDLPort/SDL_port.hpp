@@ -60,6 +60,10 @@ public:
 #endif
     };
     inline HCOLOR() = default;
+    void ModulateRGB(uint8_t light) {
+        for (int i = 0; i < 3; ++i)
+            color[i] = static_cast<uint8_t>((color[i] * light + 127) / 255);
+    }
     friend HCOLOR operator| (HCOLOR lhs, const HCOLOR& rhs) {
         lhs.color |= rhs.color;
         return lhs;

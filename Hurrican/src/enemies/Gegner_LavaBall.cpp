@@ -40,11 +40,8 @@ void GegnerLavaBall::DoDraw() {
                                            yPos - TileEngine.YOffset, AnimPhase, 0xFFFFFFFF);
 
     // Flare rendern
-    DirectGraphics.SetAdditiveMode();
-    float w = yPos / 4;
-    Projectiles.LavaFlare.RenderSpriteScaledRotated(xPos - 60.0f - TileEngine.XOffset,
-                                                    yPos - 60.0f - TileEngine.YOffset, 180, 180, w, 0xFFFFCC88);
-    DirectGraphics.SetColorKeyMode();
+    Projectiles.QueueLight(Projectiles.LavaFlare, xPos - 60.0f - TileEngine.XOffset,
+                           yPos - 60.0f - TileEngine.YOffset, 0xFFFFCC88, 180, 0, yPos / 4);
 }
 
 // --------------------------------------------------------------------------------------

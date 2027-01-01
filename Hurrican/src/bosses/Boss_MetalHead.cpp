@@ -58,6 +58,25 @@ GegnerMetalHead::GegnerMetalHead(int Wert1, int Wert2, bool Light) :
 // Eigene Draw Funktion
 // --------------------------------------------------------------------------------------
 
+// Keep the 25 breakup points in world space. Space the visible ribs along
+// the curve so the central shaft stays connected when the head stretches.
+void GegnerMetalHead::DrawNeck(int last) {
+    constexpr float pitch = 10.0f;
+    float next = 0.0f;
+    for (int i = 0; i < last; ++i) {
+        const auto &a = Hals[i];
+        const auto &b = Hals[i + 1];
+        const float dx = b.x - a.x, dy = b.y - a.y;
+        const float length = std::hypot(dx, dy);
+        for (; next < length; next += pitch) {
+            const float t = next / length;
+            HalsGfx.RenderSpriteRotated(a.x + t * dx - TileEngine.XOffset, a.y + t * dy - TileEngine.YOffset,
+                                        a.w + t * (b.w - a.w), 0xFFFFFFFF);
+        }
+        next -= length;
+    }
+}
+
 void GegnerMetalHead::DoDraw() {
     if (AlreadyDrawn == true)
         return;
@@ -77,11 +96,7 @@ void GegnerMetalHead::DoDraw() {
             yPos = TileEngine.YOffset;
         }
 
-        // Halsteile rendern
-        for (int i = 0; i < AnimEnde; i++)
-            HalsGfx.RenderSpriteRotated(Hals[i].x, Hals[i].y - TileEngine.YOffset, Hals[i].w,
-                                        0xFFFFFFFF);
-
+        DrawNeck(AnimEnde);
         return;
     }
 
@@ -97,44 +112,23 @@ void GegnerMetalHead::DoDraw() {
     Kiefer.RenderSprite(xPos - TileEngine.XOffset + 87.0f, yPos - TileEngine.YOffset + 107.0f + KieferPos,
                         Color);
 
-    // Hals rendern ... uiuiu =)
-    // Zuerst die Wirbel richtig positionieren
-    // Dazu Strecke vom linken Screenrand bis zum linken Ende des Kopfes nehmen.
-    // Diese dann durch Anzahl der Wirbel teilen
-
-    // Strecke linker Rand bis zum Kopf
-    float dx = xPos - static_cast<float>(Value1 + 40);
-
-    // Strecke ypos linker Rand bis zum Kopf
-    float dy = yPos - static_cast<float>(Value2 + 250);
-
-    // Halsteile an richtige Position setzen
-    for (int i = 0; i < MAXWIRBEL; i++) {
-        Hals[i].x = static_cast<float>(Value1 - 40 + i * dx / (MAXWIRBEL - 1)) - TileEngine.XOffset;
-        Hals[i].y = static_cast<float>(Value2 + 400);
-
-        // Die Strecke von linkem Rand Punkt zum Kopf soll der Strecke 0 - PI entsprechen
-        float dummy = (i * dy / MAXWIRBEL * PI) / dy;
-
-        Hals[i].y += dy / 2.0f - cos(dummy) * dy / 2.0f;
-        Hals[i].w = 0.0f;
+    // Rise out of the pedestal and enter the skull horizontally at its
+    // rear socket. Both control points follow the current pose.
+    const glm::vec2 base(Value1 + 6.0f, Value2 + 432.0f);
+    const glm::vec2 socket(xPos + 42.0f, yPos + 92.0f);
+    // While the skull is still below the floor, leave a curved length of
+    // neck above the collar. Let that bend follow the socket as it rises.
+    const glm::vec2 lower(base.x, base.y - std::max(112.0f, (base.y - socket.y) * 0.42f));
+    const glm::vec2 upper(glm::mix(base.x, socket.x, 0.55f), std::min(socket.y, base.y - 62.0f));
+    for (int i = 0; i < MAXWIRBEL; ++i) {
+        const float t = static_cast<float>(i) / (MAXWIRBEL - 1);
+        const auto middle = glm::mix(lower, upper, t);
+        const auto a = glm::mix(glm::mix(base, lower, t), middle, t);
+        const auto b = glm::mix(middle, glm::mix(upper, socket, t), t);
+        const auto pos = glm::mix(a, b, t) - glm::vec2(28.0f, 8.0f);  // sprite pivot
+        Hals[i] = {pos.x, pos.y, 90.0f + RadToDeg(std::atan2(b.y - a.y, b.x - a.x))};
     }
-
-    // Halsteile richtig drehen
-    for (int i = 0; i < MAXWIRBEL - 1; i++) {
-        float ax = Hals[i + 1].x - Hals[i].x;
-        float ay = Hals[i + 1].y - Hals[i].y;
-
-        Hals[i].w = static_cast<float>(tanh(ay / ax));
-        Hals[i].w = Hals[i].w / PI * 180.0f + 90.0f;
-
-        clampAngle(Hals[i].w);
-    }
-
-    // Halsteile rendern
-    for (int i = 0; i < MAXWIRBEL - 1; i++)
-        HalsGfx.RenderSpriteRotated(Hals[i].x, Hals[i].y - TileEngine.YOffset, Hals[i].w,
-                                    0xFFFFFFFF);
+    DrawNeck(MAXWIRBEL - 1);
 
     // Turbine läuft? Dann Orange leuchten lassen
     //
@@ -772,15 +766,15 @@ void GegnerMetalHead::DoKI() {
                 // Ein weiterer Halswirbel explodiert und fliegt weg
                 //
                 if (AnimCount < 0.0f) {
-                    PartikelSystem.PushPartikel(Hals[AnimEnde].x + TileEngine.XOffset,
+                    PartikelSystem.PushPartikel(Hals[AnimEnde].x,
                                                 Hals[AnimEnde].y, HALSWIRBEL);
 
-                    PartikelSystem.PushPartikel(Hals[AnimEnde].x - 20.0f + TileEngine.XOffset,
+                    PartikelSystem.PushPartikel(Hals[AnimEnde].x - 20.0f,
                                                 Hals[AnimEnde].y - Hals[AnimEnde].w / 3.0f, EXPLOSION_MEDIUM2);
 
                     for (int i = 0; i < 30; i++)
                         PartikelSystem.PushPartikel(
-                            Hals[AnimEnde].x + static_cast<float>(GetRandom(20) - 20) + TileEngine.XOffset,
+                            Hals[AnimEnde].x + static_cast<float>(GetRandom(20) - 20),
                             Hals[AnimEnde].y + static_cast<float>(GetRandom(20) - 20), FUNKE);
 
                     SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::EXPLOSION1);

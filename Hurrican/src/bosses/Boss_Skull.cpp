@@ -19,7 +19,7 @@ GegnerSkull::GegnerSkull(int Wert1, int Wert2, bool Light) :
     ShotDelay(10.0f),
     Disappear(20.0f)
 {
-    Handlung = GEGNER::INIT;
+    Active = true;
     Value1 = Wert1;
     Value2 = Wert2;
     Energy = 100000;
@@ -50,6 +50,7 @@ GegnerSkull::GegnerSkull(int Wert1, int Wert2, bool Light) :
 // --------------------------------------------------------------------------------------
 
 void GegnerSkull::DoKI() {
+    const auto view = TileEngine.HorizontalPlayfieldAt(TileEngine.XOffset, true);
     Energy = 100000;
     BlickRichtung = DirectionEnum::LINKS;
 
@@ -107,7 +108,7 @@ void GegnerSkull::DoKI() {
                                                 yPos + static_cast<float>(GetRandom(20) - 10), SPIDERSPLITTER);
             }
 
-            if (xPos + 16 > TileEngine.XOffset + 320.0f)
+            if (xPos + 16 > (view.left + view.right) * 0.5f)
                 xAcc = -4.0f;
             else
                 xAcc = 4.0f;
@@ -183,12 +184,12 @@ void GegnerSkull::DoKI() {
                 xSpeed = std::clamp(xSpeed, -25.0f, 25.0f);
                 ySpeed = std::clamp(ySpeed, -15.0f, 15.0f);
 
-                if ((xSpeed < 0.0f && xPos < TileEngine.XOffset) ||
-                    (xSpeed > 0.0f && xPos > TileEngine.XOffset + RENDERWIDTH))
+                if ((xSpeed < 0.0f && xPos < view.left) ||
+                    (xSpeed > 0.0f && xPos + 32.0f > view.right))
                     xSpeed *= -1.0f;
 
                 if ((ySpeed < 0.0f && yPos < TileEngine.YOffset) ||
-                    (ySpeed > 0.0f && yPos > TileEngine.YOffset + RENDERWIDTH))
+                    (ySpeed > 0.0f && yPos + 40.0f > TileEngine.YOffset + RENDERHEIGHT))
                     ySpeed *= -1.0f;
             }
         } break;
@@ -198,44 +199,13 @@ void GegnerSkull::DoKI() {
             xAcc = 0.0f;
             yAcc = 0.0f;
 
-            if (xSpeed < 0.0f)
-                xSpeed += Timer.sync(1.0f);
-            if (xSpeed > 0.0f)
-                xSpeed -= Timer.sync(1.0f);
-            if (ySpeed < 0.0f)
-                ySpeed += Timer.sync(1.0f);
-            if (ySpeed > 0.0f)
-                ySpeed -= Timer.sync(1.0f);
+            // Steering owns both axes while docking. Residual pursuit
+            // velocity must not carry the skull past the socket or map edge.
+            xSpeed = ySpeed = 0.0f;
+            const float step = Timer.sync(10.0f);
+            xPos += std::clamp(mxPos - xPos, -step, step);
+            yPos += std::clamp(myPos - yPos, -step, step);
 
-            if (xPos < mxPos) {
-                xPos += Timer.sync(10.0f);
-
-                if (xPos > mxPos)
-                    xPos = mxPos;
-            }
-
-            if (xPos > mxPos) {
-                xPos -= Timer.sync(10.0f);
-
-                if (xPos < mxPos)
-                    xPos = mxPos;
-            }
-
-            if (yPos < myPos) {
-                yPos += Timer.sync(10.0f);
-
-                if (yPos > myPos)
-                    yPos = myPos;
-            }
-
-            if (yPos > myPos) {
-                yPos -= Timer.sync(10.0f);
-
-                if (yPos < myPos)
-                    yPos = myPos;
-            }
-
-            // angekommen?
             if (xPos == mxPos && yPos == myPos) {
                 Energy = 0.0f;
                 pMachine->Value1 = 1;

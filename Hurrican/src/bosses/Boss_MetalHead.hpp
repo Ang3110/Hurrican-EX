@@ -41,7 +41,8 @@ class GegnerMetalHead : public GegnerClass {
     float MoveSpeed;  // Wie schnell bewegt sich der Kopf zum neuen Zielpunkt ?
     float SinCount;
 
-    wirbel Hals[MAXWIRBEL];
+    wirbel Hals[MAXWIRBEL]{};
+    void DrawNeck(int last);
 
     // Für die Bewegung mit den xto und yto Koordinaten müssen wir uns am Anfang merken, ob
     // wir uns jetzt rechts oder links bzw hoch oder runter bewegen, um beim Check, ob der
