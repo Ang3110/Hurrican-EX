@@ -18,38 +18,141 @@ Mapped gamepads use Start for pause. Right trigger and left trigger can be assig
 
 Run the commands from the repository root. Use a fresh build directory for the first SDL3 build. The game runs with the existing `data` and `lang` folders. The separate editor is unchanged.
 
-### Ubuntu 24.04 and newer
+### Requirements and target platforms
 
-This build downloads the three pinned SDL source archives on first configure, verifies their SHA-256 hashes and links them statically. The versions are SDL 3.4.22, SDL_image 3.4.10 and SDL_mixer 3.2.6.
+Modern Linux distributions, Windows 10/11 (x86-64), and macOS (Intel and Apple Silicon) are target platforms. Linux ARM64 is also a potential target; architecture and distribution compatibility depend on the available libraries and drivers. Not every configuration has been tested.
+
+Use a C++17 compiler, CMake (3.16 or newer, subject to SDL dependency requirements), Ninja, Git, pkg-config, GLM, libepoxy and libopenmpt. The recommended build downloads and verifies pinned SDL 3.4.22, SDL_image 3.4.10 and SDL_mixer 3.2.6 source archives and links them statically. Internet access is required for the first configuration.
+
+### Linux
+
+Install dependencies for your distribution. Package names and availability vary by release.
+
+#### Debian, Ubuntu, Linux Mint, Pop!_OS and derivatives
 
 ```sh
-sudo apt-get update
-sudo apt-get install -y build-essential cmake ninja-build pkg-config libglm-dev \
+sudo apt update
+sudo apt install -y git build-essential cmake ninja-build pkg-config libglm-dev \
   libepoxy-dev libopenmpt-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
-  libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev \
-  libdrm-dev libgbm-dev libgl-dev libegl-dev libgles-dev libudev-dev
+  libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+  libdecor-0-dev libdrm-dev libgbm-dev libgl-dev libegl-dev libgles-dev libudev-dev
+```
+
+#### Fedora and derivatives
+
+```sh
+sudo dnf install -y git gcc gcc-c++ make cmake ninja-build pkgconf-pkg-config \
+  glm-devel libepoxy-devel libopenmpt-devel alsa-lib-devel pulseaudio-libs-devel \
+  pipewire-devel libX11-devel libXext-devel libXrandr-devel libXcursor-devel \
+  libXfixes-devel libXi-devel libXScrnSaver-devel libXtst-devel libxkbcommon-devel \
+  wayland-devel wayland-protocols-devel libdecor-devel libdrm-devel \
+  mesa-libgbm-devel libglvnd-devel systemd-devel
+```
+
+#### Arch Linux, Manjaro, EndeavourOS and CachyOS
+
+```sh
+sudo pacman -S --needed git base-devel cmake ninja pkgconf glm libepoxy \
+  libopenmpt alsa-lib libpulse pipewire libx11 libxext libxrandr libxcursor \
+  libxfixes libxi libxss libxtst libxkbcommon wayland wayland-protocols \
+  libdecor libdrm mesa libglvnd systemd
+```
+
+#### openSUSE
+
+```sh
+sudo zypper install git gcc-c++ make cmake ninja pkg-config glm-devel \
+  libepoxy-devel libopenmpt-devel alsa-devel libpulse-devel pipewire-devel \
+  libX11-devel libXext-devel libXrandr-devel libXcursor-devel libXfixes-devel \
+  libXi-devel libXss-devel libXtst-devel libxkbcommon-devel wayland-devel \
+  wayland-protocols-devel libdecor-devel libdrm-devel libgbm-devel \
+  Mesa-libGL-devel Mesa-libEGL-devel libudev-devel
+```
+
+#### Other distributions and SteamOS
+
+On other distributions (including Alpine, Gentoo, NixOS and enterprise Linux), install equivalent development packages for the requirements above and the desired X11/Wayland, OpenGL/EGL and audio backends. Older releases may need a newer toolchain or additional repositories. On immutable systems such as SteamOS and Bazzite, use a development container with a supported distribution rather than modifying the host. A container build is not automatically portable to the host; use a compatible runtime or separately packaged AppImage.
+
+### macOS
+
+Install Xcode Command Line Tools and [Homebrew](https://brew.sh/), using a native Homebrew installation for your CPU architecture.
+
+```sh
+xcode-select --install
+brew install git cmake ninja glm libepoxy libopenmpt pkgconf
+```
+
+Use the common build commands below. If CMake cannot find Homebrew libraries, add `-DCMAKE_PREFIX_PATH="$(brew --prefix)"` to the configure command. The result is a native executable, not a universal binary or a signed .app bundle.
+
+### Windows
+
+Install [MSYS2](https://www.msys2.org/) and open its UCRT64 terminal. Update packages, restarting the terminal and repeating the update if prompted.
+
+```sh
+pacman -Syu
+pacman -S --needed git mingw-w64-ucrt-x86_64-toolchain \
+  mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja \
+  mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-glm \
+  mingw-w64-ucrt-x86_64-libepoxy mingw-w64-ucrt-x86_64-libopenmpt
+```
+
+Run the common commands in the UCRT64 shell, not the regular MSYS shell. Keep all libraries and compiler packages in the same toolchain environment.
+
+### Common build procedure
+
+```sh
+git clone --recursive https://github.com/Ang3110/Hurrican-EX.git
+cd Hurrican-EX
 cmake -S Hurrican -B Hurrican/build-sdl3 -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DHURRICAN_FETCH_SDL3=ON -DHURRICAN_BUILD_TESTS=ON
 cmake --build Hurrican/build-sdl3 --parallel 4
 ctest --test-dir Hurrican/build-sdl3 --output-on-failure
-./Hurrican/build-sdl3/hurrican
 ```
 
-### macOS
+For an existing checkout, skip cloning and run `git submodule update --init --recursive`. Adjust the parallel job count to suit available memory. Use a fresh build directory when switching toolchains or SDL versions.
 
-Install the build tools with `brew install cmake ninja glm libepoxy libopenmpt pkgconf`, then use the same CMake configure, build and test commands as on Linux. On macOS the SDL3 dependency build uses the native Apple toolchain. Launch the executable from the repository root with `./Hurrican/build-sdl3/hurrican --pathdata "$PWD/Hurrican"`.
+Linux and macOS:
+
+```sh
+./Hurrican/build-sdl3/hurrican --pathdata "$PWD/Hurrican"
+```
+
+Windows (UCRT64 shell):
+
+```sh
+./Hurrican/build-sdl3/Hurrican-EX.exe --pathdata "$PWD/Hurrican"
+```
+
+### Packaging and installation
+
+On Linux and macOS, a native installation can be configured by adding `-DCMAKE_INSTALL_PREFIX="$HOME/.local"` before building, then running `cmake --install Hurrican/build-sdl3`. The executable is installed under bin and game assets under share/hurrican. For a relocatable folder, copy the executable, data, lang, Hurrican.ico and applicable documentation and licensing notices together, and launch with --pathdata pointing to that folder.
+
+On Windows:
+
+```sh
+cmake --install Hurrican/build-sdl3 --prefix "$PWD/Windows-Release"
+```
+
+Include required non-system runtime DLLs beside Hurrican-EX.exe, including transitive dependencies. Inspect dependencies with ldd in MSYS2 or an equivalent PE inspection tool. Test outside the build environment. For shared SDL builds, include the matching SDL3, SDL3_image and SDL3_mixer DLLs. Static SDL linkage does not eliminate other runtime dependencies on any platform. AppImage, macOS app bundles and universal binaries require separate packaging.
+
+### Updating and rebuilding
+
+```sh
+git pull --ff-only
+git submodule update --init --recursive
+cmake --build Hurrican/build-sdl3 --parallel 4
+ctest --test-dir Hurrican/build-sdl3 --output-on-failure
+```
 
 ### Installed SDL3 packages
 
-The default configuration uses installed CMake packages for SDL3 (3.4 or later), SDL3_image and SDL3_mixer (3.2 or later). You also need a C++17 compiler, CMake 3.16+, GLM, libepoxy, pkg-config and libopenmpt. Supply `-DCMAKE_PREFIX_PATH=/path/to/sdk` if the SDL packages are installed outside the standard search paths.
+Alternatively, use installed SDL3 (3.4+), SDL3_image (3.2+) and SDL3_mixer (3.2+) CMake packages. Supply CMAKE_PREFIX_PATH if needed.
 
 ```sh
-cmake -S Hurrican -B Hurrican/build-local -DCMAKE_BUILD_TYPE=Release
-cmake --build Hurrican/build-local --config Release --parallel 4
+cmake -S Hurrican -B Hurrican/build-local -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build Hurrican/build-local --parallel 4
 ```
-
-For Windows, use a 64-bit MinGW toolchain with matching 64-bit development packages and Ninja. Run the commands in its shell. The Windows executable is `Hurrican-EX.exe`. When packaging a shared build, include `SDL3.dll`, `SDL3_image.dll`, `SDL3_mixer.dll` and the runtime DLLs for the compiler, libepoxy, libopenmpt and its codecs. Place `data`, `lang` and `Hurrican.ico` beside the executable. Keep SDL3 binaries and libraries together in a fresh directory.
 
 ### Build options
 
