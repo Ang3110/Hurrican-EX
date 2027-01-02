@@ -9,6 +9,10 @@ jobs:
   build:
     name: ${{ matrix.platform }} (${{ matrix.configuration }})
     runs-on: ${{ matrix.os }}
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 160M
+      CCACHE_COMPILERCHECK: content
     strategy:
       fail-fast: false
       matrix:
@@ -27,7 +31,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt install -y git build-essential cmake ninja-build pkg-config libglm-dev \
+          sudo apt install -y git build-essential cmake ninja-build ccache pkg-config libglm-dev \
             libepoxy-dev libopenmpt-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
             libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
@@ -37,7 +41,15 @@ jobs:
         env:
           HOMEBREW_NO_ANALYTICS: 1
           HOMEBREW_NO_INSTALL_CLEANUP: 1
-        run: brew install cmake ninja glm libepoxy libopenmpt pkgconf
+        run: brew install cmake ninja ccache glm libepoxy libopenmpt pkgconf
+      - name: Identify C compiler
+        id: compiler
+        run: echo "version=$(cc --version | cksum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Cache compiled SDL3 objects
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: sdl3-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.configuration }}-${{ steps.compiler.outputs.version }}-${{ hashFiles('Hurrican/3rdparty/SDL3.cmake', 'Hurrican/CMakeLists.txt') }}
       - name: Configure
         shell: bash
         run: |
@@ -45,10 +57,14 @@ jobs:
           if [[ "$RUNNER_OS" == "macOS" ]]; then
             args+=("-DCMAKE_PREFIX_PATH=$(brew --prefix)")
           fi
+          ccache --zero-stats
           cmake -S Hurrican -B Hurrican/build-ci -G Ninja \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} \
             -DHURRICAN_FETCH_SDL3=ON -DHURRICAN_BUILD_TESTS=ON "${args[@]}"
       - name: Build
-        run: cmake --build Hurrican/build-ci --parallel 4
+        run: |
+          cmake --build Hurrican/build-ci --parallel 4
+          ccache --show-stats
       - name: Test
         run: ctest --test-dir Hurrican/build-ci --output-on-failure

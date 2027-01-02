@@ -22,7 +22,9 @@ Requirements and target platforms
 
 Modern Linux distributions, Windows 10/11 (x86-64), and macOS (Intel and Apple Silicon) are target platforms. Linux ARM64 is also a potential target; architecture and distribution compatibility depend on the available libraries and drivers. Not every configuration has been tested.
 
-Use a C++17 compiler, CMake (3.16 or newer, subject to SDL dependency requirements), Ninja, Git, pkg-config, GLM, libepoxy and libopenmpt. The recommended build downloads and verifies pinned SDL 3.4.22, SDL_image 3.4.10 and SDL_mixer 3.2.6 source archives and links them statically. Internet access is required for the first configuration.
+Use a C++17 compiler, CMake (3.16 or newer, subject to SDL dependency requirements), Ninja, Git, pkg-config, GLM, libepoxy and libopenmpt.
+
+CMake checks whether the installed SDL3, SDL3_image and SDL3_mixer packages compile and link together for the target architecture. If a package is missing or incompatible, CMake downloads all three source archives, verifies the SHA-256 hashes and builds static SDL libraries. The first download requires internet access. See Hurrican/3rdparty/SDL3.cmake for pinned versions and hashes.
 
 Linux compatibility and automated verification
 
@@ -100,11 +102,13 @@ Common build procedure
 git clone --recursive https://github.com/Ang3110/Hurrican-EX.git
 cd Hurrican-EX
 cmake -S Hurrican -B Hurrican/build-sdl3 -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release -DHURRICAN_FETCH_SDL3=ON -DHURRICAN_BUILD_TESTS=ON
+  -DCMAKE_BUILD_TYPE=Release -DHURRICAN_FETCH_SDL3=AUTO -DHURRICAN_BUILD_TESTS=ON
 cmake --build Hurrican/build-sdl3 --parallel 4
 ctest --test-dir Hurrican/build-sdl3 --output-on-failure
 
 For an existing checkout, skip cloning and run git submodule update --init --recursive. Adjust the parallel job count to suit available memory. Use a fresh build directory when switching toolchains or SDL versions.
+
+Existing builds keep their saved SDL setting. To enable automatic selection, rerun the configure command above with -DHURRICAN_FETCH_SDL3=AUTO. To reuse SDL object files across builds with Ninja, install ccache and add -DCMAKE_C_COMPILER_LAUNCHER=ccache.
 
 Linux and macOS:
 
@@ -133,16 +137,18 @@ ctest --test-dir Hurrican/build-sdl3 --output-on-failure
 
 Installed SDL3 packages
 
-Alternatively, use installed SDL3 (3.4+), SDL3_image (3.2+) and SDL3_mixer (3.2+) CMake packages. Supply CMAKE_PREFIX_PATH if needed.
+For a build without SDL downloads, install the development packages for SDL3 (3.4+), SDL3_image (3.2+ with PNG support) and SDL3_mixer (3.2+ with WAV support). If they are outside the usual search paths, add -DCMAKE_PREFIX_PATH=/path/to/prefix to the configure command.
 
-cmake -S Hurrican -B Hurrican/build-local -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -S Hurrican -B Hurrican/build-local -G Ninja -DCMAKE_BUILD_TYPE=Release -DHURRICAN_FETCH_SDL3=OFF
 cmake --build Hurrican/build-local --parallel 4
 
 Build options
 
 CMake option: Effect
 
-HURRICAN_FETCH_SDL3=ON: Build pinned SDL dependencies from source. The default uses installed packages.
+HURRICAN_FETCH_SDL3=AUTO - Use compatible installed SDL packages if available. Otherwise build all three from source. This is the default for new builds.
+HURRICAN_FETCH_SDL3=ON - Always build the pinned SDL sources. Use this for static SDL linkage or to match CI.
+HURRICAN_FETCH_SDL3=OFF - Require installed SDL packages and stop if the checks fail. Skip all SDL downloads.
 HURRICAN_BUILD_TESTS=ON: Test loading, Metal Head, virtual gamepads, texture decoding, effect pitch and tracker playback. The audio test uses a dummy device.
 OPENMPT=ON: Decode the soundtrack using libopenmpt, enabled by default. Set it to OFF only with an SDL3_mixer build that supports Impulse Tracker modules through libxmp.
 RENDERER=GL2: Default OpenGL renderer. Other choices are GL1, GL3, GLES1, GLES2 and GLES3.

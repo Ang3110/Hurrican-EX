@@ -7,14 +7,53 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty")
 
 option(OPENMPT "Use libopenmpt for ImpulseTracker music file decoding" ON)
-option(HURRICAN_FETCH_SDL3 "Build pinned SDL3 dependencies from source" OFF)
-if(HURRICAN_FETCH_SDL3)
-    include(3rdparty/SDL3.cmake)
-else()
-    find_package(SDL3 3.4 CONFIG REQUIRED)
-    find_package(SDL3_image 3.2 CONFIG REQUIRED)
-    find_package(SDL3_mixer 3.2 CONFIG REQUIRED)
+
+# Prefer user-supplied search paths. Never add host prefixes to a cross build.
+if(NOT CMAKE_CROSSCOMPILING)
+    if(APPLE AND DEFINED ENV{HOMEBREW_PREFIX})
+        list(APPEND CMAKE_PREFIX_PATH "$ENV{HOMEBREW_PREFIX}")
+    elseif(MINGW AND DEFINED ENV{MINGW_PREFIX})
+        get_filename_component(_mingw_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+        get_filename_component(_mingw_prefix "${_mingw_bin}" DIRECTORY)
+        list(APPEND CMAKE_PREFIX_PATH "${_mingw_prefix}")
+    endif()
 endif()
+
+# Check prerequisites before spending time downloading and configuring SDL.
+add_library(hurrican_platform INTERFACE)
+find_package(glm CONFIG QUIET)
+if(TARGET glm::glm)
+    target_link_libraries(hurrican_platform INTERFACE glm::glm)
+else()
+    find_path(GLM_INCLUDE_DIR glm/glm.hpp HINTS "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/glm")
+    if(NOT GLM_INCLUDE_DIR)
+        message(FATAL_ERROR "GLM headers missing. Install the GLM development package or run "
+            "'git submodule update --init --recursive' from the repository root.")
+    endif()
+    target_include_directories(hurrican_platform INTERFACE "${GLM_INCLUDE_DIR}")
+endif()
+
+find_package(LibEpoxy 1.2 QUIET)
+if(NOT LibEpoxy_FOUND)
+    message(FATAL_ERROR "libepoxy 1.2+ headers and library required. Install the libepoxy "
+        "development package or set CMAKE_PREFIX_PATH to its installation prefix.")
+endif()
+target_include_directories(hurrican_platform INTERFACE ${LibEpoxy_INCLUDE_DIRS})
+target_link_libraries(hurrican_platform INTERFACE ${LibEpoxy_LIBRARIES})
+
+if(OPENMPT)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(OpenMPT QUIET IMPORTED_TARGET libopenmpt)
+    if(NOT OpenMPT_FOUND)
+        message(FATAL_ERROR "OPENMPT=ON requires the libopenmpt development package. "
+            "Check 'pkg-config --modversion libopenmpt' and PKG_CONFIG_PATH.")
+    endif()
+    target_compile_definitions(hurrican_platform INTERFACE USE_OPENMPT)
+    target_link_libraries(hurrican_platform INTERFACE PkgConfig::OpenMPT)
+endif()
+
+include(3rdparty/SDL3.cmake)
+target_link_libraries(hurrican_platform INTERFACE hurrican_sdl3)
 
 if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU" OR
         "${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
@@ -538,31 +577,7 @@ if(WIN32)
     set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE OUTPUT_NAME "Hurrican-EX")
 endif()
 
-add_library(hurrican_platform INTERFACE)
 target_link_libraries(${PROJECT_NAME} PRIVATE hurrican_platform)
-find_package(glm CONFIG QUIET)
-if(TARGET glm::glm)
-    target_link_libraries(hurrican_platform INTERFACE glm::glm)
-else()
-    find_path(GLM_INCLUDE_DIR glm/glm.hpp HINTS "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/glm")
-    if(NOT GLM_INCLUDE_DIR)
-        message(FATAL_ERROR "GLM headers are required. Install the GLM development package.")
-    endif()
-    target_include_directories(hurrican_platform INTERFACE "${GLM_INCLUDE_DIR}")
-endif()
-
-target_link_libraries(hurrican_platform INTERFACE SDL3::SDL3 SDL3_image::SDL3_image SDL3_mixer::SDL3_mixer)
-
-find_package(LibEpoxy 1.2 REQUIRED)
-target_include_directories(hurrican_platform INTERFACE ${LibEpoxy_INCLUDE_DIRS})
-target_link_libraries(hurrican_platform INTERFACE ${LibEpoxy_LIBRARIES})
-
-if(OPENMPT)
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(OpenMPT REQUIRED IMPORTED_TARGET libopenmpt)
-    target_compile_definitions(hurrican_platform INTERFACE USE_OPENMPT)
-    target_link_libraries(hurrican_platform INTERFACE PkgConfig::OpenMPT)
-endif()
 
 if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9.1)
     target_link_libraries(hurrican_platform INTERFACE stdc++fs)
