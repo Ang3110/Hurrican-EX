@@ -30,9 +30,8 @@
 #include <string.h>
 
 #if defined(USE_EGL_SDL)
-#include "SDL.h"
-#include "SDL_syswm.h"
-SDL_SysWMinfo sysWmInfo; /** Holds our X Display/Window information */
+#include <SDL3/SDL.h>
+static SDL_PropertiesID windowProperties;
 #endif                   /* USE_EGL_SDL */
 
 #if defined(PANDORA) /* Pandora VSync Support */
@@ -154,7 +153,12 @@ void EGL_SwapBuffers() {
  * @param vsync  : vsync enabled/disabled
  * @return : 0 if the function passed, else 1
  */
-int8_t EGL_Open(uint16_t width, uint16_t height, uint16_t depth, bool vsync) {
+int8_t EGL_Open(uint16_t width, uint16_t height, uint16_t depth, bool vsync, SDL_Window *window) {
+#if defined(USE_EGL_SDL)
+    windowProperties = SDL_GetWindowProperties(window);
+#else
+    (void)window;
+#endif
     EGLint eglMajorVer, eglMinorVer;
     EGLBoolean result;
     uint32_t configIndex = 0;
@@ -522,9 +526,8 @@ int8_t GetNativeDisplay() {
     {
 #if defined(USE_EGL_SDL)
         printf("EGLport: Opening SDL/X11 display\n");
-        SDL_VERSION(&sysWmInfo.version);
-        SDL_GetWMInfo(&sysWmInfo);
-        nativeDisplay = (EGLNativeDisplayType)sysWmInfo.info.x11.display;
+        nativeDisplay = (EGLNativeDisplayType)SDL_GetPointerProperty(
+            windowProperties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr);
 
         if (nativeDisplay == 0) {
             printf("EGLport ERROR: unable to get display!\n");
@@ -588,7 +591,7 @@ int8_t GetNativeWindow(uint16_t width, uint16_t height) {
     dispman_display = vc_dispmanx_display_open(0 /* LCD */);
     dispman_update = vc_dispmanx_update_start(0);
     dispman_element = vc_dispmanx_element_add(dispman_update, dispman_display, 0 /*layer*/, &dst_rect, 0 /*src*/,
-                                              &src_rect, DISPMANX_PROTECTION_NONE, (VC_DISPMANX_ALPHA_T *)0 /*alpha*/,
+                                              &src_rect, DISPMANX_PROTECTION_NONE, (VC_DISPMANX_ALPHA_T *)0 /*alphabetic*/,
                                               (DISPMANX_CLAMP_T *)0 /*clamp*/, (DISPMANX_TRANSFORM_T)0 /*transform*/);
 
     nativewindow.element = dispman_element;
@@ -606,8 +609,8 @@ int8_t GetNativeWindow(uint16_t width, uint16_t height) {
     } else if (eglSettings[CFG_MODE] == RENDER_SDL) /* SDL/X11 mode */
     {
 #if defined(USE_EGL_SDL)
-        /* SDL_GetWMInfo is populated when display was opened */
-        nativeWindow = (NativeWindowType)sysWmInfo.info.x11.window;
+        nativeWindow = (NativeWindowType)SDL_GetNumberProperty(
+            windowProperties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
 
         if (nativeWindow == 0) {
             printf("EGLport ERROR: unable to get window!\n");

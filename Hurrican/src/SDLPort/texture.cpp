@@ -506,10 +506,10 @@ bool loadImageSDL(image_t &image, const std::string &fullpath, void *buf, unsign
         rawSurf = IMG_Load(fullpath.c_str());
     } else  // Load from memory
     {
-        SDL_RWops *sdl_rw = SDL_RWFromConstMem(reinterpret_cast<const void *>(buf), buf_size);
+        SDL_IOStream *sdl_rw = SDL_IOFromConstMem(reinterpret_cast<const void *>(buf), buf_size);
 
         if (sdl_rw != nullptr) {
-            rawSurf = IMG_Load_RW(sdl_rw, 1);
+            rawSurf = IMG_Load_IO(sdl_rw, true);
         } else {
             Protokoll << "ERROR Texture: Failed to load texture: " << SDL_GetError() << std::endl;
             GameRunning = false;
@@ -539,39 +539,31 @@ bool loadImageSDL(image_t &image, const std::string &fullpath, void *buf, unsign
             }
         }
 
-        finSurf = SDL_CreateRGBSurface(SDL_SWSURFACE, rawDimensions.x, rawDimensions.y, 32,
-#if SDL_BYTEORDER == SDL_LIL_ENDIAN  // OpenGL RGBA masks
-                                       0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000
-#else
-                                       0xFF000000, 0x00FF0000, 0x0000FF00, 0x000000FF
-#endif
-        );
-
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        SDL_SetSurfaceAlphaMod(rawSurf, 255);
-        SDL_SetSurfaceBlendMode(rawSurf, SDL_BLENDMODE_NONE);
-#else /* SDL 1.2 */
-        SDL_SetAlpha(rawSurf, 0, 0);
-#endif
-
-        SDL_FillRect(finSurf, nullptr, 0);
-        SDL_BlitSurface(rawSurf, nullptr, finSurf, nullptr);
-        SDL_FreeSurface(rawSurf);
+        // RGBA byte order matches the GL upload on both little- and big-endian CPUs.
+        finSurf = SDL_CreateSurface(rawDimensions.x, rawDimensions.y, SDL_PIXELFORMAT_RGBA32);
+        const bool copied = finSurf && SDL_SetSurfaceAlphaMod(rawSurf, 255) &&
+            SDL_SetSurfaceBlendMode(rawSurf, SDL_BLENDMODE_NONE) &&
+            SDL_FillSurfaceRect(finSurf, nullptr, 0) && SDL_BlitSurface(rawSurf, nullptr, finSurf, nullptr);
+        SDL_DestroySurface(rawSurf);
+        if (!copied) {
+            Protokoll << "Texture conversion failed: " << SDL_GetError() << std::endl;
+            SDL_DestroySurface(finSurf);
+            return false;
+        }
 
 #if defined(USE_GLES1) || defined(USE_GLES2)
         // Limited NPOT implementations only allow clamping. Fill the whole
         // texture on those devices so repeating still avoids transparent padding.
         if (nativeSize && (!isPowerOfTwo(finSurf->w) || !isPowerOfTwo(finSurf->h)) &&
             !DirectGraphics.ExtensionSupported("GL_OES_texture_npot")) {
-            SDL_Surface *expanded = SDL_CreateRGBSurface(SDL_SWSURFACE, nextPowerOfTwo(finSurf->w),
-                nextPowerOfTwo(finSurf->h), 32, finSurf->format->Rmask, finSurf->format->Gmask,
-                finSurf->format->Bmask, finSurf->format->Amask);
-            if (!expanded || SDL_SoftStretch(finSurf, nullptr, expanded, nullptr) != 0) {
-                SDL_FreeSurface(expanded);
-                SDL_FreeSurface(finSurf);
+            SDL_Surface *expanded = SDL_CreateSurface(nextPowerOfTwo(finSurf->w),
+                nextPowerOfTwo(finSurf->h), finSurf->format);
+            if (!expanded || !SDL_BlitSurfaceScaled(finSurf, nullptr, expanded, nullptr, SDL_SCALEMODE_NEAREST)) {
+                SDL_DestroySurface(expanded);
+                SDL_DestroySurface(finSurf);
                 return false;
             }
-            SDL_FreeSurface(finSurf);
+            SDL_DestroySurface(finSurf);
             finSurf = expanded;
         }
 #endif
@@ -610,7 +602,7 @@ bool loadImageSDL(image_t &image, const std::string &fullpath, void *buf, unsign
             image.type = GL_UNSIGNED_BYTE;
         }
 
-        SDL_FreeSurface(finSurf);
+        SDL_DestroySurface(finSurf);
     } else {
         Protokoll << "Error in loadImageSDL: Could not read image data into rawSurf" << std::endl;
         GameRunning = false;
@@ -627,7 +619,7 @@ std::vector<char> LowerResolution(SDL_Surface *surface, int factor) {
         return std::vector<char>();
     }
 
-    if (surface->format->BytesPerPixel != 4) {
+    if (SDL_BYTESPERPIXEL(surface->format) != 4) {
         Protokoll << "ERROR call to LowerResolution() with source surface bpp other than 4" << std::endl;
         return std::vector<char>();
     }

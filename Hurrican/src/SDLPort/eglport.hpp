@@ -58,30 +58,10 @@ void EGL_Close();
 
 // DKS - Now takes additional parameters 'depth' and 'vsync' allowing Hurrican
 //      to pass in requested VSync and color depth.
-int8_t EGL_Open(uint16_t width, uint16_t height, uint16_t depth, bool vsync);
+struct SDL_Window;
+int8_t EGL_Open(uint16_t width, uint16_t height, uint16_t depth, bool vsync, SDL_Window *window);
 
 void EGL_SwapBuffers();
-
-/** Simple Examples  */
-/**     Raw mode:
-            EGL_Open( window_width, window_height );
-            do while(!quit) {
-                ... run app
-                EGL_SwapBuffers();
-            }
-            EGL_Close();
-*/
-/**     X11/SDL mode:
-            SDL_Init( SDL_INIT_VIDEO );
-            SDL_Surface* screen = SDL_SetVideoMode(640, 480, 16, SDL_SWSURFACE|SDL_FULLSCREEN);
-            EGL_Open( window_width, window_height );
-            do while(!quit) {
-                ... run app
-                EGL_SwapBuffers();
-            }
-            EGL_Close();
-            SDL_Quit();
-*/
 
 #if defined(DEBUG)
 #define GET_EGLERROR(FUNCTION) \

@@ -25,11 +25,11 @@
 #ifndef _SDL_FMOD_H_
 #define _SDL_FMOD_H_
 
-#include "SDL_mixer.h"
+#include <SDL3_mixer/SDL_mixer.h>
 #include "SDL_port.hpp"
 #include "Logdatei.hpp"
 
-#define SOUND_SAMPLE Mix_Chunk
+using SOUND_SAMPLE = MIX_Audio;
 struct MUSIC_MODULE;
 
 #ifdef __cplusplus
@@ -50,14 +50,6 @@ int SOUND_GetMaxChannels();
 signed char SOUND_SetPan(int channel, int pan);
 
 MUSIC_MODULE *MUSIC_LoadSong(const char *filename);
-MUSIC_MODULE *MUSIC_LoadSongEx(const char *filename,
-                               int offset,
-                               int length,
-                               unsigned int mode,
-                               const int *samplelist,
-                               int samplelistnum);
-// DKS - Added parameter to specify if a song should loop (to fix gameover.it music):
-// signed char     MUSIC_PlaySong          ( MUSIC_MODULE* music );
 signed char MUSIC_PlaySong(MUSIC_MODULE *music, bool loop = true);
 signed char MUSIC_IsPlaying(MUSIC_MODULE *music);
 signed char MUSIC_FreeSong(MUSIC_MODULE *music);
@@ -68,13 +60,13 @@ signed char MUSIC_SetMasterVolume(MUSIC_MODULE *music, int volume);
 void MUSIC_StopAllSongs();
 signed char MUSIC_IsFinished(MUSIC_MODULE *music);
 
-Mix_Chunk *SOUND_Sample_Load(int index, const char *filename, unsigned int inputmode, int offset, int length);
+MIX_Audio *SOUND_Sample_Load(int index, const char *filename, unsigned int inputmode, int offset, int length);
 
-// DKS - Added looped boolean parameter, so we no longer have to keep track of which
-//      sounds are looped (DX8Sound.cpp already does that):
-int SOUND_PlaySound(int channel, Mix_Chunk *chunk, bool looped);
+// A nonpositive frequency keeps the original rate of this sample.
+int SOUND_PlaySound(int channel, MIX_Audio *chunk, bool looped, int frequency = 0);
+float SOUND_GetFrequencyRatio(int channel);
 
-void SOUND_Sample_Free(Mix_Chunk *chunk);
+void SOUND_Sample_Free(MIX_Audio *chunk);
 signed char SOUND_IsPlaying(int channel);
 int SOUND_GetVolume(int channel);
 signed char SOUND_SetVolume(int channel, int volume);
