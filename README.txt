@@ -1,3 +1,7 @@
+Hurrican-EX distribution note
+The original source release statement and SDL port notes follow below.
+See LICENSING.md for the source author's clarification and links.
+
 Hi guys,
 
 I decided to release the sourcecode for Hurrican and its level editor to the public today, along with all the assets that the game contains.
