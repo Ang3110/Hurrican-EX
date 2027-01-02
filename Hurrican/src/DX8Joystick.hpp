@@ -1,8 +1,8 @@
-// Datei : DX8Joystick.h
+// File : DX8Joystick.h
 
 // --------------------------------------------------------------------------------------
 //
-// Joystick Klasse
+// Joystick class
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -53,27 +53,25 @@ constexpr bool IsPadDirectionBinding(int binding) {
 }
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include "SDL_port.hpp"
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-#  include <SDL_gamecontroller.h>
-constexpr int ControllerButton(SDL_GameControllerButton button) {
+#include <SDL3/SDL_gamepad.h>
+constexpr int ControllerButton(SDL_GamepadButton button) {
     return CONTROLLER_BUTTON_BASE + button;
 }
-#endif
 
 #include <array>
 #include <bitset>
 #include <string>
 
 // --------------------------------------------------------------------------------------
-// Klassendeklaration
+// Class declaration
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Joystick Klasse
+// Joystick class
 // --------------------------------------------------------------------------------------
 
 enum class MenuPadButton { Select, Back, Remove, Pause, CreditsForward, CreditsBack, View, Erase, Space, Submit };
@@ -82,12 +80,19 @@ class DirectJoystickClass {
   private:
     LPDIRECTINPUTDEVICE8 lpDIJoystick;  // Joystick Device Interface
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    SDL_GameController *controller = nullptr;
-    SDL_JoystickID instance = -1;
-#endif
+    SDL_Gamepad *controller = nullptr;
+    SDL_JoystickID instance = 0;
+    std::array<int, SDL_GAMEPAD_BUTTON_COUNT> rawButtons{};
+    std::bitset<SDL_GAMEPAD_AXIS_COUNT> rawAxes;
     int NumButtons;                             // How many buttons joystick supports
     int NumAxis;                                // How many axis joystick supports
+    // Without a mapped Start button, pause with a deliberate two-button hold.
+    int pauseButton = -1;
+    std::array<int, 2> pausePair = {-1, -1};
+    Uint64 pairStarted = 0;
+    bool pairHeld = false;
+    bool pairReady = false;
+    void UpdatePausePair();
     int NumHats;                                // How many hats joystick supports
 
     bool CanForceFeedback;
@@ -95,10 +100,10 @@ class DirectJoystickClass {
 
   public:
     bool Active;
-    int JoystickX;                              // Joystick x-Koordinaten
-    int JoystickY;                              // Joystick y-Koordinaten
-    int JoystickPOV;                            // POV (für coolie hat)
-    std::string JoystickName;                   // Joystick Produktname
+    int JoystickX;                              // Joystick x coordinates
+    int JoystickY;                              // Joystick y coordinates
+    int JoystickPOV;                            // D-pad or hat direction
+    std::string JoystickName;                   // Joystick product name
 
     DirectJoystickClass();
     ~DirectJoystickClass();
@@ -106,7 +111,8 @@ class DirectJoystickClass {
     void ForceFeedbackEffect(int nr, RumbleStrength strength, float intensity = 1.0f) const;
     void StopForceFeedbackEffect(int nr) const;
 
-    bool Init(int joy);
+    bool Init(SDL_JoystickID joy);
+    void RefreshBindings();
 
     void Exit(int joy);
 
@@ -121,9 +127,7 @@ class DirectJoystickClass {
     static const char *DirectionName(int binding);
     bool HasControllerMapping() const;
     bool IsAttached() const;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     SDL_JoystickID Instance() const { return instance; }
-#endif
     bool HasNintendoLayout() const;
     bool HasPlayStationLayout() const;
     PlayStationSymbol FaceButtonSymbol(int binding) const;
@@ -143,6 +147,7 @@ class DirectJoystickClass {
 
     // Returns true if button(s) serving as Start key are pressed (For game)
     bool ButtonStartPressed() const;
+    std::array<int, 2> PauseButtons() const { return pausePair; }
 
   private:
     std::bitset<MAX_JOYSTICKBUTTONS> buttons;

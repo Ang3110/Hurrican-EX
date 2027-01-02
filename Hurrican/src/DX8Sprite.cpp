@@ -1,9 +1,8 @@
-// Datei : DX8Sprite.cpp
+// File : DX8Sprite.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// DX8 Sprite Klasse
-// zum laden und anzeigen von dx8 Surfaces und D3DSprites
+// DX8 Sprite Class to load and display dx8 Surfaces and D3DSprites
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -26,18 +25,18 @@
 #include "Logdatei.hpp"
 #include "Main.hpp"
 
-extern bool GameRunning;  // Läuft das Spiel noch ?
+extern bool GameRunning;  // Is the game still going on?
 
 // --------------------------------------------------------------------------------------
-// Klassenfunktionen
-// --------------------------------------------------------------------------------------
-
-// --------------------------------------------------------------------------------------
-// DirectGraphicsSprite Funktionen
+// Class functions
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Desktruktor gibt die Textur wieder frei
+// DirectGraphicsSprite functions
+// --------------------------------------------------------------------------------------
+
+// --------------------------------------------------------------------------------------
+// Desktruktor releases the texture again
 // --------------------------------------------------------------------------------------
 
 DirectGraphicsSprite::~DirectGraphicsSprite() {
@@ -66,9 +65,7 @@ DirectGraphicsSprite::~DirectGraphicsSprite() {
 }
 
 // --------------------------------------------------------------------------------------
-// Laden des Bildes "Filename"
-// xfs, yfs Grösse eines Frames
-// xfc, yfc Anzahl der Frames
+// Loading the image "Filename" xfs, yfs size of a frame xfc, yfc Number of frames
 // --------------------------------------------------------------------------------------
 
 // DKS - Textures have been overhauled and handled through new class, TexturesystemClass
@@ -89,11 +86,11 @@ bool DirectGraphicsSprite::LoadImage(const char *Filename, int xs, int ys, int x
 
     SDL_Rect        dims;
 
-    // zuerst eine evtl benutzte Textur freigeben
+    // First release a possibly used texture
     delete_texture( itsTexture );
     itsTexture = 0;
 
-    // Zuerst checken, ob sich die Grafik in einem MOD-Ordner befindet
+    // First check if the graphic is in a MOD folder
     if (CommandLineParams.RunOwnLevelList == true)
     {
         sprintf_s(Temp, "%s/levels/%s/%s", g_storage_ext, CommandLineParams.OwnLevelList, Filename);
@@ -118,7 +115,7 @@ bool DirectGraphicsSprite::LoadImage(const char *Filename, int xs, int ys, int x
             goto loadfile;
     }
 
-    // Dann checken, ob sich das File im Standard Ordner befindet
+    // Fall back to the default directory
     //DKS - All textures are now stored in their own data/textures/ subdir:
     sprintf_s(Temp, "%s/data/textures/%s", g_storage_ext, Filename);
 
@@ -155,7 +152,7 @@ loadfile:
 
     itsTexture = LoadTexture( Temp, dims, 0 );
 
-    // Grösse setzen
+    // Set size
     itsXSize		= (float)dims.w;
     itsYSize		= (float)dims.h;
     itsXFrameCount	= xfc;
@@ -167,7 +164,7 @@ loadfile:
     itsRect.right	= static_cast<int>(i)tsXSize;
     itsRect.bottom	= static_cast<int>(i)tsYSize;
 
-    // Ausschnitte vorberechnen
+    // Pre-calculate sections
     //DKS - array is now dynamically allocated
     if (itsPreCalcedRects != nullptr) 
         free(itsPreCalcedRects);
@@ -183,11 +180,11 @@ loadfile:
 
     itsRect = itsPreCalcedRects[0];
 
-    // Bild korrekt geladen
+    // Image loaded correctly
     sprintf_s(Temp, "%s %s %s", TextArray[TEXT::LADE_BITMAP], Filename, TextArray[TEXT_LADEN::ERFOLGREICH]);
     Protokoll << Temp << std::endl;
 
-    DisplayLoadInfo(Temp);
+    DisplayLoadInfo();
 
     return true;
 }
@@ -244,7 +241,7 @@ bool DirectGraphicsSprite::LoadImage(const std::string &filename,
     itsXFrameSize = xfs;
     itsYFrameSize = yfs;
 
-    // Ausschnitte vorberechnen
+    // Pre-calculate sections
     // DKS - itsPreCalcedRects array is now dynamically allocated
 #ifndef NDEBUG
     // DKS - When in debug mode, itsPreCalcedRects is bound-checked vector wrapper
@@ -271,22 +268,17 @@ bool DirectGraphicsSprite::LoadImage(const std::string &filename,
 
     itsRect = itsPreCalcedRects[0];
 
-    // char Temp[255];
-    // sprintf_s(Temp, "%s %s %s", TextArray [TEXT_LADE_BITMAP], filename.c_str(), TextArray [TEXT_LADEN_ERFOLGREICH]);
-    // Protokoll << Temp << std::endl;
-    // DisplayLoadInfo(Temp);
-
     std::string msg(filename);
     ReplaceAll(msg, ".png", "");
     msg = "Loaded texture " + msg;
     Protokoll << msg << std::endl;
-    DisplayLoadInfo("");
+    // The texture loader already counted this sprite.
 
     return true;
 }
 
 // --------------------------------------------------------------------------------------
-// Sprite ganz normal zeichnen mit aktuellem Surfaceausschnitt und Colorkey
+// Draw Sprite Normally with Current Surface Cutout and Colorkey
 // --------------------------------------------------------------------------------------
 
 DirectGraphicsSprite::TextureRegion DirectGraphicsSprite::FrameUV(const RECT_struct &rect) const {
@@ -309,48 +301,47 @@ DirectGraphicsSprite::TextureRegion DirectGraphicsSprite::FrameUV(const RECT_str
 
 void DirectGraphicsSprite::RenderSprite(float x, float y, D3DCOLOR Color) {
 
-    // Vertice Koordinaten
-    float l = x;                                   // Links
-    float r = x + (itsRect.right - itsRect.left);  // Rechts
-    float o = y;                                   // Oben
-    float u = y + (itsRect.bottom - itsRect.top);  // Unten
+    // Vertex coordinates
+    float l = x;                                   // Left
+    float r = x + (itsRect.right - itsRect.left);  // Right
+    float o = y;                                   // Top
+    float u = y + (itsRect.bottom - itsRect.top);  // Bottom
 
-    // Textur Koordinaten
+    // Texture coordinates
     auto [tl, tr, to, tu] = FrameUV(itsRect);
 
     VERTEX2D TriangleStrip[4];  // DKS - Added local declaration
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = Color;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
 
     DirectGraphics.SetTexture(itsTexIdx);
 
-    // Sprite zeichnen
+    // Draw the sprite
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 }
 
 // --------------------------------------------------------------------------------------
-// Sprite ganz normal zeichnen mit aktuellem Surfaceausschnitt und Colorkey, dabei
-// alle vier Eckpunkte anders einfärben
+// Draw sprite normally with current surface detail and colorkey, coloring all four corner points differently
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsSprite::RenderSprite(float x,
@@ -361,42 +352,42 @@ void DirectGraphicsSprite::RenderSprite(float x,
                                         D3DCOLOR c3,
                                         D3DCOLOR c4) {
 
-    // Ausschnitt einstellen
+    // Set the source rectangle
     Anim %= 255;
 
     if (Anim > -1)
         itsRect = itsPreCalcedRects[Anim];
 
-    // Vertice Koordinaten
-    float l = x;                                   // Links
-    float r = x + (itsRect.right - itsRect.left);  // Rechts
-    float o = y;                                   // Oben
-    float u = y + (itsRect.bottom - itsRect.top);  // Unten
+    // Vertex coordinates
+    float l = x;                                   // Left
+    float r = x + (itsRect.right - itsRect.left);  // Right
+    float o = y;                                   // Top
+    float u = y + (itsRect.bottom - itsRect.top);  // Bottom
 
-    // Textur Koordinaten
+    // Texture coordinates
     auto [tl, tr, to, tu] = FrameUV(itsRect);
 
     VERTEX2D TriangleStrip[4];  // DKS - Added local declaration
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].color = c1;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].color = c2;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].color = c3;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].color = c4;
     TriangleStrip[3].tu = tr;
@@ -404,22 +395,22 @@ void DirectGraphicsSprite::RenderSprite(float x,
 
     DirectGraphics.SetTexture(itsTexIdx);
 
-    // Sprite zeichnen
+    // Draw the sprite
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 }
 
 // --------------------------------------------------------------------------------------
-// Sprite vertikal spiegelverkehrt zeichnen
+// Drawing sprite vertically inverted
 // --------------------------------------------------------------------------------------
 void DirectGraphicsSprite::RenderMirroredSprite(float x, float y, D3DCOLOR Color, bool h, bool v) {
-    float l, r, o, u;      // Vertice Koordinaten
+    float l, r, o, u;      // Vertex coordinates
 
     if (!v) {
-        o = y;                                   // Unten
-        u = y + (itsRect.bottom - itsRect.top);  // Oben
+        o = y;                                   // Bottom
+        u = y + (itsRect.bottom - itsRect.top);  // Top
     } else {
-        u = y;                                   // Unten
-        o = y + (itsRect.bottom - itsRect.top);  // Oben
+        u = y;                                   // Bottom
+        o = y + (itsRect.bottom - itsRect.top);  // Top
     }
 
     if (!h) {
@@ -430,7 +421,7 @@ void DirectGraphicsSprite::RenderMirroredSprite(float x, float y, D3DCOLOR Color
         r = x;
     }
 
-    // Textur Koordinaten
+    // Texture coordinates
     auto [tl, tr, to, tu] = FrameUV(itsRect);
 
     // tl = 0; tr = 0.5f; to = 0; tu = 0.5f;
@@ -439,112 +430,112 @@ void DirectGraphicsSprite::RenderMirroredSprite(float x, float y, D3DCOLOR Color
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = Color;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
 
     DirectGraphics.SetTexture(itsTexIdx);
 
-    // Sprite zeichnen
+    // Draw the sprite
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 }
 
 // --------------------------------------------------------------------------------------
-// Sprite spiegelverkehrt zeichnen mit aktuellem Surfaceausschnitt und Colorkey
+// Draw Sprite inverted with current surface cutout and colorkey
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsSprite::RenderMirroredSprite(float x, float y, D3DCOLOR Color) {
 
-    // Vertice Koordinaten
-    float r = x;                                   // Links
-    float l = x + (itsRect.right - itsRect.left);  // Rechts
-    float o = y;                                   // Oben
-    float u = y + (itsRect.bottom - itsRect.top);  // Unten
+    // Vertex coordinates
+    float r = x;                                   // Left
+    float l = x + (itsRect.right - itsRect.left);  // Right
+    float o = y;                                   // Top
+    float u = y + (itsRect.bottom - itsRect.top);  // Bottom
 
-    // Textur Koordinaten
+    // Texture coordinates
     auto [tl, tr, to, tu] = FrameUV(itsRect);
 
     VERTEX2D TriangleStrip[4];  // DKS - Added local declaration
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = Color;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
 
     DirectGraphics.SetTexture(itsTexIdx);
 
-    // Sprite zeichnen
+    // Draw the sprite
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 }
 
 // --------------------------------------------------------------------------------------
-// Sprite skaliert zeichnen mit aktuellem Surfaceausschnitt (mit textur Filter)
+// Sprite scaled drawing with current surface detail (with texture filter)
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsSprite::RenderSpriteScaled(float x, float y, int width, int height, D3DCOLOR col) {
 
-    // Vertice Koordinaten
-    float l = x;           // Links
-    float r = x + width;   // Rechts
-    float o = y;           // Oben
-    float u = y + height;  // Unten
+    // Vertex coordinates
+    float l = x;           // Left
+    float r = x + width;   // Right
+    float o = y;           // Top
+    float u = y + height;  // Bottom
 
-    // Textur Koordinaten
+    // Texture coordinates
     auto [tl, tr, to, tu] = FrameUV(itsRect);
 
     VERTEX2D TriangleStrip[4];  // DKS - Added local declaration
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = col;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
@@ -553,25 +544,25 @@ void DirectGraphicsSprite::RenderSpriteScaled(float x, float y, int width, int h
 
     DirectGraphics.SetFilterMode(true);
 
-    // Sprite zeichnen
+    // Draw the sprite
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 
     DirectGraphics.SetFilterMode(false);
 }
 
 // --------------------------------------------------------------------------------------
-// Sprite skaliert zeichnen mit angegebener Animationsphase (mit textur Filter)
+// Sprite scaled drawing with specified animation phase (with texture filter)
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsSprite::RenderSpriteScaled(float x, float y, int width, int height, int Anim, D3DCOLOR col) {
 
-    // Vertice Koordinaten
-    float l = x;           // Links
-    float r = x + width;   // Rechts
-    float o = y;           // Oben
-    float u = y + height;  // Unten
+    // Vertex coordinates
+    float l = x;           // Left
+    float r = x + width;   // Right
+    float o = y;           // Top
+    float u = y + height;  // Bottom
 
-    // Textur Koordinaten
+    // Texture coordinates
     if (Anim < 0 || Anim >= itsXFrameCount * itsYFrameCount)
         return;
     const auto [tl, tr, to, tu] = FrameUV(itsPreCalcedRects[Anim]);
@@ -580,22 +571,22 @@ void DirectGraphicsSprite::RenderSpriteScaled(float x, float y, int width, int h
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = col;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
@@ -604,74 +595,74 @@ void DirectGraphicsSprite::RenderSpriteScaled(float x, float y, int width, int h
 
     DirectGraphics.SetFilterMode(true);
 
-    // Sprite zeichnen
+    // Draw the sprite
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 
     DirectGraphics.SetFilterMode(false);
 }
 
 // --------------------------------------------------------------------------------------
-// Sprite mit übergebenem Winkel rotiert darstellen
+// Represent sprites rotated with transferred angle
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsSprite::RenderSpriteRotated(float x, float y, float Winkel, D3DCOLOR Color) {
 
-    // Vertice Koordinaten
-    float l = x;                                   // Links
-    float r = x + (itsRect.right - itsRect.left);  // Rechts
-    float o = y;                                   // Oben
-    float u = y + (itsRect.bottom - itsRect.top);  // Unten
+    // Vertex coordinates
+    float l = x;                                   // Left
+    float r = x + (itsRect.right - itsRect.left);  // Right
+    float o = y;                                   // Top
+    float u = y + (itsRect.bottom - itsRect.top);  // Bottom
 
-    // Textur Koordinaten
+    // Texture coordinates
     auto [tl, tr, to, tu] = FrameUV(itsRect);
 
     VERTEX2D TriangleStrip[4];  // DKS - Added local declaration
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = Color;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
 
     DirectGraphics.SetTexture(itsTexIdx);
 
-    //----- Sprite rotieren
+    //------ Sprites rotate
 
     glm::mat4x4 matTrans, matTrans2;
 
-    // Winkel angleichen, damit er immer zwischen 0° und 360° bleibt
+    // Wrap the angle to the 0–360 degree range
     clampAngle(Winkel);
 
-    // Rotationsmatrix
+    // Rotation matrix
     glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), PI * Winkel / 180.0f, glm::vec3(0.0f, 0.0f, 1.0f));
 
-    // Transformation zum Ursprung
+    // Translate to the origin
     D3DXMatrixTranslation(&matTrans, -x - (itsRect.right - itsRect.left) / 2.0f,
                           -y - (itsRect.bottom - itsRect.top) / 2.0f, 0.0f);
 
-    // Transformation wieder zurück
+    // Undo the transform
     D3DXMatrixTranslation(&matTrans2, x + (itsRect.right - itsRect.left) / 2.0f,
                           y + (itsRect.bottom - itsRect.top) / 2.0f, 0.0f);
 
-    matWorld = matTrans * matWorld;   // Verschieben
-    matWorld = matRot * matWorld;     // rotieren
-    matWorld = matTrans2 * matWorld;  // und wieder zurück verschieben
+    matWorld = matTrans * matWorld;   // Translate
+    matWorld = matRot * matWorld;     // Rotate
+    matWorld = matTrans2 * matWorld;  // Translate back to the original position
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
     load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
@@ -679,12 +670,12 @@ void DirectGraphicsSprite::RenderSpriteRotated(float x, float y, float Winkel, D
 
     DirectGraphics.SetFilterMode(true);
 
-    // Sprite zeichnen
+    // Draw the sprite
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 
     DirectGraphics.SetFilterMode(false);
 
-    // Normale Projektions-Matrix wieder herstellen
+    // Restore the projection matrix
     matWorld = glm::mat4x4(1.0f);
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -693,12 +684,12 @@ void DirectGraphicsSprite::RenderSpriteRotated(float x, float y, float Winkel, D
 }
 
 // --------------------------------------------------------------------------------------
-// Sprite mit übergebenem Winkel rotiert darstellen
+// Represent sprites rotated with transferred angle
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsSprite::RenderSpriteRotated(float x, float y, float Winkel, int Anim, D3DCOLOR Color, bool mirror) {
 
-    // Ausschnitt einstellen
+    // Set the source rectangle
     Anim %= 255;
     itsRect = itsPreCalcedRects[Anim];
 
@@ -706,80 +697,80 @@ void DirectGraphicsSprite::RenderSpriteRotated(float x, float y, float Winkel, i
     float height = itsRect.bottom - itsRect.top;
     float width = itsRect.right - itsRect.left;
 
-    float l, r, o, u;      // Vertice Koordinaten
+    float l, r, o, u;      // Vertex coordinates
 
     // normal
     //
     if (!mirror) {
-        l = x;          // Links
+        l = x;          // Left
                         // r = x+(itsRect.right-itsRect.left-1)+0.5f;	// Rechts   //DKS
-        r = x + width;  // Rechts
+        r = x + width;  // Right
 
         Winkel = 360.0f - Winkel;
     }
 
-    // oder gespiegelt
+    // or mirrored
     //
     else {
-        r = x;          // Links
+        r = x;          // Left
                         // l = x+(itsRect.right-itsRect.left-1)-0.5f;	// Rechts   //DKS
-        l = x + width;  // Rechts
+        l = x + width;  // Right
     }
 
-    o = y;           // Oben
+    o = y;           // Top
                      // u = y+(itsRect.bottom-itsRect.top-1)+0.5f;	// Unten    //DKS
-    u = y + height;  // Unten
+    u = y + height;  // Bottom
 
-    // Textur Koordinaten
+    // Texture coordinates
     auto [tl, tr, to, tu] = FrameUV(itsRect);
 
     VERTEX2D TriangleStrip[4];  // DKS - Added local declaration
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = Color;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
 
     DirectGraphics.SetTexture(itsTexIdx);
 
-    //----- Sprite rotieren
+    //------ Sprites rotate
 
     glm::mat4x4 matTrans, matTrans2;
 
-    // Winkel angleichen, damit er immer zwischen 0° und 360° bleibt
+    // Wrap the angle to the 0–360 degree range
     clampAngle(Winkel);
 
-    // Rotationsmatrix
+    // Rotation matrix
     glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), PI * Winkel / 180.0f, glm::vec3(0.0f, 0.0f, 1.0f));
 
-    // Transformation zum Ursprung
+    // Translate to the origin
     D3DXMatrixTranslation(&matTrans, -x - (itsRect.right - itsRect.left) / 2.0f,
                           -y - (itsRect.bottom - itsRect.top) / 2.0f, 0.0f);
 
-    // Transformation wieder zurück
+    // Undo the transform
     D3DXMatrixTranslation(&matTrans2, x + (itsRect.right - itsRect.left) / 2.0f,
                           y + (itsRect.bottom - itsRect.top) / 2.0f, 0.0f);
 
-    matWorld = matTrans * matWorld;   // Verschieben
-    matWorld = matRot * matWorld;     // rotieren
-    matWorld = matTrans2 * matWorld;  // und wieder zurück verschieben
+    matWorld = matTrans * matWorld;   // Translate
+    matWorld = matRot * matWorld;     // Rotate
+    matWorld = matTrans2 * matWorld;  // Translate back to the original position
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
     load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
@@ -787,12 +778,12 @@ void DirectGraphicsSprite::RenderSpriteRotated(float x, float y, float Winkel, i
 
     DirectGraphics.SetFilterMode(true);
 
-    // Sprite zeichnen
+    // Draw the sprite
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 
     DirectGraphics.SetFilterMode(false);
 
-    // Normale Projektions-Matrix wieder herstellen
+    // Restore the projection matrix
     matWorld = glm::mat4x4(1.0f);
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -801,7 +792,7 @@ void DirectGraphicsSprite::RenderSpriteRotated(float x, float y, float Winkel, i
 }
 
 // --------------------------------------------------------------------------------------
-// Sprite rotiert darstellen mit Verschiebung
+// Sprite rotates with displacement
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsSprite::RenderSpriteRotatedOffset(float x,
@@ -816,10 +807,10 @@ void DirectGraphicsSprite::RenderSpriteRotatedOffset(float x,
     float height = itsRect.bottom - itsRect.top;
     float width = itsRect.right - itsRect.left;
 
-    // Vertice Koordinaten
-    float l = x;          // Links
+    // Vertex coordinates
+    float l = x;          // Left
     // r = x+(itsRect.right-itsRect.left-1)+0.5f;	// Rechts       //DKS
-    float r = x + width;  // Rechts
+    float r = x + width;  // Right
 
     if (mirrored) {
         std::swap(l, r);
@@ -828,60 +819,60 @@ void DirectGraphicsSprite::RenderSpriteRotatedOffset(float x,
     } else
         Winkel = 360.0f - Winkel;
 
-    float o = y;           // Oben
+    float o = y;           // Top
     // u = y+(itsRect.bottom-itsRect.top-1)+0.5f;	// Unten        //DKS
-    float u = y + height;  // Unten
+    float u = y + height;  // Bottom
 
-    // Textur Koordinaten
+    // Texture coordinates
     auto [tl, tr, to, tu] = FrameUV(itsRect);
 
     VERTEX2D TriangleStrip[4];  // DKS - Added local declaration
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = Color;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
 
     DirectGraphics.SetTexture(itsTexIdx);
 
-    //----- Sprite rotieren
+    //------ Sprites rotate
 
     glm::mat4x4 matTrans, matTrans2;
 
-    // Winkel angleichen, damit er immer zwischen 0° und 360° bleibt
+    // Wrap the angle to the 0–360 degree range
     clampAngle(Winkel);
 
-    // Rotationsmatrix
+    // Rotation matrix
     glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), PI * Winkel / 180.0f, glm::vec3(0.0f, 0.0f, 1.0f));
 
-    // Transformation zum Ursprung
+    // Translate to the origin
     D3DXMatrixTranslation(&matTrans, -x - (itsRect.right - itsRect.left) / 2.0f - offx,
                           -y - (itsRect.bottom - itsRect.top) / 2.0f - offy, 0.0f);
 
-    // Transformation wieder zurück
+    // Undo the transform
     D3DXMatrixTranslation(&matTrans2, x + (itsRect.right - itsRect.left) / 2.0f + offx,
                           y + (itsRect.bottom - itsRect.top) / 2.0f + offy, 0.0f);
 
-    matWorld = matTrans * matWorld;   // Verschieben
-    matWorld = matRot * matWorld;     // rotieren
-    matWorld = matTrans2 * matWorld;  // und wieder zurück verschieben
+    matWorld = matTrans * matWorld;   // Translate
+    matWorld = matRot * matWorld;     // Rotate
+    matWorld = matTrans2 * matWorld;  // Translate back to the original position
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
     load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
@@ -889,12 +880,12 @@ void DirectGraphicsSprite::RenderSpriteRotatedOffset(float x,
 
     DirectGraphics.SetFilterMode(true);
 
-    // Sprite zeichnen
+    // Draw the sprite
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 
     DirectGraphics.SetFilterMode(false);
 
-    // Normale Projektions-Matrix wieder herstellen
+    // Restore the projection matrix
     matWorld = glm::mat4x4(1.0f);
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -903,7 +894,7 @@ void DirectGraphicsSprite::RenderSpriteRotatedOffset(float x,
 }
 
 // --------------------------------------------------------------------------------------
-// Sprite mit übergebenem Winkel rotiert darstellen in beliebiger Grösse
+// Sprites rotated with transferred angle in any size
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsSprite::RenderSpriteScaledRotated(float x,
@@ -913,61 +904,61 @@ void DirectGraphicsSprite::RenderSpriteScaledRotated(float x,
                                                      float Winkel,
                                                      D3DCOLOR Color) {
 
-    // Vertice Koordinaten
-    float l = x;           // Links
-    float r = x + width;   // Rechts
-    float o = y;           // Oben
-    float u = y + height;  // Unten
+    // Vertex coordinates
+    float l = x;           // Left
+    float r = x + width;   // Right
+    float o = y;           // Top
+    float u = y + height;  // Bottom
 
-    // Textur Koordinaten
+    // Texture coordinates
     auto [tl, tr, to, tu] = FrameUV(itsRect);
 
     VERTEX2D TriangleStrip[4];  // DKS - Added local declaration
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = Color;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
 
     DirectGraphics.SetTexture(itsTexIdx);
 
-    //----- Sprite rotieren
+    //------ Sprites rotate
 
     glm::mat4x4 matTrans, matTrans2;
 
-    // Winkel angleichen, damit er immer zwischen 0° und 360° bleibt
+    // Wrap the angle to the 0–360 degree range
     clampAngle(Winkel);
 
-    // Rotationsmatrix
+    // Rotation matrix
     glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), PI * Winkel / 180.0f, glm::vec3(0.0f, 0.0f, 1.0f));
 
-    // Transformation zum Ursprung
+    // Translate to the origin
     D3DXMatrixTranslation(&matTrans, -x - (width) / 2, -y - (height) / 2, 0.0f);
 
-    // Transformation wieder zurück
+    // Undo the transform
     D3DXMatrixTranslation(&matTrans2, x + (width) / 2, y + (height) / 2, 0.0f);
 
-    // Verschieben und rotieren
+    // Displacement and rotation
     matWorld = matRot * matTrans;
 
-    // und wieder zurück verschieben
+    // Translate back to the original position
     matWorld = matTrans2 * matWorld;
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -976,12 +967,12 @@ void DirectGraphicsSprite::RenderSpriteScaledRotated(float x,
 
     DirectGraphics.SetFilterMode(true);
 
-    // Sprite zeichnen
+    // Draw the sprite
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 
     DirectGraphics.SetFilterMode(false);
 
-    // Normale Projektions-Matrix wieder herstellen
+    // Restore the projection matrix
     matWorld = glm::mat4x4(1.0f);
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -990,47 +981,47 @@ void DirectGraphicsSprite::RenderSpriteScaledRotated(float x,
 }
 
 // --------------------------------------------------------------------------------------
-// Sonstige Funtkionen, die nicht innerhalb eines Sprite Objektes liegen
+// Sprite helper functions
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Rechteck enzeigen
+// Indicating rectangles
 // --------------------------------------------------------------------------------------
 
 void RenderRect4(float x, float y, float width, float height, D3DCOLOR c1, D3DCOLOR c2, D3DCOLOR c3, D3DCOLOR c4) {
 
-    // Vertice Koordinaten
-    float l = x;           // Links
-    float r = x + width;   // Rechts
-    float o = y;           // Oben
-    float u = y + height;  // Unten
+    // Vertex coordinates
+    float l = x;           // Left
+    float r = x + width;   // Right
+    float o = y;           // Top
+    float u = y + height;  // Bottom
 
     VERTEX2D TriangleStrip[4];  // DKS - Added local declaration
 
     TriangleStrip[0].color = c1;
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
 
     TriangleStrip[1].color = c2;
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
 
     TriangleStrip[2].color = c3;
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
 
     TriangleStrip[3].color = c4;
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
 
     DirectGraphics.SetTexture(-1);
 
-    // Rechteck zeichnen
+    // Drawing rectangles
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 }
 
 // --------------------------------------------------------------------------------------
-// Linie rendern
+// Line rendering
 // --------------------------------------------------------------------------------------
 
 void RenderLine(D3DXVECTOR2 p1, D3DXVECTOR2 p2, D3DCOLOR Color) {
@@ -1046,12 +1037,12 @@ void RenderLine(D3DXVECTOR2 p1, D3DXVECTOR2 p2, D3DCOLOR Color) {
 
     DirectGraphics.SetTexture(-1);
 
-    // Linie zeichnen
+    // Drawing line
     DirectGraphics.RendertoBuffer(GL_LINES, 1, &TriangleStrip[0]);
 }
 
 // --------------------------------------------------------------------------------------
-// Linie rendern (zwei farbig)
+// Line rendering (two colors)
 // --------------------------------------------------------------------------------------
 
 void RenderLine(D3DXVECTOR2 p1, D3DXVECTOR2 p2, D3DCOLOR Color1, D3DCOLOR Color2) {
@@ -1068,6 +1059,6 @@ void RenderLine(D3DXVECTOR2 p1, D3DXVECTOR2 p2, D3DCOLOR Color1, D3DCOLOR Color2
 
     DirectGraphics.SetTexture(-1);
 
-    // Linie zeichnen
+    // Drawing line
     DirectGraphics.RendertoBuffer(GL_LINES, 1, &TriangleStrip[0]);
 }

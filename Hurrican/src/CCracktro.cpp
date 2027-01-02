@@ -1,8 +1,8 @@
-// Datei : CCracktro.cpp
+// File : CCracktro.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Klasse für das Cracktro am Anfang
+// Class for the Cracktro at the beginning
 //
 // (c) 2004 Jörg M. Winterstein
 //
@@ -57,7 +57,7 @@ D3DCOLOR BlinkCol[] = {0xFF664400, 0xFF664400, 0xFF880000, 0xFF880000, 0xFFCC44C
                        0xFF777777, 0xFF777777, 0xFF333333, 0xFF333333, 0xFF000000, 0xFF000000};
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 CCracktro::CCracktro() {
@@ -96,10 +96,10 @@ CCracktro::CCracktro() {
 
     State = StateEnum::MAIN;
 
-}  // Konstruktor
+}  // Constructor
 
 // --------------------------------------------------------------------------------------
-// Destruktor
+// Destructor
 // --------------------------------------------------------------------------------------
 
 CCracktro::~CCracktro() {
@@ -107,10 +107,10 @@ CCracktro::~CCracktro() {
     SoundManager.UnloadSong(MUSIC::CRACKTRO);
 
     delete (pFont);
-}  // Destruktor
+}  // Destructor
 
 // --------------------------------------------------------------------------------------
-// Hauptteil
+// Main part
 // --------------------------------------------------------------------------------------
 
 void CCracktro::Main() {
@@ -119,7 +119,7 @@ void CCracktro::Main() {
     const int width = DirectGraphics.GetViewWidth();
 
     // --------------------------------------------------------------------------------------
-    // Sterne
+    // Starlings
     // --------------------------------------------------------------------------------------
 
     for (auto& star: Stars) {
@@ -132,7 +132,7 @@ void CCracktro::Main() {
     }
 
     // --------------------------------------------------------------------------------------
-    // Sinus Scroller
+    // Sine-wave scroller
     // --------------------------------------------------------------------------------------
     static float colpos = 0.0f;
     static float LogoPos = 0.0f;
@@ -168,7 +168,7 @@ void CCracktro::Main() {
         LogoPos -= TWO_PI;
 
     // --------------------------------------------------------------------------------------
-    // Logo (hinter Copper Bars)
+    // Logo behind the copper bars
     // --------------------------------------------------------------------------------------
 
     static float numsin = 0.0f;
@@ -182,7 +182,7 @@ void CCracktro::Main() {
         if (numsin > TWO_PI)
             numsin -= TWO_PI;
 
-        // Zahlen
+        // Numbers
         for (int i = 0; i < 5; i++) {
             float off = sin(numsin + i / 3.0f) * 10.0f;
             float off2 = sin(numsin + i / 3.0f + HALF_PI) * 20.0f;
@@ -192,7 +192,7 @@ void CCracktro::Main() {
     }
 
     // --------------------------------------------------------------------------------------
-    // Copper Balken
+    // Copper beams
     // --------------------------------------------------------------------------------------
 
     for (int i = 0; i < 7; i++)
@@ -206,7 +206,7 @@ void CCracktro::Main() {
     drawScroller(StaticText, ScrollPos2, ScrollOffset2, 295, 10.0f, false);
 
     // --------------------------------------------------------------------------------------
-    // Logo (vor Copper Bars)
+    // Logo in front of the copper bars
     // --------------------------------------------------------------------------------------
 
     if (!(SinPos > 0.7f && SinPos < PI + 1.0f)) {
@@ -218,7 +218,7 @@ void CCracktro::Main() {
         if (numsin > TWO_PI)
             numsin -= TWO_PI;
 
-        // Zahlen
+        // Numbers
         for (int i = 0; i < 5; i++) {
             float off = sin(numsin + i / 3.0f) * 10.0f;
             float off2 = sin(numsin + i / 3.0f + HALF_PI) * 20.0f;
@@ -254,7 +254,7 @@ void CCracktro::Main() {
         yo + 2.0f, BlinkText[fontoff], col);
 
     // --------------------------------------------------------------------------------------
-    // Kringel
+    // Draw a ring of dots around the logo
     // --------------------------------------------------------------------------------------
 
     for (int i = 0; i < 16; i++) {
@@ -262,8 +262,7 @@ void CCracktro::Main() {
                    yo + 10 + cos(SinPos + i * (TWO_PI / 16)) * 20, 4, 2, 0xFFFFFFFF);
     }
 
-    // beenden
-    //
+    // Skip the intro on input
     if (DirectInput.AnyKeyDown() || DirectInput.AnyButtonDown())
         Skip();
 }
@@ -277,13 +276,13 @@ void CCracktro::Skip(bool byMouse) {
 }
 
 // --------------------------------------------------------------------------------------
-// Ladebalken
+// Loading beams
 // --------------------------------------------------------------------------------------
 
 void CCracktro::Load() {
     static float count = 10.0f;
 
-    // farbige Balken
+    // Coloured bars
     for (int i = 0; i < (RENDERHEIGHT / 2); i++)
         RenderRect(DirectGraphics.InterfaceLeft(), static_cast<float>(i * 2), DirectGraphics.GetViewWidth(), 2,
                    ScrollCol[rand() % (static_cast<int>(sizeof(ScrollCol) / sizeof(D3DCOLOR)))]);
@@ -295,7 +294,7 @@ void CCracktro::Load() {
 }
 
 // --------------------------------------------------------------------------------------
-// Laufen lassen
+// Leave to run
 // --------------------------------------------------------------------------------------
 
 void CCracktro::Run() {

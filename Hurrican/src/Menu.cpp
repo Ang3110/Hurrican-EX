@@ -1,8 +1,8 @@
-// Datei : Menu.cpp
+// File : Menu.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Menu-Klasse für das
+// Menu class for the
 // Hurrican Hauptmenu
 //
 // (c) 2002 Jörg M. Winterstein
@@ -10,7 +10,7 @@
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #if !defined(__AROS__) && !defined(__MORPHOS__) && !defined(__amigaos4__)
@@ -39,7 +39,7 @@
 #include "Player.hpp"
 #include "Timer.hpp"
 
-// Farben für die Highscore erstellen, in der die Namen aufblinken
+// Create colors for the high score in which the names flash
 const std::array<D3DCOLOR, MAX_COLORS> HighscoreColors = {
     D3DCOLOR_RGBA(75, 75, 75, 255),
     D3DCOLOR_RGBA(105, 105, 105, 255),
@@ -142,7 +142,7 @@ const std::array<D3DCOLOR, MAX_COLORS> HighscoreColors = {
     D3DCOLOR_RGBA(75, 105, 75, 255),
     D3DCOLOR_RGBA(75, 90, 75, 255),
 
-    // Die ersten 20 nochmal ...
+    // The first 20 again...
 
     D3DCOLOR_RGBA(75, 75, 75, 255),
     D3DCOLOR_RGBA(105, 105, 105, 255),
@@ -170,7 +170,7 @@ const std::array<D3DCOLOR, MAX_COLORS> HighscoreColors = {
 };
 
 // --------------------------------------------------------------------------------------
-// Die Credits
+// Credits
 // --------------------------------------------------------------------------------------
 
 namespace {
@@ -179,7 +179,7 @@ int pendingSkill = SKILL_MEDIUM;
 }
 
 // --------------------------------------------------------------------------------------
-// Konstruktor : Menu Grafiken laden und Werte initialisieren
+// Constructor : Load menu graphics and initialize values
 // --------------------------------------------------------------------------------------
 
 namespace {
@@ -255,12 +255,20 @@ glm::vec2 DrawVolumeBar(DirectGraphicsSprite &frame, DirectGraphicsSprite &fill,
 }
 
 std::string MenuPrompt(const DirectJoystickClass *pad, MenuPadButton action, int key) {
-    return pad ? InputBinding::Pad(pad->MenuBinding(action)).Label(pad) : InputBinding::Key(key).Label(nullptr);
+    if (!pad) return InputBinding::Key(key).Label(nullptr);
+    if (action == MenuPadButton::Pause && pad->MenuBinding(action) < 0) {
+        const auto pair = pad->PauseButtons();
+        if (pair[0] < 0) return InputBinding::Key(key).Label(nullptr);
+        return InputBinding::Pad(pair[0]).Label(pad) + "+" + InputBinding::Pad(pair[1]).Label(pad) + " 0.6s";
+    }
+    return InputBinding::Pad(pad->MenuBinding(action)).Label(pad);
 }
 }  // namespace
 
 MenuClass::MenuClass(bool mouseActive) {
-    SDL_GetMouseState(&mouse.window.x, &mouse.window.y);
+    float x, y;
+    SDL_GetMouseState(&x, &y);
+    mouse.window = glm::ivec2(x, y);
     mouse.visible = mouseActive;
     MenuNebel.LoadImage("hurrican_rund.png", 512, 512, 512, 512, 1, 1);
     MenuTitel.LoadImage("hurrican-logo.png", 400, 90, 400, 90, 1, 1);
@@ -273,11 +281,7 @@ MenuClass::MenuClass(bool mouseActive) {
     // DKS - Made these members of MenuClass instead of globals in Main.cpp:
     LoadingScreen.LoadImage("loading.png", 360, 60, 360, 60, 1, 1);
     LoadingBar.LoadImage("loadingbar.png", 318, 19, 318, 19, 1, 1);
-    LoadingProgress = 0;
-    LoadingItemsToLoad = 1;
-    LoadingItemsLoaded = 0;
-
-    // Menu Werte initialisieren
+    // Initialize Menu Values
     ScrollPos = 0.0f;
 
     xpos = (640 - 373) / 2;
@@ -289,7 +293,7 @@ MenuClass::MenuClass(bool mouseActive) {
     AktuellerZustand = MENUZUSTAND_MAINMENU;
     AktuellerPunkt = MENUPUNKT_STARTGAME;
 
-    // Sterne initialisieren
+    // Initialize stars
     for (auto& star: Stars) {
         star.Count = static_cast<float>(GetRandom(628)) / 100.0f;
         star.Abstand = static_cast<float>(GetRandom(400) + 20);
@@ -299,13 +303,13 @@ MenuClass::MenuClass(bool mouseActive) {
     BlinkOffset = 0;
     BlinkCounter = 0.75f;
 
-    // Sprache feststellen und schauen, welche Grafik wir anzeigen müssen
+    // Determine language and see what graph we need to display
     if (strcmp(TextArray[TEXT::BENUTZTE_GRAFIK], "0") == 0)
-        Sprachgrafik = 0;  // deutsch ?
+        Sprachgrafik = 0;  // German?
     else
-        Sprachgrafik = 1;  // oder doch englisch ?
+        Sprachgrafik = 1;  // Or is it English?
 
-    // Highscore laden
+    // Highscore
     //
     LoadHighscore();
 
@@ -315,8 +319,7 @@ MenuClass::MenuClass(bool mouseActive) {
 }
 
 // --------------------------------------------------------------------------------------
-// Hintergrund der Menüs anzeigen
-// wird auch für den Progressbar benutzt
+// Show background of menus is also used for the Progressbar
 // --------------------------------------------------------------------------------------
 
 void MenuClass::ShowMenuBack() {
@@ -329,7 +332,7 @@ void MenuClass::ShowMenuBack() {
 
     MenuStar.SetRect(0, 0, 5, 5);
 
-    // Sterne anzeigen
+    // Showing the stars
     for (const auto& star: Stars)
         MenuStar.RenderSpriteRotated(320 - static_cast<float>(sin(star.Count) * star.Abstand),
                                      240 + static_cast<float>(cos(star.Count) * star.Abstand), star.Count,
@@ -339,12 +342,12 @@ void MenuClass::ShowMenuBack() {
 }
 
 // --------------------------------------------------------------------------------------
-// Menu anzeigen
+// Showing menu
 // --------------------------------------------------------------------------------------
 
 void MenuClass::MenuPointer::Hide() {
     if (visible)
-        SDL_ShowCursor(SDL_DISABLE);
+        SDL_HideCursor();
     visible = moved = pressed = held = back = dragging = false;
     ClearWheelFocus();
 }
@@ -385,20 +388,14 @@ void MenuClass::MenuPointer::Move(glm::ivec2 position) {
 
 void MenuClass::HandleEvent(const SDL_Event &event) {
     switch (event.type) {
-        case SDL_MOUSEMOTION: {
+        case SDL_EVENT_MOUSE_MOTION: {
             const glm::ivec2 next(event.motion.x, event.motion.y);
             if (next != mouse.window || event.motion.xrel || event.motion.yrel)
                 mouse.Move(next);
             break;
         }
-        case SDL_MOUSEBUTTONDOWN:
-            mouse.window = {event.button.x, event.button.y};
-#if !SDL_VERSION_ATLEAST(2, 0, 0)
-            if (event.button.button == SDL_BUTTON_WHEELUP || event.button.button == SDL_BUTTON_WHEELDOWN) {
-                mouse.Scroll(mouse.window, event.button.button == SDL_BUTTON_WHEELUP ? 1 : -1);
-                break;
-            }
-#endif
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            mouse.window = glm::ivec2(event.button.x, event.button.y);
             mouse.visible = true;
             mouse.ClearWheelFocus();
             if (event.button.button == SDL_BUTTON_LEFT) {
@@ -410,45 +407,30 @@ void MenuClass::HandleEvent(const SDL_Event &event) {
                 mouse.dragging = mouse.held = false;
             }
             break;
-        case SDL_MOUSEBUTTONUP:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
             if (event.button.button == SDL_BUTTON_LEFT) {
-                mouse.window = {event.button.x, event.button.y};
+                mouse.window = glm::ivec2(event.button.x, event.button.y);
                 // Later motion in the same frame must not change the released value.
                 mouse.dragPosition = mouse.window;
                 mouse.held = false;
             }
             break;
-        case SDL_KEYDOWN:
-#if SDL_VERSION_ATLEAST(2, 0, 0)
+        case SDL_EVENT_KEY_DOWN:
             if (!event.key.repeat)
-#endif
                 mouse.Hide();
             break;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        case SDL_MOUSEWHEEL: {
+        case SDL_EVENT_MOUSE_WHEEL: {
             float delta = event.wheel.y;
-#if SDL_VERSION_ATLEAST(2, 0, 18)
-            if (event.wheel.preciseY != 0)
-                delta = event.wheel.preciseY;
-#endif
-#if SDL_VERSION_ATLEAST(2, 0, 4)
             if (event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED)
                 delta = -delta;
-#endif
-#if SDL_VERSION_ATLEAST(2, 26, 0)
-            mouse.Scroll({event.wheel.mouseX, event.wheel.mouseY}, delta);
-#else
-            mouse.Scroll(mouse.window, delta);
-#endif
+            mouse.Scroll(glm::ivec2(event.wheel.mouse_x, event.wheel.mouse_y), delta);
             break;
         }
-        case SDL_WINDOWEVENT:
-            if (event.window.event == SDL_WINDOWEVENT_FOCUS_LOST || event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
-                mouse.dragging = mouse.held = mouse.pressed = mouse.back = false;
-                mouse.ClearWheelFocus();
-            }
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+            mouse.dragging = mouse.held = mouse.pressed = mouse.back = false;
+            mouse.ClearWheelFocus();
             break;
-#endif
     }
 }
 
@@ -501,12 +483,12 @@ void MenuClass::ShowMenu() {
     D3DCOLOR menucolor2 = D3DCOLOR_RGBA(255, 255, 255, alpha / 2);
     D3DCOLOR menucolor3 = D3DCOLOR_RGBA(255, 255, 255, alpha / 5);
 
-    // Hintergrund rotieren lassen
+    // Rotate the background
     ScrollPos += Timer.sync(0.1f);
 
     clampAngle(ScrollPos);
 
-    // Total löschen
+    // Total deletion
     DirectGraphics.ClearBackBuffer();
 
     ShowMenuBack();
@@ -576,7 +558,7 @@ void MenuClass::ShowMenu() {
 
     DirectGraphics.SetAdditiveMode();
 
-    // Hintergrund des Menus anzeigen
+    // Show the background of the menu
     /*if (AktuellerZustand != MENUPUNKT_CREDITS &&
         AktuellerZustand != MENUZUSTAND_ENTERNAME)
         MenuBackground.RenderSprite(xpos, ypos, 0xFFFFFFFF);*/
@@ -590,7 +572,7 @@ void MenuClass::ShowMenu() {
         pMenuFont->DrawText(left, y, label, row == AktuellerPunkt ? menucolor : menucolor2, 2);
     };
 
-    // Je nach Zustand das richtige Menu anzeigen
+    // Show the correct menu depending on the condition
     switch (AktuellerZustand) {
         case MENUZUSTAND_MAINMENU: {
             constexpr int labels[] = {TEXT::MENUE_SPIEL_STARTEN, TEXT::MENUE_SPIEL_FORTSETZEN,
@@ -827,7 +809,7 @@ void MenuClass::ShowMenu() {
                 Skills.RenderSpriteScaled(xpos + 422, y, 30, 30, entry.Skill, 0xFFFFFFFF);
             }
 
-            // Highscore-Farben blinken lassen
+            // High score colors flashing
             BlinkCounter -= Timer.getSpeedFactor();
             if (BlinkCounter < 0.0f) {
                 BlinkCounter = 0.75f;
@@ -916,7 +898,7 @@ void MenuClass::ShowMenu() {
             for (int i = 0; i < 4; ++i)
                 choice(i, ypos + OFFSET + (i + 2) * 35, TextArray[TEXT::MENUE_LEICHT + i], false);
 
-            // Skill anzeigen
+            // Show Skill
             DirectGraphics.SetColorKeyMode();
             Skills.RenderSprite(190, ypos + 165, AktuellerPunkt, 0xFFFFFFFF);
             DirectGraphics.SetAdditiveMode();
@@ -960,7 +942,7 @@ void MenuClass::ShowMenu() {
                                                   2);
             }
 
-            // Aktuelle gewähltes Savegame heller anzeigen
+            // Show current selected Savegame brighter
             // "Continue"
             auto *continueFont = scale_factor <= 1 ? pMenuFont : pDefaultFont;
             const float half = continueFont->StringLength(TextArray[TEXT::WEITER], 2) * 0.5f + 8;
@@ -990,7 +972,7 @@ void MenuClass::ShowMenu() {
 }
 
 // --------------------------------------------------------------------------------------
-// Alles machen, was da Menu betrifft, sprich, werte ändern und dann anzeigen
+// Do everything related to the menu, i.e. change values and then display
 // --------------------------------------------------------------------------------------
 
 void MenuClass::DoMenu() {
@@ -1027,12 +1009,12 @@ void MenuClass::UpdateMenu() {
         input_counter = INPUT_DELAY;
     }
 
-    // Einheitsmatrix setzen, damit das Menu richtig angezeigt wird
+    // Setting the unity matrix so that the menu is displayed correctly
     //
     glm::mat4x4 matView = glm::mat4x4(1.0f);
     g_matView = matView;
 
-    // Wird noch keine Menu Musik gespielt ?
+    // Isn't there any menu music yet?
     //
     // DKS - Added function SongIsPlaying() to SoundManagerClass:
     // if (SoundManager.CurrentSongNr != MUSIC::MENU &&
@@ -1043,7 +1025,7 @@ void MenuClass::UpdateMenu() {
         !SoundManager.SongIsPlaying(MUSIC::CREDITS))
         SoundManager.PlaySong(MUSIC::MENU, false);
 
-    // Logo einfaden
+    // logo insert
     if (RotationDir > 0)
         Rotation += Timer.sync(static_cast<float>(RotationDir * 10));
 
@@ -1052,7 +1034,7 @@ void MenuClass::UpdateMenu() {
         RotationDir = 0;
     }
 
-    // Sterne bewegen
+    // Moving stars
     //
     for (auto& star: Stars) {
         star.Count += Timer.sync(star.Ebene / 20000.0f);
@@ -1066,7 +1048,7 @@ void MenuClass::UpdateMenu() {
     if (Console.Showing)
         return;
 
-    //----- Tasten abfragen
+    //------ Query keys
 
     bool selected = false;
 
@@ -1188,7 +1170,7 @@ void MenuClass::UpdateMenu() {
         input_counter = 0.0f;
     }
 
-    // LanguageFile Info Fenster Counter runterzählen und Fenster ggf anzeigen
+    // LanguageFile Info Window Count down and display windows if necessary
     //
     if (ShowLanguageInfoCounter > 0.0f) {
         ShowLanguageInfoCounter -= Timer.sync(50.0f);
@@ -1230,7 +1212,7 @@ void MenuClass::UpdateMenu() {
         AktuellerPunkt--;
         SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
 
-        // Spieler will auf "spiel fortsetzen" wechseln, aber es läuft noch kein spiel
+        // Player wants to switch to "continue play" but no game is running yet
         //
         if (Stage == -1 && AktuellerZustand == MENUZUSTAND_MAINMENU && AktuellerPunkt == 1) {
             AktuellerPunkt = 0;
@@ -1248,7 +1230,7 @@ void MenuClass::UpdateMenu() {
         AktuellerPunkt++;
         SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
 
-        // Spieler will auf "spiel fortsetzen" wechseln, aber es läuft noch kein spiel
+        // Player wants to switch to "continue play" but no game is running yet
         //
         if (Stage == -1 && AktuellerZustand == MENUZUSTAND_MAINMENU && AktuellerPunkt == 1) {
             AktuellerPunkt = 2;
@@ -1269,12 +1251,12 @@ void MenuClass::UpdateMenu() {
         }
     }
 
-    //----- Je nach Menu-Zustand die Aktionen auswerten
+    //----- Depending on the menu state, evaluate the actions
 
     switch (AktuellerZustand) {
-        // Haupt-Menu
+        // Main menu
         case MENUZUSTAND_MAINMENU: {
-            // zurück zum Game ?
+            // Back to the game?
             if ((menuKey(DIK_ESCAPE) || joy_escape) && AuswahlPossible == true && Stage != -1) {
                 input_counter = 0.0f;
                 AktuellerPunkt = MENUPUNKT_CONTINUEGAME;
@@ -1290,7 +1272,7 @@ void MenuClass::UpdateMenu() {
             if (AktuellerPunkt > MENUPUNKT_END)
                 AktuellerPunkt = MENUPUNKT_STARTGAME;
 
-            // Menu-Punkt im Hauptmenu ausgewählt ?
+            // Menu point selected in the main menu?
             if (selected) {
                 AuswahlPossible = false;
                 switch (AktuellerPunkt) {
@@ -1334,16 +1316,16 @@ void MenuClass::UpdateMenu() {
                 }
                 SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
 
-                // Highscore wieder von Anfang an blinken lassen
+                // Highscore flashing again from the beginning
                 BlinkOffset = 0;
 
-                // Credits von Anfang an scrollen lassen
+                // Get credits scrolling from the beginning
                 CreditsOffset = 0;
                 CreditsPosition = 0;
             }
         } break;  // MAINMENU
 
-        // Sound / Musik Lautstärke wählen
+        // Choose sound / music volume
         case MENUZUSTAND_VOLUMES: {
             const int last = DirectGraphics.SupportsDisplayMenu() ? MENUPUNKT_VOLUMES_DISPLAY : MENUPUNKT_VOLUMES_DETAILS;
             if (AktuellerPunkt < 0)
@@ -1382,16 +1364,16 @@ void MenuClass::UpdateMenu() {
                 SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
             }
 
-            // zurück zum Hauptmenu ?
+            // Back to the main menu?
             if ((menuKey(DIK_ESCAPE) || joy_escape) && AuswahlPossible == true) {
                 input_counter = 0.0f;
-                SaveConfig();  // Sound Config speichern
+                SaveConfig();  // Save Sound Config
                 AuswahlPossible = false;
                 AktuellerZustand = MENUZUSTAND_MAINMENU;
                 AktuellerPunkt = MENUPUNKT_VOLUMES;
                 SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
             }
-        } break;  // Sound / Musik Lautstärke
+        } break;  // Sound / Music Volume
 
         case MENUZUSTAND_SOUND_OPTIONS: {
             AktuellerPunkt = (AktuellerPunkt + SOUND_ROW_COUNT) % SOUND_ROW_COUNT;
@@ -1407,7 +1389,7 @@ void MenuClass::UpdateMenu() {
             const bool left = menuKey(DIK_LEFT) || menuKey(DIK_NUMPAD4) || joy_left;
             const bool right = menuKey(DIK_RIGHT) || menuKey(DIK_NUMPAD6) || joy_right;
             const int direction = int(right) - int(left);
-            const Uint32 now = SDL_GetTicks();
+            const Uint64 now = SDL_GetTicks();
             if (wheelSteps || (direction && (direction != volumeAdjustmentDirection || now - volumeAdjustmentTime >= 150))) {
                 float volumes[] = {SoundManager.g_sound_vol, SoundManager.g_music_vol, SoundManager.g_menu_vol};
                 constexpr float step = 5.0f;
@@ -1527,30 +1509,30 @@ void MenuClass::UpdateMenu() {
             if (AktuellerPunkt > num_lang)
                 AktuellerPunkt = 0;
 
-            // Punkt gewählt
+            // Point selected
             //
             if (selected) {
                 AuswahlPossible = false;
 
-                // Language File gewählt ?
+                // Language File Selected?
                 if (AktuellerPunkt < num_lang) {
                     ActualLanguage = LanguageFiles[AktuellerPunkt];
                     LoadLanguage(ActualLanguage);
                     SaveConfig();
                     ShowLanguageInfoCounter = 2000.0f;
 
-                    // Sprache feststellen und schauen, welche Grafik wir anzeigen müssen
+                    // Determine language and see what graph we need to display
                     if (strcmp(TextArray[TEXT::BENUTZTE_GRAFIK], "0") == 0)
-                        Sprachgrafik = 0;  // deutsch ?
+                        Sprachgrafik = 0;  // German?
                     else
-                        Sprachgrafik = 1;  // oder doch englisch ?
+                        Sprachgrafik = 1;  // Or is it English?
 
                     AktuellerZustand = MENUZUSTAND_VOLUMES;
                     AktuellerPunkt = MENUPUNKT_VOLUMES_LANGUAGE;
                     SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
                 }
 
-                // oder nur zurück ?
+                // Or just back?
                 else {
                     AktuellerZustand = MENUZUSTAND_VOLUMES;
                     AktuellerPunkt = MENUPUNKT_VOLUMES_LANGUAGE;
@@ -1558,10 +1540,10 @@ void MenuClass::UpdateMenu() {
                 }
             }
 
-            // zurück zum Hauptmenu ?
+            // Back to the main menu?
             if ((menuKey(DIK_ESCAPE) || joy_escape) && AuswahlPossible == true) {
                 input_counter = 0.0f;
-                SaveConfig();  // Sound Config speichern
+                SaveConfig();  // Save Sound Config
                 AuswahlPossible = false;
                 AktuellerZustand = MENUZUSTAND_VOLUMES;
                 AktuellerPunkt = MENUPUNKT_VOLUMES_LANGUAGE;
@@ -1578,9 +1560,7 @@ void MenuClass::UpdateMenu() {
 
             if (control_reassignment_occuring) {
                 bool deviceChanged = joystick != remapJoystick;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
                 deviceChanged |= joystick && joystick->Instance() != remapInstance;
-#endif
                 if (KeyDown(DIK_ESCAPE) || DirectInput.AnyPauseButtonDown() || deviceChanged || mouse.back) {
                     control_reassignment_occuring = false;
                     AuswahlPossible = false;
@@ -1691,9 +1671,7 @@ void MenuClass::UpdateMenu() {
                         control_reassignment_occuring = true;
                         pendingDirection = -1;
                         remapJoystick = joystick;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-                        remapInstance = joystick ? joystick->Instance() : -1;
-#endif
+                        remapInstance = joystick ? joystick->Instance() : 0;
                         break;
                 }
             }
@@ -1707,12 +1685,12 @@ void MenuClass::UpdateMenu() {
                 AktuellerPunkt = MENUPUNKT_VOLUMES_TASTEN;
                 SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
             }
-        } break;  // Tasten
+        } break;  // Keys
 
-        // Die Credits und die Highscore
+        // The credits and the high score
         case MENUPUNKT_CREDITS:
         case MENUPUNKT_HIGHSCORES: {
-            // zurück zum Hauptmenu ?
+            // Back to the main menu?
             if (((!CommandLineParams.Arcade && menuKey(DIK_ESCAPE)) || joy_escape) && AuswahlPossible == true) {
                 input_counter = 0.0f;
 
@@ -1734,7 +1712,7 @@ void MenuClass::UpdateMenu() {
                 AktuellerZustand = MENUZUSTAND_MAINMENU;
                 SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
             }
-        } break;  // Credits und Highscore
+        } break;  // Credits and Highscore
 
         case MENUZUSTAND_ENTERNAME: {
             constexpr size_t maxNameLength = 16;
@@ -1811,9 +1789,9 @@ void MenuClass::UpdateMenu() {
                 SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
                 break;
             }
-        } break;  // Namen eingeben
+        } break;  // Enter the name
 
-        // Neues Spiel starten / Savegame laden
+        // Starting a new game / Download Savegame
         case MENUZUSTAND_STARTGAME:
         case MENUZUSTAND_SELECTSKILL:
         case MENUZUSTAND_PLAYERCOUNT:
@@ -1874,7 +1852,7 @@ void MenuClass::UpdateMenu() {
             }
         } break;
 
-        // Savegame zum Laden wählen
+        // Choose Savegame for the store
         case MENUZUSTAND_LOADGAME: {
             if (AktuellerPunkt < 0)
                 AktuellerPunkt = MAX_SAVEGAMES - 1;
@@ -1882,7 +1860,7 @@ void MenuClass::UpdateMenu() {
             if (AktuellerPunkt > MAX_SAVEGAMES - 1)
                 AktuellerPunkt = 0;
 
-            // Zurück ins New Game Menu ?
+            // Back to the New Game Menu?
             if (((!CommandLineParams.Arcade && menuKey(DIK_ESCAPE)) || joy_escape) && AuswahlPossible == true) {
                 input_counter = 0.0f;
                 AktuellerZustand = MENUZUSTAND_STARTGAME;
@@ -1890,17 +1868,16 @@ void MenuClass::UpdateMenu() {
                 AuswahlPossible = false;
             }
 
-            // Menu-Punkt ausgewählt ?
-            // Dann prüfen ob das aktuelle Savegame ein leerer Slot ist
-            // und wenn das nicht der Fall ist, dann das Savegame laden und
-            // das Spiel starten
+            // Menu point selected?
+            // Then check if the current savegame is an empty slot and if that is not the case, then load
+            // the savegame and start the game
             if (selected) {
 
                 AuswahlPossible = false;
                 SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
 
-                // Aktuell gewähltes Savegame laden, wenn es existiert
-                // bzw die Werte aus den schon geladenen Savegames übernehmen
+                // Load currently selected savegame if it exists or take over the values from the already
+                // loaded savegames
                 if (Savegames[AktuellerPunkt].Stage >= 0) {
                     RunningTutorial = false;
                     // DKS - Original order was like so:
@@ -1912,7 +1889,7 @@ void MenuClass::UpdateMenu() {
                     NUMPLAYERS = Savegames[AktuellerPunkt].Players;
                     InitNewGame();
 
-                    // Werte von Spieler auf das Savegame übertragen
+                    // Transferring Player Values to Savegame
                     Player[0].Score = Savegames[AktuellerPunkt].Score;
                     Stage = Savegames[AktuellerPunkt].Stage;
                     Skill = Savegames[AktuellerPunkt].Skill;
@@ -1937,17 +1914,17 @@ void MenuClass::UpdateMenu() {
                             Player[p].CurrentWeaponLevel[i] = Savegames[AktuellerPunkt].CurrentWeaponLevel[p][i];
                     }
 
-                    // An der Stelle im Savegame weiterspielen
+                    // Continue playing in Savegame
                     AktuellerZustand = 3; // MAINMENU ???
                     AktuellerPunkt = 0;
                     //					SoundManager.StopSong(MUSIC::MENU, false);
-                    InitNewGameLevel();  // Neues level laden
-                    SpielZustand = GameStateEnum::GAMELOOP;     // Weiterspielen
+                    InitNewGameLevel();  // Loading a new level
+                    SpielZustand = GameStateEnum::GAMELOOP;     // Continue playing
                 }
             }
         } break;  // Load Game
 
-        // Savegame zum Speichern wählen
+        // Select Savegame to save
         case MENUZUSTAND_SAVEGAME: {
             if (AktuellerPunkt < 0)
                 AktuellerPunkt = MAX_SAVEGAMES;
@@ -1955,18 +1932,18 @@ void MenuClass::UpdateMenu() {
             if (AktuellerPunkt > MAX_SAVEGAMES)
                 AktuellerPunkt = 0;
 
-            // Menu-Punkt ausgewählt ?
-            // Dann das Spiel an dem aktuell gewählten Slot speichern
-            // oder weiterspielen ohne zu speichern (je nach Auswahl)
+            // Menu point selected?
+            // Then save the game to the currently selected slot or continue playing without saving
+            // (depending on the selection)
             if (selected) {
                 AuswahlPossible = false;
                 SoundManager.PlayWave(100, 128, 11025, SOUND::CLICK);
 
-                // Bestimmtes Savegame ausgewählt
-                // Dann hier speichern
+                // Certain Savegame selected
+                // Then store it here
                 if (AktuellerPunkt < MAX_SAVEGAMES) {
-                    // Werte von Spieler auf das Savegame übertragen
-                    // Name des Save games aus aktuellem Datum und aktueller Zeit erstelen
+                    // Transferring Player Values to Savegame
+                    // Save game name from current date and time
 
                     time_t seconds = time(nullptr);
                     struct tm *ptm = localtime(&seconds);
@@ -2010,7 +1987,7 @@ void MenuClass::UpdateMenu() {
                         Savegames[AktuellerPunkt].BlitzLength[p] = Player[p].BlitzLength;
                     }
 
-                    // Prüfsumme gegen Savegame-Manipulation errechnen
+                    // Calculate checksum against savegame manipulation
 
                     Savegames[AktuellerPunkt].Pruefsumme =
                         static_cast<int>(Player[0].Energy) + static_cast<int>(Player[0].Armour) +
@@ -2023,36 +2000,35 @@ void MenuClass::UpdateMenu() {
                     Savegames[AktuellerPunkt].Pruefsumme += Player[0].BlitzLength + Player[0].PowerLines +
                                                             Player[0].Grenades + Player[0].SmartBombs + NUMPLAYERS;
 
-                    // Und Savegame in Datei schreiben
+                    // Write Savegame in file
 
-                    // Name des Savegames erstellen
+                    // Create the name of the savegame
                     std::string Buffer = std::to_string(AktuellerPunkt);
 
-                    // Versuchen, die Datei zu erstellen
-                    // nur weitermachen falls es keinen Fehler gibt
+                    // Try to create the file only if there is no error
                     std::string Name = g_save_ext + "/Savegame" + Buffer + ".save";
                     std::ofstream Datei(Name, std::ofstream::binary);
 
-                    // Fehler beim Öffnen ? Dann leeren Slot erzeugen
+                    // Error when opening? then create empty slot
                     if (!Datei) {
                         // TODO log message
                     }
 
-                    // Ansonsten Slot speichern
+                    // Otherwise save slots
                     else
                         Datei.write(reinterpret_cast<char *>(&Savegames[AktuellerPunkt]),
                                     sizeof(Savegames[AktuellerPunkt]));
 
-                    // Und Datei wieder schliessen
+                    // And close the file again.
                     Datei.close();
-                }  // Select Slot Auswahl
+                }  // Select Slot Selection
 
-                // oder Weiter/Continue  ?
+                // Next/Continue?
                 //				if (AktuellerPunkt == MAX_SAVEGAMES)
                 {
                     AktuellerZustand = 3; // MAINMENU ???
                     AktuellerPunkt = 0;
-                    InitNewGameLevel();  // Neues level laden
+                    InitNewGameLevel();  // Loading a new level
                 }
             }
         } break;  // Save Game
@@ -2063,38 +2039,37 @@ void MenuClass::UpdateMenu() {
 }
 
 // --------------------------------------------------------------------------------------
-// Savegames laden
+// Store Savegames
 // --------------------------------------------------------------------------------------
 
 void MenuClass::LoadSavegames() {
 
-    // Versuchen, die einzelnen Savegames zu laden
+    // Try loading the individual savegames
     for (int i = 0; i < MAX_SAVEGAMES; i++) {
-        // Name des Savegames erstellen
+        // Create the name of the savegame
         std::string Name = g_save_ext + "/Savegame" + std::to_string(i) + ".save";
 
-        // Versuchen, die Datei zu öffnen
-        // falls sie nicht existiert oder es eine Fehler gibt, ist der Slot noch leer
+        // Try to open the file if it does not exist or there is an error, the slot is still empty
         std::ifstream Datei(Name, std::ifstream::binary);
 
         Protokoll << "save games loaded" << std::endl;
 
-        // Fehler beim Öffnen ? Dann leeren Slot erzeugen
+        // Error when opening? then create empty slot
         //
         if (!Datei)
             Savegames[i].Stage = -1;
 
         else {
-            // Ansonsten Slot auslesen
+            // Otherwise, select slot
             //
             Datei.read(reinterpret_cast<char *>(&Savegames[i]), sizeof(Savegames[i]));
 
-            // Und Datei wieder schliessen
+            // And close the file again.
             //
             Datei.close();
-            // Checken ob die Pruefsumme noch stimmt
-            // Prüfsumme gegen Savegame-Manipulation errechnen
-            // und nur wenn diese stimmt das Savegame übernehmen
+            // Check if the amount of the fee is still correct
+            // Calculate the checksum against Savegame manipulation and only if this is true take over the
+            // Savegame
             long Pruefsumme;
 
             Pruefsumme = static_cast<int>(Savegames[i].Energy[0]) + static_cast<int>(Savegames[i].Armour[0]) +
@@ -2108,7 +2083,7 @@ void MenuClass::LoadSavegames() {
             Pruefsumme += Savegames[i].BlitzLength[0] + Savegames[i].PowerLines + Savegames[i].Grenades +
                           Savegames[i].SmartBombs + Savegames[i].Players;
 
-            // Pruefsumme stimmt nicht mehr ? Dann Savegame zum leeren Slot machen
+            // Then Savegame is an empty slot
             //
             if (Pruefsumme != Savegames[i].Pruefsumme)
                 Savegames[i].Stage = -1;
@@ -2117,7 +2092,7 @@ void MenuClass::LoadSavegames() {
 }
 
 // --------------------------------------------------------------------------------------
-// Savegames anzeigen
+// Show Savegames
 // --------------------------------------------------------------------------------------
 
 // DKS - Altered to allow scaled fonts on low resolution devices
@@ -2144,7 +2119,7 @@ void MenuClass::ShowSavegames(int Highlight) {
     pDefaultFont->DrawTextCenterAlign(col2_off_x, title_bar_off_y, TextArray[TEXT::SAVE_SPIELER], 0xFFFFFFFF, 0);
     pDefaultFont->DrawTextCenterAlign(col3_off_x, title_bar_off_y, TextArray[TEXT::SAVE_DATUM], 0xFFFFFFFF, 0);
 
-    // Alle Savegames anzeigen
+    // Show all Savegames
     for (int i = 0; i < MAX_SAVEGAMES; i++) {
         mouse.Target(i, col1_off_x - 44, savegames_off_y + i * line_off_y - 1, col3_off_x + 117 * scale_factor, line_off_y);
         D3DCOLOR col;
@@ -2152,14 +2127,14 @@ void MenuClass::ShowSavegames(int Highlight) {
             col = 0xFFFFFFFF;
         else
             col = 0x80FFFFFF;
-        // Stage anzeigen
+        // Show Stage
         //
         if (Savegames[i].Stage >= 0) {
             std::string buffer = std::to_string(Savegames[i].Stage);
             pDefaultFont->DrawTextCenterAlign(col1_off_x, savegames_off_y + i * line_off_y, buffer.c_str(), col, 0);
         }
 
-        // Spieler anzeigen
+        // Showing players
         //
         if (Savegames[i].Stage >= 0) {
             std::string buffer = std::to_string(Savegames[i].Players);
@@ -2168,7 +2143,7 @@ void MenuClass::ShowSavegames(int Highlight) {
 
         // DKS - This was duplicate code that I removed, it did nothing different than above.. obvious bug
         /*
-        // Skill anzeigen
+        // Show Skill
         //
         if (Savegames[i].Stage >= 0)
         {
@@ -2177,12 +2152,12 @@ void MenuClass::ShowSavegames(int Highlight) {
         }
         */
 
-        // Ist ein Savegame gefunden worden ?
+        // Has a Savegame been found?
         if (Savegames[i].Stage >= 0) {
             pDefaultFont->DrawTextCenterAlign(col3_off_x, savegames_off_y + i * line_off_y, Savegames[i].Name, col, 0);
         }
 
-        // oder ist dort noch ein leerer Slot ?
+        // Or is there still an empty slot?
         else {
             pDefaultFont->DrawTextCenterAlign(320, savegames_off_y + i * line_off_y, TextArray[TEXT::SAVE_LEER], col, 0);
         }
@@ -2190,7 +2165,7 @@ void MenuClass::ShowSavegames(int Highlight) {
 }
 
 // --------------------------------------------------------------------------------------
-// Highscore checksum
+// High score checksum
 // --------------------------------------------------------------------------------------
 namespace {
 int32_t ScoreChecksum(const HighscoreStruct &entry) {
@@ -2298,7 +2273,7 @@ void MenuClass::SubmitScore(const std::string &name) {
 }
 
 // --------------------------------------------------------------------------------------
-// Infos aus der Language Datei anzeigen lassen (Zeile 1 - 8)
+// Show information from the language file (line 1 - 8)
 // --------------------------------------------------------------------------------------
 
 // DKS - Fixed displaying language info with scaled fonts, made rectangle drawing smarter and sized dynamically
@@ -2350,7 +2325,7 @@ void MenuClass::ShowLanguageInfo() {
 }  // ShowLanguageInfo
 
 // --------------------------------------------------------------------------------------
-// Prüfen obs eine neue Highscore gibt
+// Check if there is a new highscore
 // --------------------------------------------------------------------------------------
 
 void MenuClass::CheckForNewHighscore() {
@@ -2376,32 +2351,8 @@ void MenuClass::CheckForNewHighscore() {
 // Progress bar
 // --------------------------------------------------------------------------------------
 
-void MenuClass::ResetProgressBar() {
-    LoadingProgress = 318.0f;
-}
-
-void MenuClass::StartProgressBar(int items) {
-    LoadingProgress = 0.0f;
-    LoadingItemsToLoad = static_cast<float>(items);
-    LoadingItemsLoaded = 0;
-}
-
-bool MenuClass::UpdateLoadingProgress(bool finished) {
-    if (!finished) {
-        ++LoadingItemsLoaded;
-        if (LoadingItemsToLoad > 0)
-            LoadingProgress = std::min(318.0f, LoadingItemsLoaded * 318.0f / LoadingItemsToLoad);
-    }
-
-    const Uint32 now = SDL_GetTicks();
-    if (!finished && LoadingItemsLoaded != 1 && now - LastLoadingFrame < 33)
-        return false;
-    LastLoadingFrame = now;
-    return true;
-}
-
 void MenuClass::DrawProgressBar() {
     LoadingScreen.RenderSprite((RENDERWIDTH - 360) / 2, (RENDERHEIGHT - 60) / 2 + 5, 0x88FFFFFF);
-    LoadingBar.SetRect(0, 0, static_cast<int>(LoadingProgress), 19);
+    LoadingBar.SetRect(0, 0, loading.width(), 19);
     LoadingBar.RenderSprite((RENDERWIDTH - 318) / 2, (RENDERHEIGHT - 19) / 2 + 5, 0x88FFFFFF);
 }

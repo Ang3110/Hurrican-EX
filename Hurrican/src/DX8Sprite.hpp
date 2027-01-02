@@ -1,9 +1,8 @@
-// Datei : DX8Sprite.hpppp
+// File : DX8Sprite.hpppp
 
 // --------------------------------------------------------------------------------------
 //
-// DX8 Sprite Klasse
-// zum laden und anzeigen von dx8 Surfaces und D3DSprites
+// DX8 Sprite Class to load and display dx8 Surfaces and D3DSprites
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -13,7 +12,7 @@
 #define _DX8SPRITE_HPP_
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include <map>
@@ -21,21 +20,20 @@
 #include "DX8Graphics.hpp"
 
 // --------------------------------------------------------------------------------------
-// Sprite Klasse für das Laden und Anzeigen
-// von Sprites (MIT Colorkey und anderen Effekten, hoffentlich schnell :)
-// mit Hilfe von Vertices und Texturen drübergeklebt
+// Sprite class for loading and displaying sprites (WIT Colorkey and other effects, hopefully fast :)
+// glued over it with the aid of vertices and textures
 // --------------------------------------------------------------------------------------
 
 class DirectGraphicsSprite {
   public:
     // DKS - Moved itsRect to the top, since it is used most-frequently:
-    RECT_struct itsRect;  // zu zeigender Ausschnitt
+    RECT_struct itsRect;  // detail to be shown
 
     // DKS - Made these shorts instead of ints:
-    int16_t itsXFrameCount;  // Frameanzahl in X-Richtung
-    int16_t itsYFrameCount;  // Frameanzahl in Y-Richtung
-    int16_t itsXFrameSize;   // Framegrösse in X-Richtung
-    int16_t itsYFrameSize;   // Framegrösse in Y-Richtung
+    int16_t itsXFrameCount;  // Number of frames in the X direction
+    int16_t itsYFrameCount;  // Number of frames in the Y direction
+    int16_t itsXFrameSize;   // Frame size in the X direction
+    int16_t itsYFrameSize;   // Frame size in the Y direction
 
     // DKS - Textures are now accessed through an index passed to TexturesystemClass:
     int16_t itsTexIdx;  // Index to pass to SetTexture()
@@ -56,7 +54,7 @@ class DirectGraphicsSprite {
     //      lots of RAM needlessly. Also, when in debug-mode, it is a bounds-
     //      checked wrapper to a vector, as I found the game was accessing
     //      past its end in Projectiles.cpp and Partikelsystem.cpp
-    // RECT_struct				itsPreCalcedRects[256];				// vorberechnete Ausschnitte für die Frames
+    // RECT_struct				itsPreCalcedRects[256];				// Pre-calculated sections for the frames
 #ifndef NDEBUG
     class BoundCheckedArray {
       public:
@@ -81,7 +79,7 @@ class DirectGraphicsSprite {
     BoundCheckedArray itsPreCalcedRects;
 #else
     // DKS - When not in debug-mode, this is the pointer to the dynamically allocated array of RECTs
-    RECT_struct *itsPreCalcedRects;  // vorberechnete Ausschnitte für die Frames
+    RECT_struct *itsPreCalcedRects;  // Pre-calculated sections for the frames
 #endif
 
     DirectGraphicsSprite()
@@ -101,30 +99,30 @@ class DirectGraphicsSprite {
         itsRect.top = itsRect.bottom = itsRect.left = itsRect.right = 0;
     }
 
-    ~DirectGraphicsSprite();  // Textur freigeben
+    ~DirectGraphicsSprite();  // Release texture
 
-    bool LoadImage(const std::string &filename,  // Laden des Bildes "Filename"
+    bool LoadImage(const std::string &filename,  // Loading the picture "Filename"
                    uint16_t xs,
                    uint16_t ys,
                    uint16_t xfs,
-                   uint16_t yfs,  // x/y Size und Framegrösse
+                   uint16_t yfs,  // x/y size and frame size
                    uint16_t xfc,
-                   uint16_t yfc,  // Frameanzahl
+                   uint16_t yfc,  // Frame number
                    TextureLayout layout = TextureLayout::Sprite);
 
     // DKS - Made inline
     void SetRect(const int32_t left,
                  const int32_t top,
                  const int32_t right,
-                 const int32_t bottom)  // Neuen Ausschnitt setzen
+                 const int32_t bottom)  // Setting a new cutout
     {
-        itsRect.left = left;      // Linker  Rand
-        itsRect.right = right;    // Rechter Rand
-        itsRect.top = top;        // Oberer  Rand
-        itsRect.bottom = bottom;  // Unterer Rand
+        itsRect.left = left;      // Left margin
+        itsRect.right = right;    // Right edge
+        itsRect.top = top;        // Upper edge
+        itsRect.bottom = bottom;  // Lower edge
     }
 
-    void RenderSprite(float x, float y, D3DCOLOR Color);  // Sprite rendern
+    void RenderSprite(float x, float y, D3DCOLOR Color);  // Sprite rendering
 
     void RenderSprite(float x,
                       float y,
@@ -132,43 +130,43 @@ class DirectGraphicsSprite {
                       D3DCOLOR c1,
                       D3DCOLOR c2,
                       D3DCOLOR c3,
-                      D3DCOLOR c4);  // Sprite rendern mit vier farbigen Eckpunkten
+                      D3DCOLOR c4);  // Sprite render with four colored vertices
 
     void RenderMirroredSprite(float x,
-                              float y,  // Sprite spiegelverkehrt rendern
+                              float y,  // Sprite mirrored
                               D3DCOLOR Color);
     void RenderMirroredSprite(float x,
-                              float y,  // Sprite Vertikal spiegelverkehrt rendern
+                              float y,  // Sprite Vertically inverted render
                               D3DCOLOR Color,
                               bool h,
                               bool v);
 
     // DKS - Inlined:
     void RenderSprite(float x, float y, int Anim, D3DCOLOR Color) {
-        // Ausschnitt einstellen
+        // Set the source rectangle
         Anim %= 255;
         itsRect = itsPreCalcedRects[Anim];
 
-        // Und Sprite rendern
+        // And the sprite rendering
         RenderSprite(x, y, Color);
     }
 
     void RenderMirroredSprite(float x, float y, int Anim, D3DCOLOR Color) {
-        // Ausschnitt einstellen
+        // Set the source rectangle
         Anim %= 255;
         itsRect = itsPreCalcedRects[Anim];
 
-        // Und Sprite rendern
+        // And the sprite rendering
         RenderMirroredSprite(x, y, Color);
     }
 
     // DKS - Inlined:
     void RenderSprite(float x, float y, int Anim, D3DCOLOR Color, bool mirrored) {
-        // Ausschnitt einstellen
+        // Set the source rectangle
         Anim %= 255;
         itsRect = itsPreCalcedRects[Anim];
 
-        // Und Sprite rendern
+        // And the sprite rendering
         if (!mirrored)
             RenderSprite(x, y, Color);
         else
@@ -176,13 +174,13 @@ class DirectGraphicsSprite {
     }
 
     void RenderSpriteScaled(float x,
-                            float y,  // Sprite in beliebiger Grösse
+                            float y,  // Sprites of any size
                             int width,
                             int height,
                             D3DCOLOR col);
 
     void RenderSpriteScaled(float x,
-                            float y,  // Sprite in beliebiger Grösse mit Animationsphase
+                            float y,  // Sprite in any size with animation phase
                             int width,
                             int height,
                             int Anim,
@@ -190,12 +188,12 @@ class DirectGraphicsSprite {
 
     void RenderSpriteRotated(float x,
                              float y,
-                             float Winkel,  // Sprite rotiert darstellen
+                             float Winkel,  // Representing Sprites Rotated
                              D3DCOLOR Color);
 
     void RenderSpriteRotated(float x,
                              float y,
-                             float Winkel,  // Sprite rotiert mit animphase gespiegelt darstellen
+                             float Winkel,  // Sprite rotates with animation mirrored
                              int Anim,
                              D3DCOLOR Color,
                              bool mirror);
@@ -203,20 +201,20 @@ class DirectGraphicsSprite {
     // DKS - Inlined:
     void RenderSpriteRotated(float x,
                              float y,
-                             float Winkel,  // Sprite rotiert mit animphase darstellen
+                             float Winkel,  // Sprite rotates with animphase
                              int Anim,
                              D3DCOLOR Color) {
-        // Ausschnitt einstellen
+        // Set the source rectangle
         Anim %= 255;
         itsRect = itsPreCalcedRects[Anim];
 
-        // Und Sprite rendern
+        // And the sprite rendering
         RenderSpriteScaledRotated(x, y, static_cast<float>(itsRect.right - itsRect.left), static_cast<float>(itsRect.bottom - itsRect.top),
                                   Winkel, Color);
     }
 
     void RenderSpriteScaledRotated(float x,
-                                   float y,  // beliebige Grösse und rotiert
+                                   float y,  // any size and rotate
                                    float width,
                                    float height,
                                    float Winkel,
@@ -224,7 +222,7 @@ class DirectGraphicsSprite {
 
     void RenderSpriteRotatedOffset(float x,
                                    float y,
-                                   float Winkel,  // Sprite rotiert darstellen mit Verschiebung
+                                   float Winkel,  // Sprite rotates with displacement
                                    float offx,
                                    float offy,
                                    D3DCOLOR Color,
@@ -232,12 +230,12 @@ class DirectGraphicsSprite {
 };
 
 // --------------------------------------------------------------------------------------
-// Prototypen von sonstigen Funktionen
+// Prototypes of other functions
 // --------------------------------------------------------------------------------------
 
 void RenderRect4(float x,
                  float y,
-                 float width,  // Rechteck anzeigen mit 4 farbigen Ecken
+                 float width,  // Show rectangles with 4 colored corners
                  float height,
                  D3DCOLOR c1,
                  D3DCOLOR c2,
@@ -250,10 +248,10 @@ static inline void RenderRect(float x, float y, float width, float height, D3DCO
 }
 
 void RenderLine(D3DXVECTOR2 p1,
-                D3DXVECTOR2 p2,  // Linie rendern
+                D3DXVECTOR2 p2,  // Line rendering
                 D3DCOLOR Color);
 void RenderLine(D3DXVECTOR2 p1,
-                D3DXVECTOR2 p2,  // Linie rendern (zwei farbig)
+                D3DXVECTOR2 p2,  // Line rendering (two colors)
                 D3DCOLOR Color1,
                 D3DCOLOR Color2);
 
@@ -264,7 +262,7 @@ static inline bool SpriteCollision(const float x1,
                                    const float x2,
                                    const float y2,
                                    const RECT_struct &rect2) {
-    // Kollision der Bounding-Boxes ?
+    // Collision of Bounding Boxes?
     if (x1 + rect1.left < x2 + rect2.right && x2 + rect2.left < x1 + rect1.right &&
         y1 + rect1.top < y2 + rect2.bottom && y2 + rect2.top < y1 + rect1.bottom)
         return true;

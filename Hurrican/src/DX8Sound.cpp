@@ -1,9 +1,8 @@
-// Datei : DX8Sound.cpp
+// File : DX8Sound.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// SoundManager
-// zum Abspielen von Wave-Dateien und Musikstücken mit Hilfe der FMOD Library
+// Play sound effects and music through the SDL3 mixer
 //
 //
 // (c) 2002 Jörg M. Winterstein
@@ -18,7 +17,7 @@
 ********************************************************************************/
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include <algorithm>
@@ -38,17 +37,17 @@ namespace fs = std::filesystem;
 constexpr int MIXRATE = 48000;
 
 //---------------------------------------------------------------------------------------
-// Funktionsdefinitionen
+// Functional definitions
 //---------------------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------------------
 // Name			: InitFMOD
-// Aufgabe		: FMOD Initialisieren
-// Rückgabewert	: true bei Erfolg, false bei nicht-Erfolg
-// Parameter	: keine
+// Initialize audio
+// Return true on success
+// No parameters
 //---------------------------------------------------------------------------------------
 bool SoundManagerClass::InitFMOD(SOUNDMANAGER_PARAMETERS smpp) {
-    Protokoll << "Initializing SDL_mixer" << std::endl;
+    Protokoll << "Initializing SDL3_mixer" << std::endl;
 
     return SOUND_Init(smpp.Mixrate, smpp.MaxSoftwareChannels, smpp.Flags);
 }
@@ -87,9 +86,9 @@ void SoundManagerClass::UpdateChannels() {
                 }
 
                 switch (channels[i].fade_mode) {
-                    // einfaden
+                    // Fade in
                     case FadeModeEnum::IN: {
-                        // Volume erhöhen
+                        // Increase volume
                         float new_vol = channels[i].vol;
 
                         // DKS - In the place where this is used (mainly wind sound in 4th level,
@@ -99,20 +98,20 @@ void SoundManagerClass::UpdateChannels() {
                         // channels[i].vol += Timer.sync(30.0f);
                         new_vol += Timer.sync(2.5f);
 
-                        // maximum? Dann fading anhalten
+                        // Stop fading at full volume
                         //
                         if (new_vol > 100.0f) {
                             new_vol = 100.0f;
                             channels[i].fade_mode = FadeModeEnum::NON;
                         }
 
-                        // Lautstärke setzen
+                        // Set the volume
                         SetChannelVolume(i, new_vol);
                     } break;
 
-                    // ausfaden
+                    // Fade out
                     case FadeModeEnum::OUT: {
-                        // Volume verringern
+                        // Decrease volume
 
                         float new_vol = channels[i].vol;
                         // DKS - In the place where this is used (mainly wind sound in 4th level,
@@ -122,7 +121,7 @@ void SoundManagerClass::UpdateChannels() {
                         // new_vol -= Timer.sync(30.0f);
                         new_vol -= Timer.sync(2.5f);
 
-                        // < 0 ? Dann anhalten
+                        // Stop at zero volume
                         if (new_vol < 0.0f) {
                             StopChannel(i);
                         } else {
@@ -153,7 +152,7 @@ void SoundManagerClass::Update3DChannel(int ch) {
         vol = 0;
     else {
         int pan;
-        // Sound links oder rechts vom Spieler ?
+        // Is the sound to the left or right of the player?
         if (channels[ch].xpos < Player[0].xpos + 45) {
             pan = 128 - (100 - vol);
             if (pan < 0)
@@ -174,19 +173,19 @@ void SoundManagerClass::Update3DChannel(int ch) {
 
 // DKS - Added:
 void SoundManagerClass::UpdateSongs() {
-    // Songs durchgehen und bei Bedarf faden
+    // Update fades for active tracks
     for (int i = 0; i < MAX_SONGS; ++i) {
-        // Spielt der Song garnicht ? Dann brauchen wir ihn auch nicht zu bearbeiten =)
+        // Skip tracks that are not playing
 
-        // Fadet der Song grade ?
+        // Is the track fading?
         if (songs[i].fade_speed != 0.0f) {
             if (SongIsPlaying(i)) {
                 songs[i].vol += Timer.sync(songs[i].fade_speed);
 
-                // Grenze Überschritten ?
+                // Reached the limit?
                 if ((songs[i].fade_speed > 0.0f && songs[i].vol >= songs[i].fade_end_vol) ||
                     (songs[i].fade_speed < 0.0f && songs[i].vol <= songs[i].fade_end_vol)) {
-                    // Beim Anhalten des Songs ausschalten oder pausieren ?
+                    // Stop or pause at the end of the fade?
                     if (songs[i].fade_speed < 0.0f)
                         StopSong(i, songs[i].pause_when_fade_ends);
 
@@ -216,7 +215,7 @@ void SoundManagerClass::UpdateSongs() {
 }
 
 //---------------------------------------------------------------------------------------
-// Klassen-Definition (SoundManager)
+// Sound manager
 //---------------------------------------------------------------------------------------
 
 // DKS - added
@@ -248,24 +247,24 @@ void SoundManagerClass::Exit() {
     StopSongs();
     StopSounds();
 
-    // Songs freigeben
+    // Free the tracks
     for (int i = 0; i < MAX_SONGS; ++i)
         UnloadSong(i);
 
-    // Sounds freigeben
+    // Free sound effects
     for (int i = 0; i < MAX_SOUNDS; ++i)
         UnloadWave(i);
 
-    // FSOUND beenden
+    // Close the mixer
     SOUND_Close();
 }
 
 //---------------------------------------------------------------------------------------
 // Name			: SetVolumes
-// Aufgabe		: neue globale Volumes setzen
-// Rückgabewert	: keiner
-// Parameter	: Sound		neue Sound-Lautstärke
-//				  Musik		neue Musik-Lautstärke
+// Update master volume settings
+// No return value
+// Parameters: Sound new sound volume
+//				  Music new music volume
 //---------------------------------------------------------------------------------------
 
 void SoundManagerClass::SetVolumes(float sound_vol, float music_vol, float menu_vol) {
@@ -290,9 +289,9 @@ void SoundManagerClass::SetVolumes(float sound_vol, float music_vol, float menu_
 
 //---------------------------------------------------------------------------------------
 // Name			: LoadSong
-// Aufgabe		: Song laden
-// Rückgabewert	: Liefert Integer Wert der Arraypos des Songs zurück, -1 bei Fehler
-// Parameter	: Filename	Name des zu ladenden Songs
+// Load a track
+// Return value : Returns integer value of the song's arraypos, -1 for error
+// Parameter : Filename Name of the song to be loaded
 //---------------------------------------------------------------------------------------
 
 // DKS - Added default parameter 'loop' to specify if the song should loop, and
@@ -305,7 +304,7 @@ void SoundManagerClass::LoadSong(const std::string &filename, int nr, bool loop 
 
     std::string fullpath;
 
-    // Zuerst checken, ob sich der Song in einem MOD-Ordner befindet
+    // Look in the custom level directory first
     if (CommandLineParams.RunOwnLevelList) {
         fullpath =
             g_storage_ext + "/levels/" + std::string(CommandLineParams.OwnLevelList) + "/" + filename;
@@ -313,7 +312,7 @@ void SoundManagerClass::LoadSong(const std::string &filename, int nr, bool loop 
             goto loadfile;
     }
 
-    // Dann checken, ob sich das File im Standard Ordner befindet
+    // Fall back to the default directory
     fullpath = g_storage_ext + "/data/music/" + filename;
     if (fs::exists(fullpath) && fs::is_regular_file(fullpath))
         goto loadfile;
@@ -328,7 +327,7 @@ loadfile:
 
     songs[nr].data = MUSIC_LoadSong(fullpath.c_str());
 
-    // Fehler beim Laden ?
+    // Did loading fail?
     //
     if (!songs[nr].data) {
         Protokoll << "\n-> NULL ptr returned from MUSIC_LoadSong() loading song file\n\t" << fullpath << std::endl;
@@ -348,10 +347,9 @@ loadfile:
 
 //---------------------------------------------------------------------------------------
 // Name			: PlaySong
-// Aufgabe		: Song abspielen
-// Rückgabewert	: keiner
-// Parameter	: nr		Array-Nummer des Songs
-//				  resuming_paused_song      Neu starten oder Pause aufheben
+// Task : Playing the song
+// No return value
+// Parameter : nr array number of the song resuming_paused_song Restart or cancel pause
 //---------------------------------------------------------------------------------------
 
 void SoundManagerClass::PlaySong(int nr, bool resuming_paused_song) {
@@ -362,19 +360,19 @@ void SoundManagerClass::PlaySong(int nr, bool resuming_paused_song) {
 
     SetSongVolume(nr, resuming_paused_song ? songs[nr].vol : 100.0f);
     if (resuming_paused_song) {
-        MUSIC_SetPaused(songs[nr].data, false);  // oder Pause aufheben ?
+        MUSIC_SetPaused(songs[nr].data, false);  // Or cancel the pause?
     } else {
         // DKS - Added looped parameter under SDL to specify if the song plays looped or not:
-        MUSIC_PlaySong(songs[nr].data, songs[nr].looped);  // Von vorne abspielen ?
+        MUSIC_PlaySong(songs[nr].data, songs[nr].looped);  // Playing from the front?
     }
 }
 
 //---------------------------------------------------------------------------------------
 // Name			: StopSong
-// Aufgabe		: Song anhalten
-// Rückgabewert	: false, wenn der Song nicht exisitert, sonst true
-// Parameter	: Nr		Array-Nummer des Songs
-//				  Paused	Ganz anhalten oder pausieren
+// Task : stopping song
+// Return value : false if the song does not exist, otherwise true
+// Parameter : No array number of the song
+//				  Paused Whole stop or pause
 //---------------------------------------------------------------------------------------
 
 void SoundManagerClass::StopSong(int nr, bool paused) {
@@ -386,9 +384,9 @@ void SoundManagerClass::StopSong(int nr, bool paused) {
     // DKS - Added check for SongIsPlaying:
     if (SongIsPlaying(nr)) {
         if (paused)
-            MUSIC_SetPaused(songs[nr].data, true);  // oder nur pausieren ?
+            MUSIC_SetPaused(songs[nr].data, true);  // Or just pause?
         else
-            MUSIC_StopSong(songs[nr].data);  // Ganz anhalten ?
+            MUSIC_StopSong(songs[nr].data);  // Stop it all?
     }
 
     // DKS - Added boolean to specify if a song is paused or not:
@@ -408,9 +406,9 @@ void SoundManagerClass::UnloadSong(int nr) {
 }
 
 //---------------------------------------------------------------------------------------
-// Name			: StopAllSongs
-// Aufgabe		: Alle gespielten Songs werden angehalten
-// Rückgabewert	: keiner
+// Name: StopAllSongs
+// Task : All songs played are stopped
+// No return value
 //---------------------------------------------------------------------------------------
 
 void SoundManagerClass::StopSongs() {
@@ -419,9 +417,9 @@ void SoundManagerClass::StopSongs() {
 }
 
 //---------------------------------------------------------------------------------------
-// Name			: StopAllSounds
-// Aufgabe		: Alle Sounds stoppen
-// Rückgabewert	: keiner
+// Name: StopAllSounds
+// Task : Stop all sounds
+// No return value
 //---------------------------------------------------------------------------------------
 
 void SoundManagerClass::StopSounds() {
@@ -435,11 +433,11 @@ void SoundManagerClass::StopSounds() {
 }
 
 //---------------------------------------------------------------------------------------
-// Name			: SetSongVolume
-// Aufgabe		: Lautstärke eines Songs setzen
-// Rückgabewert	: keiner
-// Parameter	: Nr		Array-Nummer des Songs
-//				  Volume	Zu setzende Lautstärke
+// Name: SetSongVolume
+// Task : Setting the volume of a song
+// No return value
+// Parameter : No array number of the song
+//				  Volume volume to be set
 //---------------------------------------------------------------------------------------
 
 void SoundManagerClass::SetSongVolume(int nr, float volume) {
@@ -461,9 +459,9 @@ void SoundManagerClass::ResetAllSoundVolumes() {
 
 //---------------------------------------------------------------------------------------
 // Name			: Update
-// Aufgabe		: Songs bei Bedarf faden und benutzte Channels zählen usw
-// Rückgabewert	: keiner
-// Parameter	: keine
+// Task : Counting songs as needed and used channels, etc.
+// No return value
+// No parameters
 //---------------------------------------------------------------------------------------
 
 void SoundManagerClass::Update() {
@@ -471,7 +469,7 @@ void SoundManagerClass::Update() {
     UpdateSongs();
 
 #ifndef NDEBUG
-    // Anzahl benutzter Channels zählen
+    // Number of channels used counts
     //
     int channels_in_use = 0;
     for (int i = 0; i < num_channels; ++i)
@@ -485,16 +483,16 @@ void SoundManagerClass::Update() {
 
 //---------------------------------------------------------------------------------------
 // Name			: FadeSong
-// Aufgabe		: Fadet einen Song ein/aus und hält danach an bzw pausiert
-// Rückgabewert	: keiner
-// Parameter	: Nr			Nummer des Songs
-//				  Speed			Geschwindigkeit und Richtung des Fades
-//				  End			Grenze des Fadens
+// Task : Fade a song on/off and then stop or pause
+// No return value
+// Parameter : No. of the song
+//				  Speed speed and direction of the fade
+//				  End boundary of the fade
 //---------------------------------------------------------------------------------------
 // DKS - Added parameter pause_when_fade_ends
 void SoundManagerClass::FadeSong(int nr, float speed, int end, bool pause_when_fade_ends) {
-    // Einfaden ? Dann ggf den Song erst mal starten, je nach Angabe
-    // neu von Anfang an oder Pausierung aufheben
+    // Then, if necessary, start the song first, depending on the indication new from the beginning or
+    // cancel pause
 
     // DKS - If speed of fade is positive, that indicates a song is fading back in and it
     //      must either be paused or restarted:
@@ -510,9 +508,9 @@ void SoundManagerClass::FadeSong(int nr, float speed, int end, bool pause_when_f
 
 //---------------------------------------------------------------------------------------
 // Name			: FadeWave
-// Aufgabe		: Wave ein/ausfadem
-// Rückgabewert	: keiner
-// Parameter	: Nr			Nummer des Waves
+// Task : Wave on/off
+// No return value
+// Parameter : Wave number
 //				  Mode			FadeMode
 //---------------------------------------------------------------------------------------
 // DKS - altered extensively, it now fades waves of specified "nr" on all channels:
@@ -553,7 +551,7 @@ void SoundManagerClass::LoadWave(const std::string &filename, int nr, bool loope
     if (sounds[nr].data)
         UnloadWave(nr);
 
-    // Zuerst checken, ob sich der Sound in einem MOD-Ordner befindet
+    // First check if the sound is in a MOD folder
     if (CommandLineParams.RunOwnLevelList) {
         // sprintf_s(Temp, "%s/levels/%s/%s", g_storage_ext, CommandLineParams.OwnLevelList, Filename);
         fullpath =
@@ -576,33 +574,25 @@ loadfile:
     sounds[nr].data =
         SOUND_Sample_Load(nr, fullpath.c_str(), (looped ? FSOUND_LOOP_NORMAL : FSOUND_LOOP_OFF), 0, 0);
 
-    // Fehler beim Laden ?
+    // Did loading fail?
     if (!sounds[nr].data)
         Protokoll << "\n-> Error: NULL returned from SOUND_Sample_Load, loading " << filename << std::endl;
 
     sounds[nr].looped = looped;
 
-    // DisplayLoadInfo(Buffer);
-    std::string loadinfo_str = std::string(TextArray[TEXT::LADE_WAVE]) + filename +
-                               std::string(TextArray[TEXT::LADEN_ERFOLGREICH]) + std::string("\n");
-    DisplayLoadInfo(loadinfo_str.c_str());
+    DisplayLoadInfo();
 }
 
-// DKS - Altered extensively:
-// NOTE: there are two versions here , one for DirectX/FMod that uses the
-//       freq parameter, and another that doesn't take the freq
-//       parameter, since SDL_mixer doesn't support pitch-changing.
-//       Macro in DX8Sound.h converts PlayWave() calls in the game.
-int SoundManagerClass::PlayWave_SDL(int vol, int pan, int nr) {
-    // hört man den Sound überhaupt ?
+int SoundManagerClass::PlayWave(int vol, int pan, int frequency, int nr) {
+    // Do you hear the sound at all?
     if ((nr == SOUND::CLICK ? g_menu_vol : g_sound_vol) == 0.0f || !sounds[nr].data ||
         (SpielZustand == GameStateEnum::GAMELOOP && Player[0].GameOverTimer > 0.0f))
         return -1;
 
-    // Sound spielen
+    // Playing sound
     // DKS - Added looped boolean parameter for SDL port's fmod wrapper, so that
     //       it no longer has to keep track of which sounds are looped:
-    int channel = SOUND_PlaySound(FSOUND_FREE, sounds[nr].data, sounds[nr].looped);
+    int channel = SOUND_PlaySound(FSOUND_FREE, sounds[nr].data, sounds[nr].looped, frequency);
 
     if (channel < 0) {
 #ifndef NDEBUG
@@ -620,8 +610,7 @@ int SoundManagerClass::PlayWave_SDL(int vol, int pan, int nr) {
         num_channels = channel + 1;
     }
 
-    // Und Werte für den Channel, in dem er gespielt wird, setzen
-    // DKS - SetFrequency not supported under SDL:
+    // And set values for the channel in which it is played
 
     channels[channel].paused = false;
     channels[channel].sound_num = nr;
@@ -642,16 +631,12 @@ int SoundManagerClass::PlayWave_SDL(int vol, int pan, int nr) {
 
 //---------------------------------------------------------------------------------------
 // Name			: PlayWave3D
-// Aufgabe		: Spielt eine Wave Datei, je nach Spieler Abstand lauter oder leiser
-//				  und setzt das panning entsprechend der Position der Geräuschquelle
-// Rückgabewert	: true, wenn der Sound gespielt wurde, sonst false
-// Parameter	: Nr des Sounds im Array
+// Task: Plays a wave file, depending on the player distance louder or quieter and sets the panning
+// according to the position of the noise source
+// Return value : true if the sound was played, otherwise false
+// Parameter : No of the sound in the array
 //---------------------------------------------------------------------------------------
-// NOTE: there are two versions here , one for DirectX/FMod that uses the
-//       freq parameter, and another that doesn't take the freq
-//       parameter, since SDL_mixer doesn't support pitch-changing.
-//       Macro in DX8Sound.h converts PlayWave3D() calls in the game.
-int SoundManagerClass::PlayWave3D_SDL(int x, int y, int nr) {
+int SoundManagerClass::PlayWave3D(int x, int y, int frequency, int nr) {
     int channel = -1;
 
     // DKS - Functionality here also copied into Update3DChannel()
@@ -667,7 +652,7 @@ int SoundManagerClass::PlayWave3D_SDL(int x, int y, int nr) {
         vol = 0;
     else {
         int pan;
-        // Sound links oder rechts vom Spieler ?
+        // Is the sound to the left or right of the player?
         if (x < Player[0].xpos + 45) {
             pan = 128 - (100 - vol);
             if (pan < 0)
@@ -678,7 +663,7 @@ int SoundManagerClass::PlayWave3D_SDL(int x, int y, int nr) {
                 pan = 255;
         }
 
-        channel = PlayWave_SDL(vol, pan, nr);
+        channel = PlayWave(vol, pan, frequency, nr);
     }
 
     if (channel != -1) {
@@ -691,7 +676,7 @@ int SoundManagerClass::PlayWave3D_SDL(int x, int y, int nr) {
 }
 
 // --------------------------------------------------------------------------------------
-// Wavedatei anhalten (falls sie geloopt wird zb)
+// Stop wavefile (if it is looped zb)
 // --------------------------------------------------------------------------------------
 void SoundManagerClass::StopWave(int nr) {
     for (int i = 0; i < num_channels; ++i)
@@ -730,7 +715,7 @@ void SoundManagerClass::UnpauseSounds() {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Songs anhalten, die gerade spielen und diese merken
+// Stop all songs that are playing and remember them
 // --------------------------------------------------------------------------------------
 void SoundManagerClass::PauseSongs() {
     for (int i = 0; i < MAX_SONGS; ++i) {
@@ -742,7 +727,7 @@ void SoundManagerClass::PauseSongs() {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Songs wieder spielen, die vorher angehalten wurden
+// Play all songs that were previously stopped
 // --------------------------------------------------------------------------------------
 void SoundManagerClass::UnpauseSongs() {
     for (int i = 0; i < MAX_SONGS; ++i)

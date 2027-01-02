@@ -203,7 +203,7 @@ bool TexturesystemClass::LoadTextureFromFile(const std::string &filename, Textur
 
     std::string fullpath, path;
 
-    // Zuerst checken, ob sich der Song in einem MOD-Ordner befindet
+    // Look in the custom level directory first
     if (CommandLineParams.RunOwnLevelList) {
         path = g_storage_ext + "/data/levels/" + std::string(CommandLineParams.OwnLevelList);
         fullpath = path + "/" + filename;
@@ -211,7 +211,7 @@ bool TexturesystemClass::LoadTextureFromFile(const std::string &filename, Textur
             goto loadfile;
     }
 
-    // Dann checken, ob sich das File im Standard Ordner befindet
+    // Fall back to the default directory
     path = g_storage_ext + "/data/textures";
     fullpath = path + "/" + filename;
     if (fs::exists(fullpath) && fs::is_regular_file(fullpath))
@@ -228,9 +228,7 @@ loaded:
         Protokoll << "Error loading texture " << filename << std::endl;
         GameRunning = false;
     } else {
-        std::string tmpstr(std::string(TextArray[TEXT::LADE_BITMAP]) + ' ' + filename + ' ' +
-                           std::string(TextArray[TEXT::LADEN_ERFOLGREICH]) + '\n');
-        DisplayLoadInfo(tmpstr.c_str());
+        DisplayLoadInfo();
     }
 
     return success;

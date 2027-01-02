@@ -1,9 +1,8 @@
-// Datei : Tileengine.hpp
+// File : Tileengine.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// 2D Tile-Engine für Hurrican
-// bestehend aus einem Vordergrund-Layer in verschiedenen Helligkeitsstufen
+// 2D Tile Engine for Hurrican consisting of a foreground layer in various brightness levels
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -27,58 +26,58 @@
 // Defines
 // --------------------------------------------------------------------------------------
 
-//----- Flags für den Blockwert
+//----- Flags for the block value
 
 enum BlockValue : uint32_t {
-  BLOCKWERT_WAND           = 0x000001,    // Solide Wand
-  BLOCKWERT_GEGNERWAND     = 0x000002,    // Wand nur für Gegner
-  BLOCKWERT_PLATTFORM      = 0x000004,    // Plattform
-  BLOCKWERT_LIGHT          = 0x000008,    // Licht bei Objekten verändern
-  BLOCKWERT_VERDECKEN      = 0x000010,    // Spieler und Objekte verdecken
-  BLOCKWERT_ANIMIERT_BACK  = 0x000020,    // Animiert Hintergrund
-  BLOCKWERT_ANIMIERT_FRONT = 0x000040,    // Animiert Overlay
-  BLOCKWERT_WASSER         = 0x000080,    // Wasser (macht platsch :D )
-  BLOCKWERT_SCHADEN        = 0x000100,    // Schaden
-  BLOCKWERT_FLIESSBANDL    = 0x000200,    // Fliessband Links
-  BLOCKWERT_FLIESSBANDR    = 0x000400,    // Fliessband Rechts
-  BLOCKWERT_WENDEPUNKT     = 0x000800,    // Bewegte Plattformen umdrehen lassen
-  BLOCKWERT_DESTRUCTIBLE   = 0x001000,    // Zerstörbare Wand
-  BLOCKWERT_MOVELINKS      = 0x002000,    // Textur nach links bewegen
-  BLOCKWERT_OVERLAY_LIGHT  = 0x004000,    // Overlay nimmt Licht an
-  BLOCKWERT_SUMPF          = 0x008000,    // Einsinken
-  BLOCKWERT_EIS            = 0x010000,    // Eis, auf dem man ausrutscht
-  BLOCKWERT_MOVEVERTICAL   = 0x020000,    // Vertikale Texturbewegung
-  BLOCKWERT_WASSERFALL     = 0x040000,    // Wasserfall
-  BLOCKWERT_MOVERECHTS     = 0x080000,    // Textur nach rechts bewegen
+  BLOCKWERT_WAND           = 0x000001,    // Solid wall
+  BLOCKWERT_GEGNERWAND     = 0x000002,    // Wall only for enemies
+  BLOCKWERT_PLATTFORM      = 0x000004,    // Platform
+  BLOCKWERT_LIGHT          = 0x000008,    // Changing the Light of Objects
+  BLOCKWERT_VERDECKEN      = 0x000010,    // Hide Players and Objects
+  BLOCKWERT_ANIMIERT_BACK  = 0x000020,    // Animated background
+  BLOCKWERT_ANIMIERT_FRONT = 0x000040,    // Animated overlay
+  BLOCKWERT_WASSER         = 0x000080,    // Water splash
+  BLOCKWERT_SCHADEN        = 0x000100,    // Damage
+  BLOCKWERT_FLIESSBANDL    = 0x000200,    // Left-moving conveyor belt
+  BLOCKWERT_FLIESSBANDR    = 0x000400,    // Right-moving conveyor belt
+  BLOCKWERT_WENDEPUNKT     = 0x000800,    // Turning moving platforms around
+  BLOCKWERT_DESTRUCTIBLE   = 0x001000,    // Destructive wall
+  BLOCKWERT_MOVELINKS      = 0x002000,    // Move texture to the left
+  BLOCKWERT_OVERLAY_LIGHT  = 0x004000,    // Overlay takes on light
+  BLOCKWERT_SUMPF          = 0x008000,    // Sinking
+  BLOCKWERT_EIS            = 0x010000,    // Ice on which you slip
+  BLOCKWERT_MOVEVERTICAL   = 0x020000,    // Vertical texture movement
+  BLOCKWERT_WASSERFALL     = 0x040000,    // Waterfall
+  BLOCKWERT_MOVERECHTS     = 0x080000,    // Move texture to the right
 
-  BLOCKWERT_SCHRAEGE_L     = 0x200000,    // Schräge Rechts
-  BLOCKWERT_SCHRAEGE_R     = 0x400000,    // Schräge Rechts
-  BLOCKWERT_LIQUID         = 0x800000     // Flüssigkeit (Wasser, Säure, Lava, Magensäure)
+  BLOCKWERT_SCHRAEGE_L     = 0x200000,    // Oblique right
+  BLOCKWERT_SCHRAEGE_R     = 0x400000,    // Oblique right
+  BLOCKWERT_LIQUID         = 0x800000     // Liquid (water, acid, lava or stomach acid)
 };
 
-//--- Animationsgeschwindigkeit der animierten Level-Tiles
+//--- Animation speed of the animated level tiles
 
 constexpr float TILEANIM_SPEED = 0.8f;
 
-//--- Werte zur Levelgrösse
+//--- Values for level size
 
-constexpr int TILESIZE_X = 20;         // Grösse eines
-constexpr int TILESIZE_Y = 20;         // einzelnen Tiles
-constexpr float TILESETSIZE_X = 256.0f;  // Grösse eines
+constexpr int TILESIZE_X = 20;         // Size of one
+constexpr int TILESIZE_Y = 20;         // Individual tiles
+constexpr float TILESETSIZE_X = 256.0f;  // Size of one
 constexpr float TILESETSIZE_Y = 256.0f;  // Tilesets
 
-constexpr int SCREENSIZE_X = 32;  // Leveltiles pro Screen
+constexpr int SCREENSIZE_X = 32;  // level tiles per screen
 constexpr int SCREENSIZE_Y = 24;
 
-constexpr int MAX_LEVELSIZE_X = 1024;  // Gesamtgrösse des Level
+constexpr int MAX_LEVELSIZE_X = 1024;  // Total size of the level
 constexpr int MAX_LEVELSIZE_Y = 1600;
 
-constexpr int MAX_TILESETS = 64;     // Maximalzahl der Tilesets
+constexpr int MAX_TILESETS = 64;     // Maximum number of tilesets
 constexpr int INCLUDE_ZEROTILE = 1;  // Tile = 0;,0 im Tileset mit verwenden ?
 
 constexpr int MAX_TILERECTS = 144;
 
-//----- Grösse des nicht scrollbaren Bereichs
+//----- Size of the non-scrollable area
 
 constexpr int SCROLL_BORDER_EXTREME_LEFT = 0;
 constexpr int SCROLL_BORDER_EXTREME_TOP = 0;
@@ -92,106 +91,105 @@ constexpr int SCROLL_BORDER_BOTTOM = 50;
 constexpr int LOOK_BORDER_TOP = 60;
 constexpr int LOOK_BORDER_BOTTOM = 400;
 
-//--- Zustände der Tileengine
+//--- States of the Tileengine
 
 enum class TileStateEnum {
-  SCROLLBAR,       // Spieler kann Level scrollen durch laufen
-  SCROLLTO,        // Level Scrollt zu bestimmter Position
-  SCROLLTOLOCK,    // Level Scrollt zu bestimmter Position und lockt dann
-  SCROLLTOPLAYER,  // Level Scrollt zum Spieler
-  LOCKED           // Level sitzt an bestimmter Position fest
+  SCROLLBAR,       // Players can scroll through level by running
+  SCROLLTO,        // Level Scrolls to a specific position
+  SCROLLTOLOCK,    // Level Scrolls to a certain position and then lures
+  SCROLLTOPLAYER,  // Level Scrolls to the Player
+  LOCKED           // Level is stuck in a certain position
 };
 
 // --------------------------------------------------------------------------------------
-// Strukturen
+// Structures
 // --------------------------------------------------------------------------------------
 
-// Struktur für ein Level Tile wie es aus dem Level geladen wird
+// Structure for a Level Tile as it is loaded from the level
 //
 // DKS - Made binary sizes of member vars explicit here to make loading/saving binary files more robust:
 struct LevelTileLoadStruct {
-    uint8_t TileSetBack;              // Back  aus welchem Tileset ?
-    uint8_t TileSetFront;             // Front aus welchem Tileset ?
-    uint8_t BackArt;                  // Tile im Hintergrund
-    uint8_t FrontArt;                 // Tile im Vordergrund
-    uint8_t Red, Green, Blue, Alpha;  // Farbwert des Tiles
-    uint32_t Block;                   // Blockierungsart (siehe #defines)
+    uint8_t TileSetBack;              // Back from which Tileset?
+    uint8_t TileSetFront;             // Front from which Tileset?
+    uint8_t BackArt;                  // Tile in the background
+    uint8_t FrontArt;                 // Tile in the foreground
+    uint8_t Red, Green, Blue, Alpha;  // Colour value of the tile
+    uint32_t Block;                   // Collision type (see flag definitions)
 };
 
 static_assert(sizeof(LevelTileLoadStruct) == 12, "Size of LevelTileLoadStruct is wrong");
 
-// Struktur für ein Level Tile wie es im Level vorkommt (wie beim Laden, nur noch mit Extra Farben für alle Ecken)
+// Structure for a level tile as it occurs in the level (as when loading, only with extra colors for all corners)
 //
 struct LevelTileStruct {
-    unsigned char TileSetBack;                // Back  aus welchem Tileset ?
-    unsigned char TileSetFront;               // Front aus welchem Tileset ?
-    unsigned char BackArt;                    // Tile im Hintergrund
-    unsigned char FrontArt;                   // Tile im Vordergrund
-    unsigned char Red, Green, Blue, Alpha;    // Farbwert des Tiles
-    D3DCOLOR Color[4];                        // Farbwert des Tiles (Alle vier Ecken)
-    uint32_t Block;                           // Blockierungsart (siehe #defines)
-    bool move_v1, move_v2, move_v3, move_v4;  // Die Ecken eines Tiles bei der Wasseranim bewegen?
+    unsigned char TileSetBack;                // Back from which Tileset?
+    unsigned char TileSetFront;               // Front from which Tileset?
+    unsigned char BackArt;                    // Tile in the background
+    unsigned char FrontArt;                   // Tile in the foreground
+    unsigned char Red, Green, Blue, Alpha;    // Colour value of the tile
+    D3DCOLOR Color[4];                        // Colour value of the tile (all four corners)
+    uint32_t Block;                           // Collision type (see flag definitions)
+    bool move_v1, move_v2, move_v3, move_v4;  // Moving the corners of a tile at the water anim?
 };
 
 static_assert(sizeof(LevelTileStruct) == 32, "Size of LevelTileStruct is wrong");
 
 // --------------------------------------------------------------------------------------
-// Struktur für ein aus dem Level zu ladendes Objekte
+// Structure for an object to be loaded from the level
 // --------------------------------------------------------------------------------------
 
 // DKS - Made binary sizes of member vars and padding bytes explicit here to make
 //      loading/saving binary files more robust:
 struct LevelObjectStruct {
-    uint32_t ObjectID;           // Welche Objekt ID ?
+    uint32_t ObjectID;           // Which object ID?
     int32_t XPos;                // x-Position
     int32_t YPos;                // y-Position
-    uint8_t ChangeLight;         // Umgebungslicht annehmen ?
+    uint8_t ChangeLight;         // Accepting ambient light?
     uint8_t Skill;               // 0 = Easy, 1 = Medium, 2 = Hard, 3 = Hurrican
     uint8_t PADDING_CHUNK_1[2];  // 2 PADDING BYTES
-    int32_t Value1;              // Werte für diverse Trigger
-    int32_t Value2;              // Werte für diverse Trigger
+    int32_t Value1;              // Values for various triggers
+    int32_t Value2;              // Values for various triggers
 };
 
 static_assert(sizeof(LevelObjectStruct) == 24, "Size of LevelObjectStruct is wrong");
 
 // --------------------------------------------------------------------------------------
-// Level-Datei Header
+// Level file header
 // --------------------------------------------------------------------------------------
 
 // DKS - Made binary sizes of member vars and padding bytes explicit here to make
 //      loading/saving binary files more robust:
 struct FileHeader {
-    char Kennung[46];            // Level-Kennung
-    char Beschreibung[100];      // Level-Beschreibung
-    char BackgroundFile[24];     // Dateiname des Hintergrundes
-    char ParallaxAFile[24];      // Dateiname des 1. Parallax Layers
-    char ParallaxBFile[24];      // Dateiname des 2. Parallax Layers
-    char CloudFile[24];          // Dateiname des WolkenLayers
+    char Kennung[46];            // Level identifier
+    char Beschreibung[100];      // Level Description
+    char BackgroundFile[24];     // Background file name
+    char ParallaxAFile[24];      // Filename of the 1st Parallax Layer
+    char ParallaxBFile[24];      // Filename of the 2nd Parallax Layer
+    char CloudFile[24];          // File name of the cloud layer
     uint8_t PADDING_CHUNK_1[2];  // 2 PADDING  BYTES
-    uint32_t Timelimit;          // aktuelles Zeitlimit des Levels
-    uint8_t UsedTilesets;        // Anzahl der Tilesets
-    char SetNames[64][16];       // Namen der benutzten Sets
+    uint32_t Timelimit;          // Current time limit of the level
+    uint8_t UsedTilesets;        // Number of tilesets
+    char SetNames[64][16];       // Names of the used sets
     uint8_t PADDING_CHUNK_2[3];  // 3 PADDING BYTES
-    uint32_t SizeX, SizeY;       // Größe des Levels
-    uint32_t NumObjects;         // Anzahl der Objekte
-    uint8_t ScrollBackground;    // Hintergrundbild srollen oder statisch ?
+    uint32_t SizeX, SizeY;       // Level size
+    uint32_t NumObjects;         // Number of objects
+    uint8_t ScrollBackground;    // Background image scrolling or static?
     uint8_t PADDING_CHUNK_3[3];  // 3 PADDING BYTES
 };
 
 static_assert(sizeof(FileHeader) == 1292, "Size of FileHeader is wrong");
 
 // --------------------------------------------------------------------------------------
-// Anhang am File nach den Level Daten
-// damit nicht alle levels nochmal konvertiert werden, hänge ich einfach alle dinge, die
-// noch ins level format reinmüssen, dahinter =)
+// Attachment to the file after the level data so that not all levels are converted again, I just hang all
+// things that still have to be in the level format, behind it =)
 // --------------------------------------------------------------------------------------
 
 // DKS - Made binary sizes of member vars and padding bytes explicit here to make
 //      loading/saving binary files more robust:
 struct FileAppendix {
-    char Songs[2][30];       // Namen der benutzten Songs (Stage und Boss)
-    int32_t UsedPowerblock;  // ID der benutzten Powerblock Art
-    char Col1[8], Col2[8];   // Farben für Liquid
+    char Songs[2][30];       // Names of the used songs (stage and boss)
+    int32_t UsedPowerblock;  // ID of the Powerblock type used
+    char Col1[8], Col2[8];   // Colors for Liquid
     uint8_t Taschenlampe;
     uint8_t PADDING_CHUNK_1[3];  // 3 padding bytes
 };
@@ -208,7 +206,7 @@ struct Vector2D {
 };
 
 // --------------------------------------------------------------------------------------
-// Klassendeklaration
+// Class declaration
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
@@ -418,14 +416,14 @@ class WaterSinTableClass {
 };
 
 // --------------------------------------------------------------------------------------
-// TileEngine Klasse
+// TileEngine class
 // --------------------------------------------------------------------------------------
 
 class TileEngineClass {
   private:
-    float TileAnimCount;  // Animations-Zähler und
+    float TileAnimCount;  // Tile animation timer
     float CloudMovement;
-    int TileAnimPhase;                      // Phase der Tile Animation
+    int TileAnimPhase;                      // The Tile Animation Phase
     float ScrollSpeedX, ScrollSpeedY;       // Scrollspeed
     struct WalkoutExit {
         int axis, sign;
@@ -435,16 +433,16 @@ class TileEngineClass {
     std::vector<WalkoutExit> walkoutExits;
     static constexpr float maxCoopViewScale = 1.16f;
     std::vector<VERTEX2D> TilesToRender;
-    VERTEX2D v1, v2, v3, v4;                // Vertices zum Sprite rendern
-    unsigned char LoadedTilesets;           // Anzahl geladener Sets
-    LevelTileStruct Tiles[MAX_LEVELSIZE_X]  // Array mit Leveldaten
+    VERTEX2D v1, v2, v3, v4;                // Vertices render to Sprite
+    unsigned char LoadedTilesets;           // Number of loaded sets
+    LevelTileStruct Tiles[MAX_LEVELSIZE_X]  // Array with level data
                          [MAX_LEVELSIZE_Y];
 
     // DKS - Replaced both SinList2 and WaterList lookup tables with new class
     //       WaterSinTableClass. See its comments for more info.
     WaterSinTableClass WaterSinTable;
 
-    // Vorberechnung fürs Levelrendern
+    // Pre-calculation for level rendering
     float RenderLeft = 0.0f;
     float RenderRight = 640.0f;
     int RenderHeight = RENDERHEIGHT;
@@ -472,7 +470,7 @@ class TileEngineClass {
     float coopTurnProgress = 1.0f;
     void ResetCoopViews();
     void UpdateCoopViewBounds(int fullWidth);
-    int RenderPosX;  // Bereich des Levels, der gerendert wird
+    int RenderPosX;  // Area of the level that is rendered
     int RenderPosY;
     int RenderPosXTo;
     int RenderPosYTo;
@@ -482,71 +480,71 @@ class TileEngineClass {
     float yTileOffs;
     float xScreen;
     float yScreen;
-    float TimelimitSave;  // usprüngliches Zeitlimit
+    float TimelimitSave;  // Original time limit
 
-    bool bScrollBackground;  // Hintegrundbild scrollen ?
-    bool bDrawShadow;            // Taschenlampen Shatten im Alien Level rendern?
+    bool bScrollBackground;  // Scrolling backwards?
+    bool bDrawShadow;            // Do flashlights render shades in the alien level?
 
-    RECT_struct TileRects[MAX_TILERECTS];        // vorberechnete Tile Ausschnitte
-    DirectGraphicsSprite TileGfx[MAX_TILESETS];  // Tilegrafiken
-    DirectGraphicsSprite LiquidGfx[2];           // Flüssigkeit
-    DirectGraphicsSprite CloudLayer;             // Wolkenlayer
+    RECT_struct TileRects[MAX_TILERECTS];        // Pre-calculated tile cutouts
+    DirectGraphicsSprite TileGfx[MAX_TILESETS];  // Tile graphics
+    DirectGraphicsSprite LiquidGfx[2];           // Liquid
+    DirectGraphicsSprite CloudLayer;             // Cloud layers
     std::array<glm::vec2, 2> lampCenters{};
     int lampCount = 0;
     float lampFade = 0.0f;
     static constexpr int lightRadius = 512;
     std::array<std::array<uint8_t, lightRadius>, lightRadius> shadowOpacity{};
-    float WasserU[9];                            // vorberechnete TexturKoordinaten für das Wasser TU
-    float WasserV[9];                            // vorberechnete TexturKoordinaten für das Wasser TV
+    float WasserU[9];                            // Precalculated texture coordinates for the water TU
+    float WasserV[9];                            // Precalculated texture coordinates for the water TV
 
-    FileAppendix DateiAppendix;  // Anhang der Level-Datei
+    FileAppendix DateiAppendix;  // Attachment of the level file
 
   public:
     bool IsElevatorLevel;
     bool IsTempleLevel = false;
     bool MustCenterPlayer;
-    int ColR1, ColG1, ColB1;  // Farben in RGB
+    int ColR1, ColG1, ColB1;  // Colors in RGB
     int ColR2, ColG2, ColB2;
     int ColR3, ColG3, ColB3;
 
     // DKS - Replaced both SinList2 and WaterList lookup tables with new class
     //       WaterSinTableClass.  See its comments for more info.
-    // float			WaterPos;								// Position in der WaterListe für die Wasseroberfläche
+    // float			WaterPos;								// Position in the WaterList for the water surface
     ////DKS - Disabled this, was only ever filled with zeroes and had no effect.
-    ////float			SinList[4096];							// Sinus Liste zum Schwabbeln des Alienlevels
+    ////float			SinList[4096];							// Sinus List for Swabbing the Alien Level
 
-    // float			SinList2[4096];							// Sinus Liste zum Schwabbeln des Wasserhintergrunds
-    // float			WaterList[4096];						// Sinus Liste zum Schwabbeln der Oberfläche
+    // float			SinList2[4096];							// Sinus List for Swabbing the Water Background
+    // float			WaterList[4096];						// Sinus List for Floating the Surface
 
-    char Beschreibung[100];      // Beschreibung des Levels
-    TileStateEnum Zustand;       // Aktueller Zustand
-    float ScrolltoX, ScrolltoY;  // Lock-Werte
-    float SpeedX, SpeedY;        // Speed for ScrollTo Funktion
+    char Beschreibung[100];      // Description of level
+    TileStateEnum Zustand;       // Current status
+    float ScrolltoX, ScrolltoY;  // Lock values
+    float SpeedX, SpeedY;        // Speed for ScrollTo function
     int MaxBlocks;
     int MaxOneUps;
     int MaxSecrets;
     int MaxDiamonds;
 
     // DKS - See above note regarding SinList: disabled SinPos (unused)
-    // float			SinPos;									// Position in der SinusListe für das AlienLevel
-    float SinPos2;  // Position in der SinusListe für den Wasserhintergrund
+    // float			SinPos;									// Position in the sinus list for the AlienLevel
+    float SinPos2;  // Position in the sinus list for the water background
 
-    DirectGraphicsSprite Background;             // Hintergrund
-    DirectGraphicsSprite ParallaxLayer[3];       // Anzahl der Layer
+    DirectGraphicsSprite Background;             // Background
+    DirectGraphicsSprite ParallaxLayer[3];       // Number of layers
     DirectGraphicsSprite GameOver;               // GameOver Symbol
-    DirectGraphicsSprite Wasserfall[2];          // Wasserfall Grafiken
-    float WasserfallOffset;                      // Wasserfall Offset
-    float XOffset, YOffset;                      // Scrolloffset des Levels
-    float NewXOffset, NewYOffset;                // Neue Scrolloffsets, falls das Level von einem Gegner gelockt ist
-    int LEVELSIZE_X;                             // Grösse des Levels
+    DirectGraphicsSprite Wasserfall[2];          // Waterfall Graphics
+    float WasserfallOffset;                      // Waterfall Offset
+    float XOffset, YOffset;                      // Scrolloffset of the level
+    float NewXOffset, NewYOffset;                // New scroll offsets if the level is lured by an enemy
+    int LEVELSIZE_X;                             // Level size
     int LEVELSIZE_Y;                             // in Tiles
-    float LEVELPIXELSIZE_X;                      // Levelgrösse in Pixeln
-    float LEVELPIXELSIZE_Y;                      // (für XOffset und YOffset)
+    float LEVELPIXELSIZE_X;                      // Level size in pixels
+    float LEVELPIXELSIZE_Y;                      // (for XOffset and YOffset)
 
     CDragonHack *pDragonHack;
 
-    TileEngineClass();   // Konstruktor
-    ~TileEngineClass();  // Destruktor
+    TileEngineClass();   // Constructor
+    ~TileEngineClass();  // Destructor
 
     // DKS - Added initialization function that will load the sprites.
     //      This was necessary since making TileEngineClass a global
@@ -555,10 +553,10 @@ class TileEngineClass {
     //      itself, since graphics system should be initialized first.
     void LoadSprites();
 
-    void ClearLevel();                            // Level freigeben
-    bool LoadLevel(const std::string &Filename);      // Level laden
-    void InitNewLevel(int xSize, int ySize);          // Neues Level initialisieren
-    void SetScrollSpeed(float xSpeed, float ySpeed);  // neue Scrollspeed setzen
+    void ClearLevel();                            // Release levels
+    bool LoadLevel(const std::string &Filename);      // Loading levels
+    void InitNewLevel(int xSize, int ySize);          // Initialize a new level
+    void SetScrollSpeed(float xSpeed, float ySpeed);  // Setting a new scroll speed
     struct HorizontalBounds {
         float left, right;
         float center() const { return (left + right) * 0.5f; }
@@ -592,20 +590,20 @@ class TileEngineClass {
     }
     const SDL_Rect &CoopView(int player) const { return coopViews[player]; }
     bool IsInPlayerViews(float left, float top, float right, float bottom, bool widescreen = true) const;
-    void CalcRenderRange();                       // Bereiche berechnen, die gerendert werden sollen
+    void CalcRenderRange();                       // Calculate areas to be rendered
     void CalcRenderRange(float left, int width, int height);
     void UpdateBackground();
-    void DrawBackground();                        // Hintergrund Layer zeichnen
+    void DrawBackground();                        // Drawing background layers
     void DrawBackground(glm::vec2 crop, glm::vec2 viewSize, glm::vec2 camera);
-    void DrawBackLevel();                         // Level hintergrund anzeigen
-    void DrawFrontLevel();                        // Level vordergrund anzeigen
-    void DrawBackLevelOverlay();                  // Boden Tiles, die verdecken
-    void DrawOverlayLevel();                      // Sonstige, die verdecken
-    void DrawWater();  // Wasser Planes rendern
+    void DrawBackLevel();                         // Show Level Background
+    void DrawFrontLevel();                        // Show Levels for the Front
+    void DrawBackLevelOverlay();                  // Floor Tiles That Cover
+    void DrawOverlayLevel();                      // Others concealed
+    void DrawWater();  // Water Planes rendering
     void DrawWaterfalls(bool behindCover);
     void CheckBounds();
-    void UpdateLevel();                                                           // Level evtl scrollen usw
-    void ScrollLevel(float x, float y, TileStateEnum neu, float sx = 10.0f, float sy = 10.0f);  // Screen scrollen
+    void UpdateLevel();                                                           // Level possibly scrolling etc.
+    void ScrollLevel(float x, float y, TileStateEnum neu, float sx = 10.0f, float sy = 10.0f);  // Screen scrolling
 
     uint32_t BlockRechts(float &x, float y, float &xo, float yo, RECT_struct rect, bool resolve = false);
     uint32_t BlockLinks(float &x, float y, float &xo, float yo, RECT_struct rect, bool resolve = false);
@@ -629,18 +627,18 @@ class TileEngineClass {
 
     // DKS - x,y parameters did not need to be references and are now value params:
     bool CheckDestroyableWalls(float x,
-                               float y,  // Schuss auf Zerstörbare
+                               float y,  // Projectile on Destroyable
                                float xs,
-                               float ys,  // Wände testen
+                               float ys,  // Testing for walls
                                RECT_struct rect);
 
-    void ExplodeWall(int x, int y);   // Wand an x/y explodieren lassen
-    void ExplodeWalls(int x, int y);  // Wand an x/y und alle angrenzenden Wände
-    // explodieren lassen
+    void ExplodeWall(int x, int y);   // Explode wall on x/y
+    void ExplodeWalls(int x, int y);  // Wall on x/y and all adjacent walls
+    // Explosive
 
-    D3DCOLOR LightValue(float x, float y, RECT_struct rect, bool forced);  // Helligkeit an Stelle x/y
+    D3DCOLOR LightValue(float x, float y, RECT_struct rect, bool forced);  // Brightness instead of x/y
 
-    void ComputeCoolLight();  // Coole   Lightberechnung
+    void ComputeCoolLight();  // Cool light calculation
 
     bool DrawShadow();
     uint8_t LampDarkness(float worldX, float worldY) const;

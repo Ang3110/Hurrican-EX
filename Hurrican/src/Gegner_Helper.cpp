@@ -1,15 +1,15 @@
-// Datei : Gegner.cpp
+// File : Gegner.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Gegner für Hurrican
+// Hurrican enemies
 //
 // (c) 2002 Jörg M. Winterstein
 //
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Helper.hpp"
@@ -29,17 +29,17 @@
 #include <cstdint>
 
 // --------------------------------------------------------------------------------------
-// Variablen
+// Variables
 // --------------------------------------------------------------------------------------
 
-DirectGraphicsSprite *pGegnerGrafix[MAX_GEGNERGFX];  // Grafiken der Gegner
-RECT_struct GegnerRect[MAX_GEGNERGFX];                      // Rechtecke für Kollision
-float g_Fahrstuhl_yPos;                              // yPosition des Fahrstuhls
-float g_Fahrstuhl_Offset;                            // Scrollposition relativ zum Farhstuhl
-float g_Fahrstuhl_Speed;                             // Fahrstuhl Geschwindigkeit
+DirectGraphicsSprite *pGegnerGrafix[MAX_GEGNERGFX];  // Graphics of enemies
+RECT_struct GegnerRect[MAX_GEGNERGFX];                      // Rectangles for collision
+float g_Fahrstuhl_yPos;                              // yPosition of the elevator
+float g_Fahrstuhl_Offset;                            // Scrolling position relative to the Farhstuhl
+float g_Fahrstuhl_Speed;                             // Elevator speed
 
 // --------------------------------------------------------------------------------------
-// Bestimmte Gegner-Grafik laden
+// Loading certain enemy graphics
 // --------------------------------------------------------------------------------------
 
 struct SpriteData {

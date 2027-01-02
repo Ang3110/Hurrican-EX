@@ -1,9 +1,8 @@
-// Datei : DX8Input.hpp
+// File : DX8Input.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// DirectInput Klasse
-// zum Erfassen von Eingaben durch Tastaur, Maus und Joystick/Joypad
+// Handle keyboard, mouse and controller input
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -13,7 +12,7 @@
 #define _DX8INPUT_HPP_
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include "DX8Joystick.hpp"
@@ -28,15 +27,10 @@ constexpr int MAX_MOUSEBUTTONS = 4;
 constexpr int DINPUT_BUFFERSIZE = 32;
 constexpr int MAX_KEYS = 256;
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-#  define KeyDown(Taste) (TastaturPuffer[SDL_GetScancodeFromKey(Taste)] > 0)
-#  define KeyCode(Taste) (SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(Taste)))
-#else
-#  define KeyDown(Taste) (TastaturPuffer[Taste] > 0)
-#  define KeyCode(Taste) (Taste)
-#endif
+#define KeyDown(Taste) (TastaturPuffer[SDL_GetScancodeFromKey(Taste, nullptr)] > 0)
+#define KeyCode(Taste) (static_cast<int>(SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(Taste), SDL_KMOD_NONE, false)))
 
-// ForceFeedback Effekte
+// ForceFeedback Effects
 //
 enum {
   FFE_SMALLRUMBLE = 0,
@@ -52,11 +46,11 @@ constexpr int CONTROLTYPE_JOY = 1;
 constexpr int CONTROLTYPE_AUTO = 2;
 
 // --------------------------------------------------------------------------------------
-// Klassendeklaration
+// Class declaration
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// DirectInput Klasse
+// DirectInput Class
 // --------------------------------------------------------------------------------------
 
 class DirectInputClass {
@@ -70,22 +64,22 @@ class DirectInputClass {
     DirectJoystickClass Joysticks[MAX_JOYSTICKS];
 
 #if 0
-    int MausX;  // Koordinaten der
-    int MausY;  // der Maus und ihre Buttons
+    int MausX;  // Coordinates of
+    int MausY;  // The mouse and its buttons
     std::bitset<MAX_MOUSEBUTTONS> MausButtons;
 #endif
 
-    DirectInputClass();   // Konstruktor
-    ~DirectInputClass();  // Desktruktor
+    DirectInputClass();   // Constructor
+    ~DirectInputClass();  // Destructor
 
-    bool Init();                      // DirectInput initialisieren
-    void Exit();                      // DirectInput beenden
-    bool UpdateTastatur();            // Tasten abfragen und im Puffer speichern
+    bool Init();                      // Initialize DirectInput
+    void Exit();                      // Ending DirectInput
+    bool UpdateTastatur();            // Retrieve keys and store them in the buffer
 #if 0
-    bool UpdateMaus(bool gepuffert);  // Maus abfragen gepuffert/ungepuffert
-    void AcquireKeyboard();           // Keyboard akquirierens
+    bool UpdateMaus(bool gepuffert);  // Mouse queries buffered/unbuffered
+    void AcquireKeyboard();           // Acquisition of Keyboard
 #endif
-    bool AreAllKeysReleased() const;  // Checken ob keine Taste mehr gedrückt ist
+    bool AreAllKeysReleased() const;  // Check if no button is pressed anymore
     bool AnyKeyDown() const;
     bool AnyButtonDown() const;
     void UpdateJoysticks();
@@ -121,6 +115,6 @@ class DirectInputClass {
 // --------------------------------------------------------------------------------------
 
 extern DirectInputClass DirectInput;
-extern const Uint8 *TastaturPuffer;
+extern const bool *TastaturPuffer;
 
 #endif

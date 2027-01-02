@@ -1,10 +1,9 @@
-// Datei : Player.cpp
+// File : Player.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Funktionen für den Spieler
-// Tasteneingaben bearbeiten und Spieler entsprechend animieren
-// usw
+// Functions for the player
+// Edit key input and animate players accordingly, etc.
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -39,8 +38,8 @@
 
 extern bool DEMORecording;
 
-int Stage;     // Aktuelles Level
-int NewStage;  // Neues Level
+int Stage;     // Current level
+int NewStage;  // New level
 int Skill;     // 0 = easy, 1 = medium, 2 = hard, 3 = Hurrican
 
 constexpr int TUTORIAL_END = 99;
@@ -49,11 +48,11 @@ constexpr int CrouchingTop = 32;
 constexpr int RollingTop = 40;
 
 // --------------------------------------------------------------------------------------
-// Player-Klasse
+// Player class
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Konstruktor : Spieler initialisieren und Grafiken laden
+// Constructor: initialize players and load graphics
 // --------------------------------------------------------------------------------------
 
 PlayerClass::PlayerClass() {
@@ -152,7 +151,7 @@ PlayerClass::PlayerClass() {
     //      class to 0 after allocating each player with new(). I hope there are no
     //      unintended consequences of leaving these at the bottom of the constructor,
     //      where they will now have an effect.
-    Stage = -1;  // Es läuft noch kein Spiel
+    Stage = -1;  // There's no game going on yet
     NewStage = -1;
     StageClearRunning = false;
     ControlType = CONTROLTYPE_KEYBOARD;
@@ -166,7 +165,7 @@ PlayerClass::PlayerClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler auf neues Spiel vorbereiten
+// Prepare players for a new game
 // --------------------------------------------------------------------------------------
 
 // DKS - InitPlayer now takes an argument the class uses to set which player number
@@ -194,7 +193,7 @@ void PlayerClass::InitPlayer(int player_num) {
     yspeed = 0.0f;
     yadd = 0.0f;
 
-    // Waffen initialisieren
+    // Initializing weapons
     PowerLines = 3;
     Grenades = 3;
     SmartBombs = 1;
@@ -211,16 +210,16 @@ void PlayerClass::InitPlayer(int player_num) {
 
     CurrentWeaponLevel[0] = 1;
 
-    // Blitz
-    BlitzLength = 3;            // Aktuelle
-    CurrentWeaponLevel[3] = 2;  // Länge
-    // NextWeaponLevel	  [3] = 3;			// Wieviel PowerUps zum nächsten Level ?
+    // Flash
+    BlitzLength = 3;            // Current
+    CurrentWeaponLevel[3] = 2;  // Longitude
+    // NextWeaponLevel	  [3] = 3;			// How many PowerUps to the next level?
 
     AutoFireCount = 0.0f;
     AutoFireExtra = 0.0f;
     RiesenShotExtra = 0.0f;
 
-    // Spielt der Spieler das TutorialLevel? Dann alle Extra-Waffen auf Null setzen
+    // Does the player play the tutorial level? then set all extra weapons to zero
     //
     if (RunningTutorial) {
         PowerLines = 0;
@@ -241,7 +240,7 @@ void PlayerClass::InitPlayer(int player_num) {
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler auf neues Level vorbereiten
+// Prepare players for a new level
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::InitNewLevel() {
@@ -266,7 +265,7 @@ void PlayerClass::InitNewLevel() {
     Energy = MAX_ENERGY;
     Armour = MAX_ARMOUR;
 
-    // Waffen initialisieren
+    // Initializing weapons
     ShotDelay = 0.0f;
     BlitzWinkel = 0.0f;
     BlitzCount = 0.0f;
@@ -296,68 +295,68 @@ void PlayerClass::InitNewLevel() {
     DoFesteAktion = false;
     StageClearRunning = false;
 
-    // Zu Beginn des Levels werden alle Listen mit Gegner, Schüssen und Partikeln gelöscht
+    // At the beginning of the level, all lists with enemies, shots and particles are deleted.
     PartikelSystem.ClearAll();
     Gegner.ClearAll();
     Projectiles.ClearAll();
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler explodiert gerade
+// Players Just Explode
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::runExplode() {
     ExplodingTimer -= Timer.sync(1.0f);
 
-    // Zuende explodiert?
+    // Has the explosion finished?
     //
     if (ExplodingTimer <= 0.0f) {
-        // Rechteck wieder herstellen
+        // Restoring rectangles
         //
         CollideRect.left = 20;
         CollideRect.top = 12;
         CollideRect.right = 50;
         CollideRect.bottom = 79;
 
-        // Dann ein Leben abziehen
+        // Then take off a life
         if (!InfiniteLives)
             Lives--;
         if (Lives < 0)
             Handlung = PlayerActionEnum::TOT;
 
-        // Aktuell eingestellte Waffe um eine Stufe verringern
+        // Reduce the current weapon by one step
         //
         if (CurrentWeaponLevel[SelectedWeapon] > 1)
             CurrentWeaponLevel[SelectedWeapon]--;
 
-        // Blitz um eine Stufe verkürzen
+        // Lightning by a step shortened
         //
         if (CurrentWeaponLevel[3] > 2)
             CurrentWeaponLevel[3]--;
 
-        // Powerlines wieder minimal auf Spieleranzahl setzen
+        // Powerlines again bet minimally on number of players
         if (PowerLines < NUMPLAYERS)
             PowerLines = NUMPLAYERS;
 
-        // Granaten wieder minimal auf Spieleranzahl setzen
+        // grenades again bet minimally on number of players
         if (Grenades < NUMPLAYERS)
             Grenades = NUMPLAYERS;
 
         // DKS - This was commented out in original source
-        // SmartBombs wieder minimal auf 1 setzen
+        // SmartBombs set minimum to 1 again
         // if (SmartBombs < 1)
         //	SmartBombs = 1;
 
         if (Lives >= 0 && TileEngine.Zustand == TileStateEnum::SCROLLBAR &&
                 Handlung != PlayerActionEnum::SACKREITEN &&
                 Handlung != PlayerActionEnum::DREHEN) {
-            xpos = JumpxSave;  // Alte Position wieder herstellen, wenn der
-            ypos = JumpySave;  // der Spieler zB einen Abgrund runterfiel
+            xpos = JumpxSave;  // Re-establish the old position if
+            ypos = JumpySave;  // The player eg fell down an abyss
             xposold = JumpxSave;
             yposold = JumpySave;
         }
 
-        // Spieler hat Game Over ?
+        // Does the player have Game Over?
         if (Player[0].Lives < 0 && (NUMPLAYERS == 1 || Player[1].Lives < 0)) {
             Player[0].Lives = -1;
             Player[1].Lives = -1;
@@ -374,15 +373,15 @@ void PlayerClass::runExplode() {
             pMenu->AktuellerZustand = 0;
         }
 
-        // oder wird wieder gespanwed
+        // Or is it being spat again?
         else if (Lives >= 0) {
             Shield += 20.0f;
 
-            // Energie und Rad-Energie wieder auf voll setzen
+            // Energy and wheel energy back to full
             Energy = MAX_ENERGY;
             Armour = MAX_ARMOUR;
 
-            // Im Fahrstuhllevel? Dann auf dem Fahrstuhl wieder anfangen
+            // In the elevator level? Then start again on the elevator
             //
             if (g_Fahrstuhl_yPos > -1.0f) {
                 xpos = TileEngine.XOffset + 320.0f - 35;
@@ -414,7 +413,7 @@ void PlayerClass::runExplode() {
 }
 
 // --------------------------------------------------------------------------------------
-// will der Spieler schiessen?
+// Does the player want to shoot?
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::checkShoot() {
@@ -426,7 +425,7 @@ void PlayerClass::checkShoot() {
     if (!Aktion[AKTION_SHOOT] && FlameThrower)
         SoundManager.StopWave(SOUND::FLAMETHROWER + SoundOff);
 
-    // Normaler Schuss mit Primärwaffe?
+    // Ordinary projectile with primary weapon?
     //
     if (Aktion[AKTION_SHOOT] && Handlung != PlayerActionEnum::BLITZEN &&
             Handlung != PlayerActionEnum::BEAMLADEN &&
@@ -442,9 +441,9 @@ void PlayerClass::checkShoot() {
                 Handlung != PlayerActionEnum::RADELN_FALL && WalkLock)
             AnimPhase = 1;
 
-        // TODO immer Dauerfeuer?
-        /*// Nur bei "Easy" Dauerfeuer
-        // ansonsten Autofire Count verringern
+        // Todo always continuous fire?
+        /*// Only in "Easy" continuous fire
+        // Reduce Autofire Count
         //
         if (Skill > SKILL_EASY)
             AutoFireCount -= 1.0f;*/
@@ -452,7 +451,7 @@ void PlayerClass::checkShoot() {
         if (AutoFireExtra > 0.0f)
             ShotDelay /= 2.25f;
 
-        // Beim Sackreiten den Spieler durch den Rückschlag noch bewegen
+        // When riding sack, still move the player through the setback
         //
         if (Handlung == PlayerActionEnum::SACKREITEN) {
             if (Blickrichtung == DirectionEnum::LINKS)
@@ -462,7 +461,7 @@ void PlayerClass::checkShoot() {
         }
     }
 
-    // Granate abfeuern ?
+    // Shooting grenades?
     //
     if (Aktion[AKTION_GRANATE] && PowerLinePossible && Grenades > 0 &&
             Handlung != PlayerActionEnum::RADELN &&
@@ -473,7 +472,7 @@ void PlayerClass::checkShoot() {
         PlayerGrenadeShoot();
     }
 
-    // Kann man wieder schiessen ?
+    // Can you shoot again?
     //
     if (!Aktion[AKTION_SHOOT]) {
         ShotDelay = 0.0f;
@@ -489,11 +488,11 @@ void PlayerClass::checkShoot() {
 }
 
 // --------------------------------------------------------------------------------------
-// Autofire abhandeln
+// Dealing with Autofire
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::handleAutoFire() {
-    // Eingesammeltes Autofire runterzählen
+    // Counting down Autofire collected
     //
     if (AutoFireExtra > 0.0f) {
         AutoFireExtra -= Timer.sync(0.5f);
@@ -502,7 +501,7 @@ void PlayerClass::handleAutoFire() {
         AutoFireExtra = 0.0f;
     }
 
-    // Eingesammeltes RiesenShotExtra runterzählen
+    // Counting down the collected GiantShotExtra
     //
     if (RiesenShotExtra > 0.0f)
         RiesenShotExtra -= Timer.sync(0.5f);
@@ -511,7 +510,7 @@ void PlayerClass::handleAutoFire() {
 }
 
 // --------------------------------------------------------------------------------------
-// Eingabegeräte abfragen und Spieler entsprechend reagieren lassen
+// Query input devices and let players respond accordingly
 // --------------------------------------------------------------------------------------
 
 const DirectJoystickClass *PlayerClass::GetJoystick() const {
@@ -525,11 +524,7 @@ bool InputBinding::Valid() const {
         case BindingKind::Empty: return code == 0;
         case BindingKind::Pad: return code >= 0 && code <= LastPadBinding;
         case BindingKind::Key:
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-            return code > 0 && SDL_GetScancodeFromKey(code) != SDL_SCANCODE_UNKNOWN;
-#else
-            return code > 0 && code < SDLK_LAST;
-#endif
+            return code > 0 && SDL_GetScancodeFromKey(code, nullptr) != SDL_SCANCODE_UNKNOWN;
     }
     return false;
 }
@@ -544,12 +539,10 @@ bool InputBinding::Overlaps(InputBinding other) const {
     // Old profiles can store a mapped D-pad as a button. Auto directions read
     // that same D-pad and the left stick, so these assignments also overlap.
     const auto concrete = [](int value) {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        if (value >= ControllerButton(SDL_CONTROLLER_BUTTON_DPAD_UP) && value <= ControllerButton(SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) {
+        if (value >= ControllerButton(SDL_GAMEPAD_BUTTON_DPAD_UP) && value <= ControllerButton(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) {
             constexpr PadDirection dirs[] = {PadDirection::Up, PadDirection::Down, PadDirection::Left, PadDirection::Right};
-            return PadDirectionBinding(PadDirectionSource::DPad, dirs[value - ControllerButton(SDL_CONTROLLER_BUTTON_DPAD_UP)]);
+            return PadDirectionBinding(PadDirectionSource::DPad, dirs[value - ControllerButton(SDL_GAMEPAD_BUTTON_DPAD_UP)]);
         }
-#endif
         return value;
     };
     int a = concrete(code), b = concrete(other.code);
@@ -637,46 +630,45 @@ bool PlayerClass::GetPlayerInput() {
     if (Handlung == PlayerActionEnum::TOT)
         return false;
 
-    // explodiert der Spieler noch?
+    // Is the player still exploding?
     //
     if (Handlung == PlayerActionEnum::EXPLODIEREN) {
         runExplode();
         return false;
     }
 
-    // Zuerst alle Aktionen auf false setzen
+    // First put all actions on false
     //
     Aktion.reset();
 
-    // und Bewegungsgeschwindigkeit für den nächsten Frame auf 0 setzen,
-    // es sei denn, man läuft auf Eis
+    // and set movement speed to 0 for the next frame, unless you run on ice
     if (TileEngine.BlockUntenNormal(xpos, ypos, xposold, yposold, CollideRect) & BLOCKWERT_EIS) {
         xspeed *= PLAYER_ICESSLOWDOWN;
     } else {
         xspeed = 0.0f;
     }
 
-    // Aktionen nach Keyboard-Input abfragen falls der
-    // Spieler sich gerade bewegen darf =)
+    // Request actions by keyboard input if the
+    // Players can move straight =
     //
     //	if (TileEngine.Zustand != ZUSTAND_SCROLLTOPLAYER)
     {
-        // Demo läuft ?
+        // Is the demo on?
         if (DEMOPlaying)
             PlayDemo();
 
-        // oder feste Aktion?
+        // Or a firm action?
         else if (DoFesteAktion) {
             if (FesteAktion >= 0 && FesteAktion < MAX_AKTIONEN)
                 Aktion[FesteAktion] = true;
         }
-        // oder Spieler spielt ?
+        // Or is the player playing?
         else {
             const auto *joystick = GetJoystick();
             for (int action = 0; action < MAX_AKTIONEN; ++action)
                 Aktion[action] = !IsRetiredWeaponSlot(action) && ActionPressed(action, joystick);
 
-            // Bewegungen aufnehmen ?
+            // Recording movements?
             if (DEMORecording)
                 RecordDemo();
         }
@@ -684,15 +676,15 @@ bool PlayerClass::GetPlayerInput() {
 
     UpdateAimPose();
 
-    // Spieler schiesst?
+    // Shooting the players?
     //
     checkShoot();
 
-    // Autofire und Riesenshot Extra abgandeln
+    // Autofire and giant shot extra
     //
     handleAutoFire();
 
-    // waffe wechseln?
+    // Changing weapons?
     checkWeaponSwitch();
 
     if (Aktion.any()) {
@@ -701,7 +693,7 @@ bool PlayerClass::GetPlayerInput() {
             Handlung = PlayerActionEnum::STEHEN;
     }
 
-    // Bronson-Counter erhöhen
+    // Increase Bronson Counter
     if ((Handlung == PlayerActionEnum::STEHEN || Handlung == PlayerActionEnum::PISSEN) &&
             !RunningTutorial) {
         BronsonCounter += Timer.sync(1.0f);
@@ -712,7 +704,7 @@ bool PlayerClass::GetPlayerInput() {
             Handlung = PlayerActionEnum::STEHEN;
     }
 
-    // und evtl auch mit Bronson loslegen =)
+    // and maybe also get started with Bronson =
     //
     if (BronsonCounter > 200.0f) {
         if (Handlung != PlayerActionEnum::PISSEN) {
@@ -726,7 +718,7 @@ bool PlayerClass::GetPlayerInput() {
 }
 
 // --------------------------------------------------------------------------------------
-// Funken und Rauch erzeugen, wenn der Spieler angeschlagen ist
+// Sparks and smoke when the player is battered
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::DoStuffWhenDamaged() {
@@ -736,24 +728,24 @@ void PlayerClass::DoStuffWhenDamaged() {
     static float sparkcount = 0.0f;
     static float smokecount = 0.0f;
 
-    // Noch viel Energie? Dann gleich wieder raus
+    // Still a lot of energy? Then get out right away.
     //
     if (Energy > MAX_ENERGY / 2.0f)
         return;
 
-    // Funkenzähler runterzählen
+    // Counting down spark counters
     //
     if (sparkcount > 0.0f)
         sparkcount -= Timer.sync(1.0f);
     else {
         sparkcount = static_cast<float>(GetRandom(static_cast<int>(Energy / 2.0f + 2.0f))) + 5;
 
-        // ein Funken "Schadenseffekt" per Zufall einbauen
+        // Include a spark of "damage effect" by chance
         //
         int effect = GetRandom(3);
 
         switch (effect) {
-            // Normale Funken
+            // Normal sparks
             //
             case 0: {
                 float x = xpos + static_cast<float>(20 + GetRandom(40));
@@ -763,10 +755,10 @@ void PlayerClass::DoStuffWhenDamaged() {
                     PartikelSystem.PushPartikel(x + GetRandom(4), y + GetRandom(4), FUNKE);
 
                 PartikelSystem.PushPartikel(x - 20.0f, y - 20.0f, LASERFLAME);
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::FUNKE);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::FUNKE);
             } break;
 
-            // Lange Funken
+            // Long sparks
             //
             case 1: {
                 float x = xpos + static_cast<float>(20 + GetRandom(40));
@@ -776,25 +768,25 @@ void PlayerClass::DoStuffWhenDamaged() {
                     PartikelSystem.PushPartikel(x + GetRandom(4), y + GetRandom(4), LONGFUNKE);
 
                 PartikelSystem.PushPartikel(x - 20, y - 20, LASERFLAME);
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::FUNKE);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::FUNKE);
             } break;
         }
     }
 
-    // Rauchzähler runterzählen
+    // Counting down smoke meters
     //
     if (smokecount > 0.0f)
         smokecount -= Timer.sync(1.0f);
     else {
         smokecount = 0.8f;
 
-        // Rauch per Zufall
+        // Smoke by chance
         //
         if (Energy < MAX_ENERGY / 3.0f + 5.0f)
             if (GetRandom(2) == 0)
                 PartikelSystem.PushPartikel(xpos + 10.0f + GetRandom(30), ypos + 20.0f + GetRandom(40), SMOKE2);
 
-        // Rauchsäule
+        // Smoke column
         //
         if (Energy < MAX_ENERGY / 4.0f + 5.0f)
             PartikelSystem.PushPartikel(xpos + 26.0f + Direction::asInt(Blickrichtung) * 4 + GetRandom(4),
@@ -803,7 +795,7 @@ void PlayerClass::DoStuffWhenDamaged() {
 }
 
 // --------------------------------------------------------------------------------------
-// Energie testen, ob <= 0. Dann explodieren lassen
+// Test energy if <= 0. Then explode
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::CheckForExplode() {
@@ -826,8 +818,8 @@ void PlayerClass::CheckForExplode() {
         if (const auto *joystick = GetJoystick())
             joystick->StopForceFeedbackEffect(FFE_BLITZ);
 
-        // Screen bei evtl. Ruckeln begradigen
-        glm::mat4x4 matRot = glm::mat4x4(1.0f); // Rotationsmatrix
+        // Straightening the screen at any jerks
+        glm::mat4x4 matRot = glm::mat4x4(1.0f); // Rotation matrix
         g_matModelView = matRot * g_matView;
 #if defined(USE_GL1)
         load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
@@ -838,12 +830,12 @@ void PlayerClass::CheckForExplode() {
         CollideRect.top = 0;
         CollideRect.bottom = 0;
 
-        // Spieler explodieren lassen und Gegnern dabei Schaden zufügen
+        // Explode players and harm enemies
         //
         SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
         Gegner.DamageEnemiesonScreen(xpos + 35, ypos + 40, 400);
 
-        // Piss-Meldung verschwinden lassen
+        // Disappearance of Piss message
         BronsonCounter = 0.0f;
 
         Shield = 0.0f;
@@ -884,7 +876,7 @@ void PlayerClass::CheckForExplode() {
 
         ExplodingTimer = 30.0f;
 
-        // Punisher verschwinden lassen
+        // Punishers disappear
         for (auto& enemy: Gegner.enemies) {
             if (enemy->GegnerArt == PUNISHER) {
                 GegnerPunisher *pPunisher = reinterpret_cast<GegnerPunisher *>(enemy.get());
@@ -893,7 +885,7 @@ void PlayerClass::CheckForExplode() {
         }
 
         if (Handlung == PlayerActionEnum::SACKREITEN || Handlung == PlayerActionEnum::DREHEN) {
-            // Von unten wieder hochkommen ?
+            // Coming back up from below?
             if (ypos >= TileEngine.YOffset + 475.0f) {
                 ypos = TileEngine.YOffset + 470.0f;
                 yadd = -25.0f;
@@ -918,7 +910,7 @@ void PlayerClass::CheckForExplode() {
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler animieren
+// Animate players
 // --------------------------------------------------------------------------------------
 
 bool PlayerClass::HasStandingClearance() const {
@@ -1063,7 +1055,7 @@ void PlayerClass::PrepareMovement() {
         }
     }
 
-    // auf schrägen laufen/gelandet?
+    // Run/landed at a slope?
     //
     if (!OnDrone() && yspeed >= 0.0f)
         bu = CheckSlope();
@@ -1077,7 +1069,7 @@ void PlayerClass::PrepareMovement() {
         }
     }
 
-    // normaler Boden
+    // normal soil
     //
     if (!(bu & BLOCKWERT_SCHRAEGE_L) && !(bu & BLOCKWERT_SCHRAEGE_R)) {
         if (!OnDrone())
@@ -1096,7 +1088,7 @@ void PlayerClass::PrepareMovement() {
     br = TileEngine.BlockRechts(xpos, ypos, xposold, yposold, CollideRect);
     bo = TileEngine.BlockOben(xpos, ypos, xposold, yposold, CollideRect);
 
-    // Spieler unter Wasserfall ? Dann Wassertropfen entstehen lassen
+    // Players under waterfall? Then water droplets are created
     // DKS - Added bounds check for access to Tiles[][] array, eliminated divisions while I was here:
 #if 0
     for (int i = int (xpos + CollideRect.left) + 5; i < int (xpos + CollideRect.right) - 5; i+=2)
@@ -1141,11 +1133,11 @@ void PlayerClass::PrepareMovement() {
         }
     }
 
-    // Alte Position für Kollisionsabfrage sichern
+    // Secure old position for collision query
     xposold = xpos;
     yposold = ypos;
 
-    // Auf Fliessband ?
+    // On an assembly line?
     if (!OnDrone() && (bo & BLOCKWERT_FLIESSBANDL || bu & BLOCKWERT_FLIESSBANDL) && !(bl & BLOCKWERT_WAND))
         xpos -= Timer.sync(11.0f);
 
@@ -1153,7 +1145,7 @@ void PlayerClass::PrepareMovement() {
         xpos += Timer.sync(11.0f);
 
     //---------------------------------------------------------------------------
-    // Spieler im normalen Modus, also kein Rad und nicht auf dem FlugSack reiten
+    // Player in normal mode, so no wheel and not riding on the flight drone
     //---------------------------------------------------------------------------
 
     if (Handlung != PlayerActionEnum::RADELN &&
@@ -1166,7 +1158,7 @@ void PlayerClass::PrepareMovement() {
         const bool stayCrouched = CollideRect.top == CrouchingTop && !HasStandingClearance();
         const bool canCrawl = stayCrouched && !Aktion[AKTION_DUCKEN];
 
-        // Stehen animieren?
+        // Standing animated?
         if (Handlung == PlayerActionEnum::STEHEN) {
             AnimCount += Timer.sync(1.0f);
 
@@ -1179,13 +1171,13 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Langsam die Rad-Energie wieder auffüllen ?
+        // Slowly replenish the wheel energy?
         if (Armour < 0.0f)
             Armour = 0.0f;
 
         Armour += Timer.sync(0.2f);
 
-        // Oder schneller?
+        // Or faster?
         if (Handlung == PlayerActionEnum::STEHEN ||
                 Handlung == PlayerActionEnum::DUCKEN ||
                 Handlung == PlayerActionEnum::SCHIESSEN_O)
@@ -1194,43 +1186,43 @@ void PlayerClass::PrepareMovement() {
         if (Armour > MAX_ARMOUR)
             Armour = MAX_ARMOUR;
 
-        // Richtung umkehren wenn an die Decke gestossen ?
+        // Turning direction when hitting the ceiling?
         if (bo & BLOCKWERT_WAND || (TileEngine.Zustand == TileStateEnum::LOCKED && ypos <= TileEngine.YOffset)) {
             if (yspeed < 0.0f)
                 yspeed = 0.0f;
             JumpAdd = PLAYER_JUMPADDSPEED;
         }
 
-        // Nach Links laufen/springen oder blitzen
-        if (Aktion[AKTION_LINKS] &&  // Links gedrückt ?
-            !Aktion[AKTION_RECHTS])  // und Rechts nicht ?
+        // Run/jump or flash to the left
+        if (Aktion[AKTION_LINKS] &&  // Pressed to the left?
+            !Aktion[AKTION_RECHTS])  // And right not?
         {
-            if (Handlung == PlayerActionEnum::BLITZEN)  // Blitzen und dabei den Blitz bewegen ?
+            if (Handlung == PlayerActionEnum::BLITZEN)  // Lightning and moving the lightning?
             {
-                if (BlitzStart >= PLAYER_BLITZ_START)  // Bewegen schon möglich ?
+                if (BlitzStart >= PLAYER_BLITZ_START)  // Is it possible to move?
                     BlitzWinkel -= Timer.sync(20.0f);
-            } else if (Handlung == PlayerActionEnum::BEAMLADEN)  // Rundum bewegen und den Beam aufladen ?
+            } else if (Handlung == PlayerActionEnum::BEAMLADEN)  // Moving around and charging the beam?
             {
                 BlitzWinkel -= Timer.sync(20.0f);
-            } else if (!(bl & BLOCKWERT_WAND))  // Keine Wand im Weg ?
+            } else if (!(bl & BLOCKWERT_WAND))  // No wall in the way?
             {
-                Blickrichtung = DirectionEnum::LINKS;   // nach links kucken
-                if (Handlung == PlayerActionEnum::STEHEN)  // Aus dem Stehen heraus
-                    // Aktion[AKTION_OBEN]  == false &&	// und nicht nach oben zielen ?
-                    // Aktion[AKTION_UNTEN] == false)		// und nicht nach unten zielen ?
-                    AnimPhase = 0;  // das laufen starten
+                Blickrichtung = DirectionEnum::LINKS;   // To the left cuckold
+                if (Handlung == PlayerActionEnum::STEHEN)  // Out of standing
+                    // Aktion[AKTION_OBEN]  == false &&	// And not aiming upwards?
+                    // Aktion[AKTION_UNTEN] == false)		// And not aiming down?
+                    AnimPhase = 0;  // start running
 
-                if (Handlung != PlayerActionEnum::SPRINGEN &&  // Nicht in der Luft
-                    Handlung != PlayerActionEnum::DUCKEN)      // und nicht ducken ?
-                    // Aktion[AKTION_OBEN]  == false &&	// und nicht nach oben zielen ?
-                    // Aktion[AKTION_UNTEN] == false)		// und nicht nach unten zielen ?
-                    Handlung = PlayerActionEnum::LAUFEN;  // Dann laufen wir =)
+                if (Handlung != PlayerActionEnum::SPRINGEN &&  // Not in the air
+                    Handlung != PlayerActionEnum::DUCKEN)      // And not ducking?
+                    // Aktion[AKTION_OBEN]  == false &&	// And not aiming upwards?
+                    // Aktion[AKTION_UNTEN] == false)		// And not aiming down?
+                    Handlung = PlayerActionEnum::LAUFEN;  // Then we run =
 
                 if (canCrawl) {
                     xspeed = -PLAYER_MOVESPEED * 0.5f;
                 } else if (Handlung != PlayerActionEnum::DUCKEN) {
                     if (!InLiquid) {
-                        // auf Eis?
+                        // on ice?
                         if (bu & BLOCKWERT_EIS) {
                             xspeed -= Timer.sync(PLAYER_ICESPEED);
 
@@ -1238,10 +1230,10 @@ void PlayerClass::PrepareMovement() {
                                 xspeed = -PLAYER_MOVESPEED;
                         } else
 
-                            // oder normal
+                            // Or normal
                             xspeed = -PLAYER_MOVESPEED;
                     } else
-                        xspeed = -PLAYER_MOVESPEED * 2 / 3;  // im Wasser langsamer
+                        xspeed = -PLAYER_MOVESPEED * 2 / 3;  // Slower in water
 
                     if (GegnerDran)
                         xspeed *= 0.5f;
@@ -1252,36 +1244,36 @@ void PlayerClass::PrepareMovement() {
                     xspeed = 0.0f;
             }
         }
-        // Nach Rechts laufen/springen oder blitzen
-        if (Aktion[AKTION_RECHTS] &&  // Rechts gedrückt ?
-            !Aktion[AKTION_LINKS])    // und Links nicht ?
+        // Running/jumping or flashing to the right
+        if (Aktion[AKTION_RECHTS] &&  // Pressed to the right?
+            !Aktion[AKTION_LINKS])    // And not the left?
         {
-            if (Handlung == PlayerActionEnum::BLITZEN)  // Blitzen und dabei den Blitz bewegen ?
+            if (Handlung == PlayerActionEnum::BLITZEN)  // Lightning and moving the lightning?
             {
-                if (BlitzStart >= PLAYER_BLITZ_START)  // Bewegen schon möglich ?
+                if (BlitzStart >= PLAYER_BLITZ_START)  // Is it possible to move?
                     BlitzWinkel += Timer.sync(20.0f);
-            } else if (Handlung == PlayerActionEnum::BEAMLADEN)  // Rundum bewegen und den Beam aufladen ?
+            } else if (Handlung == PlayerActionEnum::BEAMLADEN)  // Moving around and charging the beam?
             {
                 BlitzWinkel += Timer.sync(20.0f);
-            } else if (!(br & BLOCKWERT_WAND))  // Keine Wand im Weg ?
+            } else if (!(br & BLOCKWERT_WAND))  // No wall in the way?
             {
-                Blickrichtung = DirectionEnum::RECHTS;  // nach rechts kucken
-                if (Handlung == PlayerActionEnum::STEHEN)  // Aus dem Stehen heraus
-                    // Aktion[AKTION_OBEN]  == false &&	// nicht nach oben zielen ?
-                    // Aktion[AKTION_UNTEN] == false)		// und nicht nach unten zielen ?
-                    AnimPhase = 0;  // das laufen starten
+                Blickrichtung = DirectionEnum::RECHTS;  // To the right cuckold
+                if (Handlung == PlayerActionEnum::STEHEN)  // Out of standing
+                    // Aktion[AKTION_OBEN]  == false &&	// Not aiming upwards?
+                    // Aktion[AKTION_UNTEN] == false)		// And not aiming down?
+                    AnimPhase = 0;  // start running
 
-                if (Handlung != PlayerActionEnum::SPRINGEN &&  // Nicht in der Luft
-                    Handlung != PlayerActionEnum::DUCKEN)      // und nicht ducken ?
-                    // Aktion[AKTION_OBEN]  == false &&		// nicht nach oben zielen ?
-                    // Aktion[AKTION_UNTEN] == false)		// und nicht nach unten zielen ?
-                    Handlung = PlayerActionEnum::LAUFEN;  // Dann laufen wir =)
+                if (Handlung != PlayerActionEnum::SPRINGEN &&  // Not in the air
+                    Handlung != PlayerActionEnum::DUCKEN)      // And not ducking?
+                    // Aktion[AKTION_OBEN]  == false &&		// Not aiming upwards?
+                    // Aktion[AKTION_UNTEN] == false)		// And not aiming down?
+                    Handlung = PlayerActionEnum::LAUFEN;  // Then we run =
 
                 if (canCrawl) {
                     xspeed = PLAYER_MOVESPEED * 0.5f;
                 } else if (Handlung != PlayerActionEnum::DUCKEN) {
                     if (!InLiquid) {
-                        // auf Eis?
+                        // on ice?
                         if (bu & BLOCKWERT_EIS) {
                             xspeed += Timer.sync(PLAYER_ICESPEED);
 
@@ -1289,10 +1281,10 @@ void PlayerClass::PrepareMovement() {
                                 xspeed = PLAYER_MOVESPEED;
                         } else
 
-                            // oder normal
+                            // Or normal
                             xspeed = PLAYER_MOVESPEED;
                     } else
-                        xspeed = PLAYER_MOVESPEED * 2 / 3;  // im Wasser langsamer
+                        xspeed = PLAYER_MOVESPEED * 2 / 3;  // Slower in water
 
                     if (GegnerDran)
                         xspeed *= 0.5f;
@@ -1303,7 +1295,7 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Wand im Weg ? Dann stehenbleiben
+        // The wall in the way?
         if (((Aktion[AKTION_LINKS] && (bl & BLOCKWERT_WAND)) || (Aktion[AKTION_RECHTS] && (br & BLOCKWERT_WAND))) &&
             !(bu & BLOCKWERT_SCHRAEGE_L) && !(bu & BLOCKWERT_SCHRAEGE_R))
 
@@ -1315,7 +1307,7 @@ void PlayerClass::PrepareMovement() {
             xspeed = 0.0f;
         }
 
-        // Rechts/Links gedrückt ? stehenbleiben, da man ja nich rückwärts UND vorwärts gehen kann =)
+        // Pressed right/left? stop, because you can't go backward AND forward =)
         if (Aktion[AKTION_LINKS] && Aktion[AKTION_RECHTS]) {
             if ((Handlung != PlayerActionEnum::SPRINGEN || JumpPossible) &&
                     Handlung != PlayerActionEnum::BLITZEN &&
@@ -1325,7 +1317,7 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Bei keiner Tastatureingabe steht der Spieler ruhig da
+        // With no keyboard input, the player stands quietly
         if (!Aktion[AKTION_LINKS] && !Aktion[AKTION_RECHTS] &&
                 Handlung != PlayerActionEnum::SPRINGEN &&
                 Handlung != PlayerActionEnum::BLITZEN &&
@@ -1336,7 +1328,7 @@ void PlayerClass::PrepareMovement() {
             // AnimPhase = 0;
         }
 
-        // im Sumpf langsam einsinken
+        // Slowly sink into the sump
         uint32_t busumpf = TileEngine.BlockUnten(xpos, ypos, xposold, yposold, CollideRect, yspeed >= 0.0f);
         if (busumpf & BLOCKWERT_SUMPF || bl & BLOCKWERT_SUMPF || br & BLOCKWERT_SUMPF) {
             if (!Aktion[AKTION_JUMP])
@@ -1349,20 +1341,20 @@ void PlayerClass::PrepareMovement() {
                 Handlung = PlayerActionEnum::LAUFEN;
         }
 
-        // Springen (nur, wenn nicht schon in der Luft)
+        // Jump only from the ground
         if (Aktion[AKTION_JUMP] && JumpPossible && !stayCrouched) {
-            int save = AnimPhase;  // Für Sumpf
+            int save = AnimPhase;  // For sump
 
             SoundManager.StopWave(SOUND::BEAMLOAD + SoundOff);
             JumpPossible = false;
-            AnimPhase = 2;  // das springen starten
+            AnimPhase = 2;  // Start the jump
             Handlung = PlayerActionEnum::SPRINGEN;
             JumpStart = ypos;
             yspeed = -PLAYER_MAXJUMPSPEED;
 
             JumpAdd = 0.0f;
 
-            // Gegner dran festgebissen? Dann kann man nicht so hoch springen
+            // Then you can't jump that high.
             if (GegnerDran) {
                 yspeed *= 0.5f;
                 JumpAdd = PLAYER_JUMPADDSPEED;
@@ -1379,19 +1371,19 @@ void PlayerClass::PrepareMovement() {
                 AufPlattform = nullptr;
             }
 
-            // Blubbersound noch beim Springen im Wasser
+            // Blubbersound while jumping in the water
             // DKS - Added function WaveIsPlaying() to SoundManagerClass:
             // if (InLiquid == true &&
             //        SoundManager.its_Sounds[SOUND::DIVE]->isPlaying == false)
-            //    SoundManager.PlayWave(100, rand()%255, 8000 + rand()%4000, SOUND::DIVE);
+            //    SoundManager.PlayWave(100, rand()%255, 8000 + SDL_rand(4000), SOUND::DIVE);
             if (InLiquid && !SoundManager.WaveIsPlaying(SOUND::DIVE))
-                SoundManager.PlayWave(50, 128, 8000 + GetRandom(4000), SOUND::DIVE);
+                SoundManager.PlayWave(50, 128, 8000 + SDL_rand(4000), SOUND::DIVE);
 
-            // Im Sumpf? Dann ein paar Pixel anheben und wieder runterfallen
+            // Then raise a few pixels and fall down again.
             if (bu & BLOCKWERT_SUMPF) {
                 ypos -= 15.0f;
 
-                // noch nicht aus dem Sumpf draussen? Dann gleich wieder runterfallen
+                // Not out of the swamp yet? Then fall right back down
                 // DKS - Rewrote BlockSlopes function to only take the parameters it uses:
                 bu = CheckSlope();
                 if (bu & BLOCKWERT_SUMPF) {
@@ -1403,19 +1395,19 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Ist ein Sprung möglich ? (Wenn der Spieler wieder auf den Boden aufkommt)
+        // Is a jump possible? (If the player comes back on the floor)
         if ((bu & BLOCKWERT_SUMPF) || (bu & BLOCKWERT_WAND) || (bu & BLOCKWERT_PLATTFORM) ||
             (bu & BLOCKWERT_SCHRAEGE_L) || (bu & BLOCKWERT_SCHRAEGE_R) || AufPlattform != nullptr) {
             if (!(bu & BLOCKWERT_SCHRAEGE_L) && !(bu & BLOCKWERT_SCHRAEGE_R)) {
                 if (yspeed > 0.0f) {
-                    // Beim Blitz weiterblitzen, ansonsten auf "STEHEN" schalten
+                    // Continue flashing at lightning, otherwise switch to "STEHEN"
                     //
                     if (Handlung != PlayerActionEnum::BLITZEN) {
                         Handlung = PlayerActionEnum::STEHEN;
                         AnimPhase = 0;
                     }
 
-                    // stehen bleiben
+                    // Remaining standing
                     yspeed = 0.0f;
                     SoundManager.PlayWave(100, 128, 11025, SOUND::LANDEN);
                     PartikelSystem.PushPartikel(xpos + 20, ypos + 60, SMOKE);
@@ -1428,7 +1420,7 @@ void PlayerClass::PrepareMovement() {
                 JumpPossible = true;
         }
 
-        // Kein Block unter dem Spieler und kein Lift? Dann fällt er runter
+        // No block under the player and no lift?
         if (AufPlattform == nullptr &&
                 Handlung != PlayerActionEnum::SPRINGEN &&
                 yspeed >= 0.0f && (!(bu & BLOCKWERT_WAND)) &&
@@ -1450,7 +1442,7 @@ void PlayerClass::PrepareMovement() {
             JumpAdd = PLAYER_JUMPADDSPEED;
         }
 
-        // Am Boden und nicht im Sumpf oder Damage-Tile? Dann die Position sichern
+        // On the ground and not in the swamp or damage tile?
         if (Handlung != PlayerActionEnum::SPRINGEN &&
                 AufPlattform == nullptr && !(bo & BLOCKWERT_SUMPF) && !(bu & BLOCKWERT_SUMPF) &&
                 !(bl & BLOCKWERT_SUMPF) && !(br & BLOCKWERT_SUMPF) && !(bo & BLOCKWERT_SCHADEN) &&
@@ -1469,9 +1461,9 @@ void PlayerClass::PrepareMovement() {
                 Handlung = PlayerActionEnum::STEHEN;
         }
 
-        // Blitz schiessen ? (nur, wenn am Boden)
+        // Lightning shoot? (only when on the ground)
         if (Aktion[AKTION_BLITZ] && JumpPossible && !stayCrouched) {
-            // Blitz aufladen?
+            // Charging Lightning?
             if (Aktion[AKTION_SHOOT] && Handlung != PlayerActionEnum::BEAMLADEN) {
                 SoundManager.PlayWave(100, 128, 9000, SOUND::BEAMLOAD + SoundOff);
 
@@ -1480,8 +1472,8 @@ void PlayerClass::PrepareMovement() {
                 Handlung = PlayerActionEnum::BEAMLADEN;
                 BlitzStart = 5.0f;
                 AnimPhase = 0;
-                if (Blickrichtung == DirectionEnum::LINKS)  // Blitz je nach Blickrichtung neu
-                    BlitzWinkel = 270.0f;       // geradeaus richten
+                if (Blickrichtung == DirectionEnum::LINKS)  // Lightning new depending on the direction of view
+                    BlitzWinkel = 270.0f;       // Straight line straight
                 else
                     BlitzWinkel = 90.0f;
 
@@ -1494,7 +1486,7 @@ void PlayerClass::PrepareMovement() {
             else
 
                 if (Handlung != PlayerActionEnum::BLITZEN &&
-                    Handlung != PlayerActionEnum::BEAMLADEN)  // Blitz wird erst gestartet ?
+                    Handlung != PlayerActionEnum::BEAMLADEN)  // Is the lightning going to start?
                 {
                     BlitzStart = 0.0f;
                     BeamCount = 0.1f;
@@ -1502,25 +1494,24 @@ void PlayerClass::PrepareMovement() {
                     Handlung = PlayerActionEnum::BLITZEN;
                     changecount = 0.0f;
 
-                    // Blitz Startsound ausgeben
-                    SoundManager.PlayWave(100, 128, GetRandom(500) + 18025, SOUND::BLITZSTART + SoundOff);
+                    // Lightning start sound
+                    SoundManager.PlayWave(100, 128, SDL_rand(500) + 18025, SOUND::BLITZSTART + SoundOff);
 
-                    if (Blickrichtung == DirectionEnum::LINKS)  // Blitz je nach Blickrichtung neu
-                        BlitzWinkel = 270.0f;       // geradeaus richten
+                    if (Blickrichtung == DirectionEnum::LINKS)  // Lightning new depending on the direction of view
+                        BlitzWinkel = 270.0f;       // Straight line straight
                     else
                         BlitzWinkel = 90.0f;
                 }
         }
 
         if (!Aktion[AKTION_BLITZ] && Handlung == PlayerActionEnum::BLITZEN) {
-            // Im Fallen? Dann in Sprunganimation wechseln
+            // Then switch to jump animation.
             //
             if (yspeed > 0.0f) {
                 Handlung = PlayerActionEnum::SPRINGEN;
             }
 
-            // Im Stehen? Dann je nach aktueller Blickrichtung
-            // richtig hinstellen
+            // Then, depending on the current direction of view, put it right.
             //
             else {
                 if (AnimPhase >= 9 && AnimPhase <= 18)
@@ -1532,22 +1523,22 @@ void PlayerClass::PrepareMovement() {
             AnimPhase = 0;
         }
 
-        // In das Rad verwandeln ?
+        // Turning into the wheel?
         if (JumpPossible && Aktion[AKTION_POWERLINE] && Aktion[AKTION_DUCKEN] && Armour > 5.0f) {
             Handlung = PlayerActionEnum::RADELN;
             blockedWheelSteer = 0;
             AnimPhase = 0;
             AnimCount = 0.0f;
-            CollideRect.left = 20;  // Neue Abmessungen für das Rad
+            CollideRect.left = 20;  // New wheel dimensions
             CollideRect.top = RollingTop;
             CollideRect.right = 50;
             CollideRect.bottom = 79;
             PowerLinePossible = false;
         }
 
-        // Geloopten Blitzsound ausgeben
+        // Release Gelooped Flash Sound
         if (Handlung == PlayerActionEnum::BLITZEN) {
-            // Blitz Sound abspielen, wenn er nicht schon abgespielt wird
+            // Play Flash Sound if it is not already playing
             // DKS - Added function WaveIsPlaying() to SoundManagerClass:
             // if (BlitzStart >= PLAYER_BLITZ_START &&
             //        true == SoundManager.InitSuccessfull &&
@@ -1562,23 +1553,23 @@ void PlayerClass::PrepareMovement() {
         //         SoundManager.its_Sounds[SOUND::BLITZ + SoundOff]->isPlaying == true)
         else if (SoundManager.WaveIsPlaying(SOUND::BLITZ + SoundOff)) {
             SoundManager.StopWave(SOUND::BLITZ + SoundOff);
-            SoundManager.PlayWave(100, 128, GetRandom(1000) + 11025, SOUND::BLITZENDE + SoundOff);
+            SoundManager.PlayWave(100, 128, SDL_rand(1000) + 11025, SOUND::BLITZENDE + SoundOff);
             if (const auto *joystick = GetJoystick())
                 joystick->StopForceFeedbackEffect(FFE_BLITZ);
         }
 
-        // Spieler nach BlitzRichtung ausrichten
+        // Align players with lightning direction
         if (Handlung == PlayerActionEnum::BLITZEN) {
-            // Verzögerung beim Blitzen
+            // Delay in flashing
             if (BlitzStart < PLAYER_BLITZ_START)
                 BlitzStart += Timer.sync(1.0f);
             else {
 
-                float Winkel = BlitzWinkel - 270.0f;  // 270° beim nach links kucken = Animphase 0
+                float Winkel = BlitzWinkel - 270.0f;  // 270° when cucking to the left = Animation phase 0
                 if (Winkel < 0.0f)
                     Winkel += 360.0f;
 
-                // Je nach Richtung Winkel umdrehen
+                // Reversing angles depending on direction
                 if (Blickrichtung == DirectionEnum::LINKS)
                     Winkel = 360.0f - Winkel;
                 else
@@ -1588,18 +1579,18 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Beam Laden und richtige Animationsphase setzen
+        // Beam loading and setting the right animation phase
         //
         if (Handlung == PlayerActionEnum::BEAMLADEN) {
-            // Beam aufladen. Je länger der Blitz desto schneller lädt der Beam
+            // The longer the flash, the faster the beam charges
             if (BlitzStart < PLAYER_BEAM_MAX)
                 BlitzStart += Timer.sync(static_cast<float>(CurrentWeaponLevel[3]) * 1.0f);
 
-            float Winkel = BlitzWinkel - 270.0f;  // 270° beim nach links kucken = Animphase 0
+            float Winkel = BlitzWinkel - 270.0f;  // 270° when cucking to the left = Animation phase 0
             if (Winkel < 0.0f)
                 Winkel += 360.0f;
 
-            // Je nach Richtung Winkel umdrehen
+            // Reversing angles depending on direction
             if (Blickrichtung == DirectionEnum::LINKS)
                 Winkel = 360.0f - Winkel;
             else
@@ -1607,7 +1598,7 @@ void PlayerClass::PrepareMovement() {
 
             AnimPhase = static_cast<int>((Winkel + 0.0f) / 10.0f) % FRAMES_SURROUND;
 
-            // Beam abfeuern
+            // Shooting beams
             if (!Aktion[AKTION_BLITZ] || !Aktion[AKTION_SHOOT]) {
                 Handlung = PlayerActionEnum::STEHEN;
                 SoundManager.StopWave(SOUND::BEAMLOAD + SoundOff);
@@ -1617,11 +1608,11 @@ void PlayerClass::PrepareMovement() {
                 if (BlitzStart >= 20.0f) {
                     Projectiles.PushBlitzBeam(static_cast<int>(BlitzStart), BlitzWinkel, this);
                     SoundManager.PlayWave(100, 128, 7000, SOUND::BLITZENDE + SoundOff);
-                    SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::BLITZENDE + SoundOff);
+                    SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::BLITZENDE + SoundOff);
                     SoundManager.PlayWave(100, 128, 10000, SOUND::EXPLOSION3);
                 }
 
-                // je nach Ausrichtung der Waffe in die richtige Richtung kucken
+                // depending on the orientation of the weapon in the right direction
                 //
                 if (AnimPhase >= 12 && AnimPhase <= 24)
                     Blickrichtung = Direction::invert(Blickrichtung);
@@ -1652,34 +1643,34 @@ void PlayerClass::PrepareMovement() {
     else
 
         //--------------------
-        // Als Rad rumkullern
+        // Rumbling as a wheel
         //--------------------
 
         if (Handlung == PlayerActionEnum::RADELN || Handlung == PlayerActionEnum::RADELN_FALL)
 
     {
-        // Rad-Energie abziehen
+        // Drawing off wheel energy
         if (!WheelMode)
             Armour -= Timer.sync(2.5f);
 
         if (Armour < 0.0f)
             Armour = 0.0f;
 
-        // Powerline schiessen ?
+        // Shooting Powerline?
         if (Aktion[AKTION_POWERLINE] && PowerLinePossible && PowerLines > 0) {
             UsePowerline();
         }
 
-        // SmartBomb abfeuern ?
+        // Do you fire a SmartBomb?
         if (Aktion[AKTION_SMARTBOMB] && PowerLinePossible && SmartBombs > 0) {
             SoundManager.PlayWave(100, 128, 8000, SOUND::POWERLINE);
-            PowerLinePossible = false;  // Taste einrasten
-            SmartBombs--;               // SmartBombs verringern
+            PowerLinePossible = false;  // Detent button
+            SmartBombs--;               // Reducing SmartBombs
 
             Projectiles.PushProjectile(xpos + 40.0f - 32.0f, ypos + 55.0f - 32.0f, SMARTBOMB, this);
         }
 
-        // Taste losgelassen ? Dann können wir wieder eine Powerline schiessen
+        // Then we can shoot a powerline again
         if (!Aktion[AKTION_POWERLINE] && !Aktion[AKTION_SMARTBOMB])
             PowerLinePossible = true;
 
@@ -1698,18 +1689,18 @@ void PlayerClass::PrepareMovement() {
             JumpAdd = PLAYER_JUMPADDSPEED;
         }
 
-        // Wieder am Boden aufgekommen ?
+        // Back on the ground?
         if (Handlung == PlayerActionEnum::RADELN_FALL &&
             ((AufPlattform != nullptr) || (bu & BLOCKWERT_WAND) || (bu & BLOCKWERT_PLATTFORM))) {
             if (yspeed > 2.0f)
                 PartikelSystem.PushPartikel(xpos + 20, ypos + 60, SMOKE);
 
             if (yspeed > 0.0f) {
-                yspeed = -yspeed * 2 / 3;  // Abhopfen
+                yspeed = -yspeed * 2 / 3;  // Hop-off products
 
-                if (yspeed > -5.0f)  // oder ggf wieder
+                if (yspeed > -5.0f)  // or, if appropriate, again
                 {
-                    // Normal weiterkullern
+                    // Continue to crawl normally
                     yspeed = 0.0f;
                     JumpAdd = 0.0f;
                     Handlung = PlayerActionEnum::RADELN;
@@ -1728,13 +1719,13 @@ void PlayerClass::PrepareMovement() {
         if ((Armour <= 0.0f || Aktion[AKTION_JUMP]) && HasStandingClearance()) {
             AnimPhase = 0;
 
-            // Am Boden zurückverwandelt ?
+            // Turned back to the ground?
             if (Armour <= 0.0f && ((bu & BLOCKWERT_WAND) || (bu & BLOCKWERT_PLATTFORM)))
                 Handlung = PlayerActionEnum::STEHEN;
 
-            // oder in der Luft bzw durch Sprung
+            // or in the air or by jump
             else
-                Handlung = PlayerActionEnum::SPRINGEN;  // Nein, dann in der Luft
+                Handlung = PlayerActionEnum::SPRINGEN;  // No, then in the air
 
             CollideRect.top = StandingTop;
             if (Armour < 0.0f)
@@ -1745,7 +1736,7 @@ void PlayerClass::PrepareMovement() {
     else
 
     //------------------------
-    // Auf dem FlugSack reiten
+    // Ride the flight drone
     //------------------------
 
     if (OnDrone()) {
@@ -1759,26 +1750,26 @@ void PlayerClass::PrepareMovement() {
         JumpySave = ypos;
         JumpxSave = xpos;
 
-        // unten rausgeflogen ? Dann wieder zurücksetzen
+        // Fly out of the bottom? Then reset
         if (IsInvulnerable() && ypos > TileEngine.YOffset + 475.0f) {
             ypos = TileEngine.YOffset + 470.0f;
             yadd = -25.0f;
         }
         if (ypos > TileEngine.YOffset + 475.0f) {
             SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
-            xpos = JumpxSave;  // Alte Position wieder herstellen, wenn der
-            ypos = JumpySave;  // der Spieler zB einen Abgrund runterfiel
+            xpos = JumpxSave;  // Re-establish the old position if
+            ypos = JumpySave;  // The player eg fell down an abyss
             xposold = JumpxSave;
             yposold = JumpySave;
             Energy = 0.0f;
         }
 
-        // Rauch am Flugsack erzeugen
+        // Creating smoke on the airbag
         SmokeCount -= Timer.sync(1.0f);
         if (SmokeCount < 0.0f) {
             SmokeCount += 0.1f;
 
-            // Beim Reiten
+            // When riding
             if (Handlung == PlayerActionEnum::SACKREITEN) {
                 if (Blickrichtung == DirectionEnum::LINKS)
                     PartikelSystem.PushPartikel(xpos + 72, ypos + 100, FLUGSACKSMOKE2);
@@ -1786,7 +1777,7 @@ void PlayerClass::PrepareMovement() {
                     PartikelSystem.PushPartikel(xpos - 2, ypos + 100, FLUGSACKSMOKE);
             }
 
-            // oder beim Drehen
+            // or when turning,
             if (Handlung == PlayerActionEnum::DREHEN) {
                 if (Blickrichtung == DirectionEnum::LINKS) {
                     PartikelSystem.PushPartikel(xpos + 70 - AnimPhase * 10, ypos + 100, FLUGSACKSMOKE2);
@@ -1798,7 +1789,7 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Umdrehen
+        // Reversing
         if (Handlung == PlayerActionEnum::DREHEN) {
             AnimCount += Timer.sync(1.2f);
 
@@ -1806,7 +1797,7 @@ void PlayerClass::PrepareMovement() {
                 AnimCount -= 0.6f;
                 AnimPhase++;
 
-                // Zuende gedreht ?
+                // Finished turned?
                 if (AnimPhase == AnimEnde) {
                     AnimEnde = 0;
                     Handlung = PlayerActionEnum::SACKREITEN;
@@ -1822,11 +1813,11 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Links fliegen
+        // Flying on the left
         if (Aktion[AKTION_LINKS] == true && Aktion[AKTION_RECHTS] == false) {
             xadd -= Timer.sync(10.0f);
 
-            // Drehen ?
+            // Turning?
             if (Aktion[AKTION_SHOOT] == false && Handlung == PlayerActionEnum::SACKREITEN &&
                     Blickrichtung == DirectionEnum::RECHTS) {
                 Handlung = PlayerActionEnum::DREHEN;
@@ -1836,11 +1827,11 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Rechts fliegen
+        // Flying on the right
         if (Aktion[AKTION_RECHTS] == true && Aktion[AKTION_LINKS] == false) {
             xadd += Timer.sync(10.0f);
 
-            // Drehen ?
+            // Turning?
             if (Aktion[AKTION_SHOOT] == false && Handlung == PlayerActionEnum::SACKREITEN &&
                     Blickrichtung == DirectionEnum::LINKS) {
                 Handlung = PlayerActionEnum::DREHEN;
@@ -1850,15 +1841,15 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Hoch fliegen
+        // Flying high
         if ((Aktion[AKTION_OBEN] == true || Aktion[AKTION_JUMP] == true) && Aktion[AKTION_DUCKEN] == false)
             yadd -= Timer.sync(10.0f);
 
-        // Runter fliegen
+        // Flying down
         if (Aktion[AKTION_DUCKEN] == true && Aktion[AKTION_OBEN] == false)
             yadd += Timer.sync(10.0f);
 
-        // Bewegung abbremsen
+        // Brake movement
         if (!Aktion[AKTION_LINKS] && !Aktion[AKTION_RECHTS]) {
             if (xadd < 0.0f) {
                 xadd += Timer.sync(4.0f);
@@ -1887,7 +1878,7 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Geschwindigkeitsgrenzen checken
+        // Check speed limits
         xadd = std::clamp(xadd, -25.0f, 25.0f);
         yadd = std::clamp(yadd, -25.0f, 25.0f);
 
@@ -1916,7 +1907,7 @@ void PlayerClass::PrepareMovement() {
             JumpAdd = PLAYER_JUMPADDSPEED;
             AufPlattform = nullptr;
 
-            // abstürzenden Flugsack adden
+            // crashing flight drone adds
             Gegner.PushGegner(xpos, ypos + 20, FLUGSACK, 99, 0, false);
 
             FlugsackFliesFree = true;
@@ -1930,7 +1921,7 @@ void PlayerClass::PrepareMovement() {
     }
 
     //-------------------------
-    // Auf dem SurfBrett stehen
+    // Standing on the Surfboard
     //-------------------------
 
     // DKS - This appears never to have been implemented (no image for it) so disabled it:
@@ -1941,14 +1932,14 @@ void PlayerClass::PrepareMovement() {
     {
         static float Antrieb = 0.0f;
 
-        // Beim ersten Draufspringen geht das Board kurz ab
+        // At the first jump-up, the board goes off shortly
         if (JumpedOnSurfboard == true)
         {
             JumpedOnSurfboard = false;
             xadd = 30.0f;
         }
 
-        // Spieler und Level bewegen (wenn nicht beim Endboss bzw wenn Level scrollbar)
+        // Move players and levels (if not at the end boss or if level scrollable)
         //
         xpos               += Timer.sync(AutoScrollspeed);
         TileEngine.XOffset += Timer.sync(AutoScrollspeed);
@@ -1956,7 +1947,7 @@ void PlayerClass::PrepareMovement() {
         if (Handlung == PlayerActionEnum::SURFENCROUCH)
             Handlung = PlayerActionEnum::SURFEN;
 
-        // Ducken
+        // Ducks
         if (Aktion[AKTION_DUCKEN] == true  &&
                 Aktion[AKTION_LINKS]  == false &&
                 Aktion[AKTION_RECHTS] == false &&
@@ -1964,26 +1955,26 @@ void PlayerClass::PrepareMovement() {
                 Handlung !=PlayerActionEnum:: BLITZEN)
         {
             Handlung = PlayerActionEnum::SURFENCROUCH;
-            CollideRect.top = 32;	// Im Ducken liegt die obere Blockgrenze tiefer
+            CollideRect.top = 32;	// In Ducken, the upper block boundary is lower
         }
 
-        // Springen (nur, wenn nich schon in der Luft)
+        // Jump only from the ground
         if (Aktion[AKTION_JUMP] && JumpPossible == true)
         {
             Handlung = PlayerActionEnum::SURFENJUMP;
         }
 
-        // Links surfen
+        // Surf left
         if (Aktion[AKTION_LINKS] == true && Aktion[AKTION_RECHTS]== false)
             xadd -= Timer.sync(12.0f);
 
-        // Rechts surfen
+        // Surfing on the right
         if (Aktion[AKTION_RECHTS] == true && Aktion[AKTION_LINKS]== false)
         {
             xadd += Timer.sync(12.0f);
             Antrieb -= Timer.sync(1.0f);
 
-            // Antriebsflamme erzeugen
+            // Generate propulsion flame
             //
             if (Antrieb < 0.0f)
             {
@@ -1992,10 +1983,10 @@ void PlayerClass::PrepareMovement() {
             }
         }
 
-        // Bewegung abbremsen
+        // Brake movement
         if (!Aktion[AKTION_LINKS] && !Aktion[AKTION_RECHTS]) xadd *= 0.99f;
 
-        // Geschwindigkeitsgrenzen checken
+        // Check speed limits
         if (xadd >  25.0f) xadd =  25.0f;
         if (xadd < -25.0f) xadd = -25.0f;
 
@@ -2008,7 +1999,7 @@ void PlayerClass::AnimatePlayer() {
     if (Handlung == PlayerActionEnum::EXPLODIEREN || Handlung == PlayerActionEnum::TOT)
         return;
 
-    static float look;  // hoch / runter sehen
+    static float look;  // See up/down
     const bool flying = FreeFlight();
     if (flying)
         PrepareFlight();
@@ -2016,7 +2007,7 @@ void PlayerClass::AnimatePlayer() {
         PrepareMovement();
 
     //----------------------
-    // Powerline schiessen ?
+    // Shooting Powerline?
     //----------------------
 
     if (Aktion[AKTION_POWERLINE] == true && Aktion[AKTION_DUCKEN] == false && PowerLinePossible == true &&
@@ -2025,26 +2016,26 @@ void PlayerClass::AnimatePlayer() {
     }
 
     //---------------------
-    // SmartBomb abfeuern ?
+    // Do you fire a SmartBomb?
     //---------------------
 
     if (Aktion[AKTION_SMARTBOMB] == true && PowerLinePossible == true && SmartBombs > 0) {
         SoundManager.PlayWave(100, 128, 8000, SOUND::POWERLINE);
-        PowerLinePossible = false;  // Taste einrasten
-        SmartBombs--;               // SmartBombs verringern
+        PowerLinePossible = false;  // Detent button
+        SmartBombs--;               // Reducing SmartBombs
 
         Projectiles.PushProjectile(xpos + 40 - 32, ypos + 35 - 32, SMARTBOMB, this);
     }
 
     //--------------------------------------------------------------------
-    // Taste losgelassen ? Dann können wir wieder eine Powerline schiessen
+    // Then we can shoot a powerline again
     //--------------------------------------------------------------------
 
     if (Aktion[AKTION_POWERLINE] == false && Aktion[AKTION_GRANATE] == false && Aktion[AKTION_SMARTBOMB] == false)
         PowerLinePossible = true;
 
     // --------------------------------
-    // Hoch / runter kucken bzw. zielen
+    // Cucking up/down or aiming
     // --------------------------------
 
     UpdateAimPose();
@@ -2059,11 +2050,11 @@ void PlayerClass::AnimatePlayer() {
             Handlung != PlayerActionEnum::SURFEN &&
             Handlung != PlayerActionEnum::SURFENJUMP &&
             Handlung != PlayerActionEnum::SURFENCROUCH) {
-        // Spieler steht am Boden ?
+        // The player is on the ground?
         //
 
         if (Handlung != PlayerActionEnum::SPRINGEN) {
-            // Hoch scrollen / nach oben zielen
+            // High scrolling / aiming upwards
             if (Aktion[AKTION_OBEN]) {
                 look += Timer.sync(1.0f);
 
@@ -2075,7 +2066,7 @@ void PlayerClass::AnimatePlayer() {
                 }
             }
 
-            // Runter scrollen bzw. runter zielen
+            // Scroll down or aim down
             if (Aktion[AKTION_UNTEN]) {
                 look += Timer.sync(1.0f);
 
@@ -2096,7 +2087,7 @@ void PlayerClass::AnimatePlayer() {
                 TileEngine.YOffset = ypos - SCROLL_BORDER_EXTREME_BOTTOM;
         }
 
-        // extrem Rand trotzdem nochmal checken
+        // Extremely marginal checking again.
         if (Handlung != PlayerActionEnum::SACKREITEN && Handlung != PlayerActionEnum::DREHEN) {
             if (ypos - TileEngine.YOffset < 40)
                 TileEngine.YOffset = ypos - 40;
@@ -2105,21 +2096,21 @@ void PlayerClass::AnimatePlayer() {
         }
     }
 
-    // Fahrstuhl hat andere Grenzen
+    // Elevator has other limits
     if (Riding() == false && TileEngine.IsElevatorLevel == true && ypos - TileEngine.YOffset > 300)
         TileEngine.YOffset = ypos - 300;
 
     // -----------------
-    // Spieler animieren
+    // Animate players
     // -----------------
 
-    // Hat der Spieler ein Schutzschild ?
+    // Does the player have a shield?
 
     if (Shield > 0.0f)
         Shield -= Timer.sync(0.4f);
 
     //-----------------------------------------------
-    // Energie abziehen
+    // extracting energy
 
     if ((bo & BLOCKWERT_SCHADEN) || (bu & BLOCKWERT_SCHADEN) || (bl & BLOCKWERT_SCHADEN) || (br & BLOCKWERT_SCHADEN)) {
         switch (Skill) {
@@ -2134,14 +2125,14 @@ void PlayerClass::AnimatePlayer() {
     }
 
     //-----------------------------------------------
-    // Testen, ob sich der Spieler im Wasser befindet
+    // Test whether the player is in the water
 
     // Collision probes also sample tiles outside the body. Ignore contact at
     // the soles and keep a small margin on exit to prevent surface chatter.
     auto submerged = CollideRect;
     submerged.bottom -= InLiquid ? 1 : 5;
     if (TileEngine.OverlapsBlock(xpos, ypos, submerged, BLOCKWERT_LIQUID)) {
-        // Gerade erst in Flüssigkeit gesprungen ?
+        // Just jumped into liquid?
         if (InLiquid == false) {
             if (Handlung == PlayerActionEnum::SPRINGEN || Handlung == PlayerActionEnum::RADELN_FALL) {
                 for (int i = 0; i < 12; i++)
@@ -2157,12 +2148,12 @@ void PlayerClass::AnimatePlayer() {
 
             InLiquid = true;
             if (!SoundManager.WaveIsPlaying(SOUND::WATERIN))
-                SoundManager.PlayWave(65, 128, 10000 + GetRandom(2050), SOUND::WATERIN);
+                SoundManager.PlayWave(65, 128, 10000 + SDL_rand(2050), SOUND::WATERIN);
         }
     } else {
-        // Aus dem Wasser heraus gehopst ?
+        // Raised out of the water?
         if (InLiquid == true) {
-            // Welcher Liquid Type?
+            // Which Liquid Type?
             // if (bu & BLOCKWERT_WASSER) spritzertype = WASSER_SPRITZER;
             // if (bu & BLOCKWERT_LAVA)   spritzertype = LAVA_SPRITZER;
 
@@ -2173,34 +2164,34 @@ void PlayerClass::AnimatePlayer() {
             }
 
             if (!SoundManager.WaveIsPlaying(SOUND::WATEROUT))
-                SoundManager.PlayWave(65, 128, 10000 + GetRandom(2050), SOUND::WATEROUT);
+                SoundManager.PlayWave(65, 128, 10000 + SDL_rand(2050), SOUND::WATEROUT);
             InLiquid = false;
         }
     }
 
-    // Spieler im Wasser
+    // Players in the Water
     if (InLiquid == true) {
-        // Blubberblasen entstehen lassen
+        // Blubbing bubbles are created
         // DKS - No need to do two separate rand()%500 calculations, also added
         //      function WaveIsPlaying to SoundManagerClass:
         // if (rand()%500 == 0)
         //    PartikelSystem.PushPartikel(xpos+30, ypos+20, BUBBLE);
 
-        //// ggf noch Tauchgeräusche abspielen
+        //// If necessary, play diving noises
         // if (rand()%500 == 0 &&
         //        SoundManager.its_Sounds[SOUND::DIVE]->isPlaying == false)
-        //    SoundManager.PlayWave(100, rand()%255, 8000 + rand()%4000, SOUND::DIVE);
+        //    SoundManager.PlayWave(100, rand()%255, 8000 + SDL_rand(4000), SOUND::DIVE);
         if (GetRandom(500) == 0) {
             PartikelSystem.PushPartikel(xpos + 30.0f, ypos + 20.0f, BUBBLE);
-            // ggf noch Tauchgeräusche abspielen
+            // If necessary, play diving noises
             if (!SoundManager.WaveIsPlaying(SOUND::DIVE))
-                SoundManager.PlayWave(50, 128, 8000 + GetRandom(4000), SOUND::DIVE);
+                SoundManager.PlayWave(50, 128, 8000 + SDL_rand(4000), SOUND::DIVE);
         }
     }
 
-    // schräg laufen?
+    // Going obliquely?
     if ((Handlung == PlayerActionEnum::SCHIESSEN_LO || Handlung == PlayerActionEnum::SCHIESSEN_RO) && WalkLock == false) {
-        // Nächste Animations-Phase ?
+        // Next animation phase?
         AnimCount += Timer.sync(1.0f);
         while (AnimCount > PLAYER_ANIMSPEED) {
             AnimCount = AnimCount - PLAYER_ANIMSPEED;
@@ -2212,27 +2203,27 @@ void PlayerClass::AnimatePlayer() {
         }
     }
 
-    // Normal laufen oder radeln?
-    if (Handlung == PlayerActionEnum::LAUFEN ||       // Spieler läuft oder
-            Handlung == PlayerActionEnum::RADELN ||       // oder kullert
-            Handlung == PlayerActionEnum::RADELN_FALL ||  // oder fällt als Rad
-            (Handlung == PlayerActionEnum::SPRINGEN &&    // springt, sprich, wird animiert ?
+    // Animate running, rolling and jumping
+    if (Handlung == PlayerActionEnum::LAUFEN ||       // Running
+            Handlung == PlayerActionEnum::RADELN ||       // Rolling
+            Handlung == PlayerActionEnum::RADELN_FALL ||  // Falling while rolled up
+            (Handlung == PlayerActionEnum::SPRINGEN &&    // Jumping
             yspeed > -PLAYER_MAXJUMPSPEED / 1.5f)) {
         if (InLiquid == false)
-            AnimCount += Timer.sync(1.0f);  // Dann animieren, je nachdem, ob man im
-        else                         // Wasser ist oder nicht
-            AnimCount += Timer.sync(0.5f);  // verschieden schnell animieren
+            AnimCount += Timer.sync(1.0f);  // Use different animation speeds
+        else                         // on land and underwater
+            AnimCount += Timer.sync(0.5f);  // Animate different speeds
 
         if (Handlung == PlayerActionEnum::RADELN ||
-                Handlung == PlayerActionEnum::RADELN_FALL)  // Als Rad schneller animieren, also
-            AnimCount += Timer.sync(4.0f);                         // einfach nochmal den Wert viermal dazu
+                Handlung == PlayerActionEnum::RADELN_FALL)  // As a wheel, animate faster, so
+            AnimCount += Timer.sync(4.0f);                         // Just add the value again four times.
 
         while (AnimCount > PLAYER_ANIMSPEED) {
             AnimCount = AnimCount - PLAYER_ANIMSPEED;
 
-            switch (Handlung)  // Je nach Handlung anders animieren
+            switch (Handlung)  // Animate differently depending on the action
             {
-                case PlayerActionEnum::LAUFEN:  // Laufen animieren
+                case PlayerActionEnum::LAUFEN:  // Running animates
                 {
                     AnimPhase++;
 
@@ -2240,11 +2231,11 @@ void PlayerClass::AnimatePlayer() {
                         AnimPhase = 0;  // Loop
                 } break;
 
-                case PlayerActionEnum::SPRINGEN:  // Springen animieren wobei erst animiert
+                case PlayerActionEnum::SPRINGEN:  // Jumping animates where first animates
                 {
-                    // wird wenn der Spieler wieder am Fallen ist
+                    // When the player falls again
                     if (AnimPhase < FRAMES_JUMP - 1)
-                        AnimPhase++;  // Kein Loop
+                        AnimPhase++;  // No loop
                 } break;
 
                 case PlayerActionEnum::RADELN:
@@ -2266,9 +2257,9 @@ void PlayerClass::AnimatePlayer() {
         ypos = DoFesteAktion ? target : TileEngine.ClipVerticalMotion(ypos, target, xpos, CollideRect);
     };
 
-    // Springen
+    // Jumping
     if (!flying && (Handlung == PlayerActionEnum::SPRINGEN || (Handlung == PlayerActionEnum::BLITZEN && yspeed > 0.0f))) {
-        // Sprung-Geschwindigkeit manipulieren
+        // Manipulate jump speed
         if (InLiquid == false)
             yspeed += Timer.sync(JumpAdd);
         else
@@ -2276,15 +2267,15 @@ void PlayerClass::AnimatePlayer() {
 
         moveVertically(Timer.sync(yspeed * (InLiquid ? 2.0f / 3.0f : 1.0f)));
 
-        if (yspeed > PLAYER_MAXJUMPSPEED)  // Schnellste "Fall-Geschwindigkeit" erreicht ?
+        if (yspeed > PLAYER_MAXJUMPSPEED)  // Fastest "fall speed" achieved?
             yspeed = PLAYER_MAXJUMPSPEED;
 
         if (InLiquid == false) {
-            if (ypos < JumpStart - PLAYER_MAXJUMP ||  // Höchster Punkt erreicht ? Dann den Fall
-                Aktion[AKTION_JUMP] == false)         // dazu addieren
+            if (ypos < JumpStart - PLAYER_MAXJUMP ||  // Highest point reached? then the case
+                Aktion[AKTION_JUMP] == false)         // Add to this
             {
-                // Der Wert, wie schnell man wieder runterkommt, wird jetzt aus der Sprunghöhe errechnet, sodass
-                // man bei einem kleinen Sprung viel schneller wieder runterkommt
+                // The value of how fast you get back down is now calculated from the jump height, so that
+                // you get back down much faster with a small jump.
                 //
                 JumpAdd = PLAYER_JUMPADDSPEED + abs(static_cast<int>((160.0f - (JumpySave - ypos)) / 10.0f));
 
@@ -2292,15 +2283,15 @@ void PlayerClass::AnimatePlayer() {
                     JumpAdd = 18.0f;
             }
         } else {
-            if (ypos < JumpStart - (PLAYER_MAXJUMP + 50) ||  // Höchster Punkt im Wasser liegt anders
-                Aktion[AKTION_JUMP] == false)                // dazu addieren
+            if (ypos < JumpStart - (PLAYER_MAXJUMP + 50) ||  // Highest point in the water is different
+                Aktion[AKTION_JUMP] == false)                // Add to this
                 JumpAdd = PLAYER_JUMPADDSPEED;
         }
     }
 
-    // Als Rad runterfallen
+    // Falling down as a wheel
     if (Handlung == PlayerActionEnum::RADELN_FALL) {
-        // Sprung-Geschwindigkeit manipulieren
+        // Manipulate jump speed
         if (InLiquid == false)
             yspeed += Timer.sync(JumpAdd);
         else
@@ -2308,24 +2299,24 @@ void PlayerClass::AnimatePlayer() {
 
         moveVertically(Timer.sync(yspeed * (InLiquid ? 2.0f / 3.0f : 1.0f)));
 
-        if (yspeed > PLAYER_MAXJUMPSPEED)  // Schnellste "Fall-Geschwindigkeit" erreicht ?
+        if (yspeed > PLAYER_MAXJUMPSPEED)  // Fastest "fall speed" achieved?
             yspeed = PLAYER_MAXJUMPSPEED;
 
-        if (bo & BLOCKWERT_WAND)  // An die Decke gestossen ?
+        if (bo & BLOCKWERT_WAND)  // Stuck on the ceiling?
         {
-            if (yspeed < 0.0f)  // Richtung umkehren
+            if (yspeed < 0.0f)  // Reversal of direction
                 yspeed = -yspeed / 3.0f;
             JumpAdd = PLAYER_JUMPADDSPEED;
         }
     }
 
-    // Spieler "rutscht" weg, weil Level schräg steht?
+    // Player "slips" away because level is sloping?
     if (!OnDrone() && (bu & BLOCKWERT_WAND || bu & BLOCKWERT_PLATTFORM))
         xspeed += Timer.sync(ScreenWinkel * 7.0f);
 
-    // Level abhängig von der Spieler-Position scrollen
+    // Level scroll depending on player position
     if (xspeed != 0.0f) {
-        // nur bewegen, wenn keine Wand im Weg ist
+        // Move only when there is no wall in the way
         const float target = xpos + Timer.sync(xspeed);
         if (DoFesteAktion || (flying && NoClip)) {
             xpos = target;
@@ -2408,7 +2399,7 @@ void PlayerClass::AnimatePlayer() {
 }
 
 // --------------------------------------------------------------------------------------
-// Aktionen, wenn der Spieler auf einer Plattform steht
+// Actions when the player is on a platform
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::CarryPlatform(float distance, float targetY) {
@@ -2435,7 +2426,7 @@ void PlayerClass::DoPlattformStuff() {
     if (Aktion[AKTION_JUMP] == false)
         JumpPossible = true;
 
-    // Fahrstuhl über Boden gefahren? Dann bleibt der Spieler daran hängen
+    // Elevator driven over the ground? Then the player gets stuck on it
     if (bu & BLOCKWERT_WAND || bu & BLOCKWERT_PLATTFORM) {
         AufPlattform = nullptr;
     } else {
@@ -2476,10 +2467,9 @@ float LightReach(glm::vec2 origin, glm::vec2 direction, float range) {
 }  // namespace
 
 // --------------------------------------------------------------------------------------
-// Spieler an der aktuellen Position zeichnen, je nach Zustand
+// Draw players at the current position, depending on condition
 //
-//	leuchten : Spieler additiv rendern
-//  farbe    : mit Farbe "CurrentColor" rendern
+//	Light : Player additive render color : render with color "CurrentColor"
 // --------------------------------------------------------------------------------------
 
 bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
@@ -2492,9 +2482,9 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
     const float xdraw = xpos - TileEngine.XOffset;
     float ydraw = ypos - TileEngine.YOffset;
 
-    // Im Wasser? Dann schwabbeln lassen
+    // In the water? Then let it swim.
     // DKS - This original block of code never had an effect because there are no platforms
-    //      underwater that I know of. Also, when I had it also execute when standing on
+    //      So, when I had it also execute when standing on
     //      a BLOCKWERT_WAND tile, I discovered the left/right swaying was very ugly
     //      and not even in coordination with other artwork lying in water. I've disabled
     //      it entirely:
@@ -2510,7 +2500,7 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
     }
 #endif  // 0
 
-    // Schaden genommen ? Dann Spieler blinken lassen
+    // Damaged? Then let players blink
     if (advanceEffects) {
         DamageCounter = DamageCounter > 0.0f ? DamageCounter - Timer.sync(5.0f) : 0.0f;
         if (DamageCounter == 0.0f)
@@ -2525,8 +2515,8 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
     if (ShotDelay > 1.0f)
         Color = 0xFFFFFFFF;
 
-    // Spieler nicht normal rendern (zB wenn er blinkt nach dem Waffeneinsammeln)
-    // dann entsprechende Farbe setzen
+    // Player does not render normally (e.g. when he flashes after collecting weapons)
+    // Then set the appropriate color.
     if (farbe)
         Color = CurrentColor;
 
@@ -2535,15 +2525,15 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
 
     bool blick = (Blickrichtung == DirectionEnum::RECHTS);
 
-    //----- Spieler anzeigen
+    //---- - Show players
     switch (Handlung) {
-            // Spieler kullert (oder fällt) als Rad durch die Gegend
+            // Player spins (or falls) as a wheel through the area
         case PlayerActionEnum::RADELN:
         case PlayerActionEnum::RADELN_FALL: {
             PlayerRad.RenderSprite(xdraw + 17, ydraw + 45, AnimPhase, Color, blick);
         } break;
 
-            // Spieler steht und macht nichts
+            // Player stands and does nothing
         case PlayerActionEnum::STEHEN: {
             if (Aktion[AKTION_UNTEN] && !Aktion[AKTION_SHOOT] && !Aktion[AKTION_GRANATE])
                 PlayerKucken.RenderSprite(xdraw, ydraw, 1, Color, !blick);
@@ -2563,7 +2553,7 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
 
         } break;
 
-            // Spieler zielt nach oben
+            // Player Aims Up
         case PlayerActionEnum::SCHIESSEN_O: {
             if (Aktion[AKTION_SHOOT] || Aktion[AKTION_GRANATE]) {
                 if (ShotDelay > 0.25f && FlameThrower == false)
@@ -2574,10 +2564,10 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
                 PlayerKucken.RenderSprite(xdraw, ydraw, 0, Color, !blick);
         } break;
 
-            // Spieler zielt nach links oder rechts oben
+            // Player Aims to the Left or Right Top
         case PlayerActionEnum::SCHIESSEN_LO:
         case PlayerActionEnum::SCHIESSEN_RO: {
-            // im Stehen schiessen?
+            // Shooting while standing?
             if (WalkLock == true) {
                 if (ShotDelay > 0.25f && FlameThrower == false)
                     PlayerDiagonal.RenderSprite(xdraw, ydraw, 1, Color, !blick);
@@ -2586,7 +2576,7 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
             }
 
             /*
-                        // oder im Laufen?
+                        // Or running?
                         else
                         {
                             if (ShotDelay > 0.25f)
@@ -2597,7 +2587,7 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
             */
         } break;
 
-        // Spieler zielt nach links oder rechts unten
+        // Player Aims to the Left or Bottom Right
         /*		case SCHIESSEN_LU:
                 case SCHIESSEN_RU:
                 {
@@ -2606,21 +2596,21 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
 
         // DKS - This "surfing" appears never to have been implemented (no image for it) so disabled it:
 #if 0
-// Spieler surft
+// Player surfing
     case PlayerActionEnum::SURFEN :
     {
         PlayerSurf.RenderSprite(xdraw, ydraw, 0, Color, false);
     }
     break;
 
-// Spieler springt bei surfen
+// Player Jumps at Surf
     case PlayerActionEnum::SURFENJUMP :
     {
         PlayerSurf.RenderSprite(xdraw, ydraw, 0, Color, false);
     }
     break;
 
-// Spieler surft im Kien
+// Player surfing in the Kien
     case PlayerActionEnum::SURFENCROUCH :
     {
         PlayerSurf.RenderSprite(xdraw, ydraw, 1, Color, false);
@@ -2628,7 +2618,7 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
     break;
 #endif  // 0
 
-            // Spieler springt
+            // The player jumps
         case PlayerActionEnum::SPRINGEN: {
             if (AimingUp()) {
                 if (DiagonalAim())
@@ -2640,23 +2630,23 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
 
         } break;
 
-            // Spieler läuft
+            // Players are running
         case PlayerActionEnum::LAUFEN: {
             PlayerRun.RenderSprite(xdraw, ydraw, AnimPhase, Color, !blick);
         } break;
 
-            // Spieler muss brutal pullern ?
+            // Does the player have to pull brutally?
         case PlayerActionEnum::PISSEN: {
             PlayerPiss.RenderSprite(xdraw, ydraw, AnimPhase, Color, !blick);
         } break;
 
-            // Spieler schiesst Blitz oder lädt den Beam
+            // Player shoots lightning or loads the beam
         case PlayerActionEnum::BLITZEN:
         case PlayerActionEnum::BEAMLADEN: {
             PlayerBlitz.RenderSprite(xdraw, ydraw, AnimPhase, Color, !blick);
         } break;
 
-            // Spieler duckt sich
+            // The player is ducking
         case PlayerActionEnum::DUCKEN: {
             if (ShotDelay > 0.25f)
                 PlayerCrouch.RenderSprite(xdraw, ydraw, 1, Color, !blick);
@@ -2664,7 +2654,7 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
                 PlayerCrouch.RenderSprite(xdraw, ydraw, 0, Color, !blick);
         } break;
 
-            // Spieler reitet auf dem FlugSack
+            // Player rides on the flight drone
         case PlayerActionEnum::SACKREITEN: {
             if (Blickrichtung == DirectionEnum::LINKS)
                 PlayerRide.RenderSprite(xdraw, ydraw, 0, Color);
@@ -2708,7 +2698,7 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
         }
     }
 
-    // Blitz anzeigen oder Beam aufladen
+    // Display flash or charge beam
     //
     if (Handlung == PlayerActionEnum::BLITZEN && AlreadyDrawn == false)
         DoLightning(advanceEffects);
@@ -2719,7 +2709,7 @@ bool PlayerClass::DrawPlayer(bool leuchten, bool farbe, bool advanceEffects) {
     if (leuchten)
         DirectGraphics.SetColorKeyMode();
 
-    // Funken und so Kram, wenn der Spieler verwundet ist
+    // Sparks and so stuff when the player is wounded
     //
     if (advanceEffects && !Console.Showing)
         DoStuffWhenDamaged();
@@ -2739,7 +2729,7 @@ void PlayerClass::FinishDrawingFrame() {
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler mit aktueller Speed bewegen
+// Move players with current speed
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::SeparateCoopSpawn(const PlayerClass &partner) {
@@ -2776,20 +2766,19 @@ void PlayerClass::SeparateCoopSpawn(const PlayerClass &partner) {
 }
 
 void PlayerClass::MovePlayer() {
-    // wenn der Spieler gerade fernegesteuert das Level verlässt dann gleich wieder raus
+    // If the player just leaves the level remotely, then right away
     if (DoFesteAktion == true || Handlung == PlayerActionEnum::TOT)
         return;
 
-    // Ränder überprüfen
-    // links raus
+    // Check out the left edges
     if (xpos < 0.0f)
         xpos = 0.0f;
 
-    // rechts raus
+    // Out on the right
     if (xpos > TileEngine.LEVELPIXELSIZE_X - 80.0f)
         xpos = TileEngine.LEVELPIXELSIZE_X - 80.0f;
 
-    // unten raus
+    // Out of the bottom
     if (ypos > TileEngine.LEVELPIXELSIZE_Y) {
         if (IsInvulnerable()) {
             xpos = xposold = JumpxSave;
@@ -2815,7 +2804,7 @@ void PlayerClass::MovePlayer() {
         }
     }
 
-    // an die Decke
+    // to the ceiling
     if (ypos < 0.0f) {
         if (yspeed < 0.0f)
             yspeed = -yspeed * 2 / 3;
@@ -2823,7 +2812,7 @@ void PlayerClass::MovePlayer() {
             ypos = 0.0f;
     }
 
-    // Ränder für gelockten Screen prüfen
+    // Check the edges for curly screen
     if (TileEngine.Zustand != TileStateEnum::SCROLLBAR) {
         const bool oneScreen = NUMPLAYERS == 2 && TileEngine.LevelSplitScreenType() == SplitScreenType::OneScreen;
         const bool wide = oneScreen || TileEngine.HasWideBossArena();
@@ -2831,11 +2820,10 @@ void PlayerClass::MovePlayer() {
         const float rightInset = wide ? PLAYER_FRAME_WIDTH : 60.0f;
         xpos = std::clamp(xpos, bounds.left, bounds.right - rightInset);
 
-        // Im Fahrstuhllevel?
+        // In the elevator level?
         //
         if (g_Fahrstuhl_yPos > -1.0f) {
-            // ja, dann checken ob Spieler ausserhalb des Screens, und wenn ja, dann
-            // lassen wir ihn halt mal einfach so sterben. Das gehört sich ja auch nicht ;)
+            // Yes, then check if players are outside the screen, and if yes, we just let him die like that.
             //
             if (ypos + CollideRect.bottom < TileEngine.YOffset || ypos > TileEngine.YOffset + RENDERHEIGHT) {
                 if (IsInvulnerable()) {
@@ -2877,7 +2865,7 @@ void PlayerClass::UsePowerline() {
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler schiesst mit Primär Waffe
+// Player shoots with primary weapon
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::PlayerShoot() {
@@ -2886,18 +2874,18 @@ void PlayerClass::PlayerShoot() {
 
     CalcAustrittsPunkt();
 
-    //----- Y-Offset der Patronenhülse ausrechnen
+    //----- Y offset of the cartridge case
 
     // DKS - This appears never to have been implemented (no image for it) so disabled it:
 #if 0
-    // surfen
+    // Surfing
     if (Handlung == PlayerActionEnum::SURFEN ||
             Handlung == PlayerActionEnum::SURFENJUMP)
         yoff = -13;
     else if (Handlung == PlayerActionEnum::SURFENCROUCH)
         yoff = -1;
 
-    // andere Handlung
+    // Other action
     else
 #endif  // 0
     {
@@ -2907,9 +2895,9 @@ void PlayerClass::PlayerShoot() {
             yoff = 0;
     }
 
-    //----- Richung des Schusses ermitteln
+    //------ Determine the direction of the projectile
 
-    // Hurri zielt nach oben
+    // Hurrican is aiming up
     //
     if (Handlung == PlayerActionEnum::SCHIESSEN_O ||
         (Handlung == PlayerActionEnum::SPRINGEN && Aktion[AKTION_OBEN] && !DiagonalAim())) {
@@ -2919,20 +2907,20 @@ void PlayerClass::PlayerShoot() {
             wadd = -90.0f;
     } else
 
-        // Hurri zielt nach links oben
+        // Hurrican aims at the top left
         //
         if (Handlung == PlayerActionEnum::SCHIESSEN_LO ||
             (Handlung == PlayerActionEnum::SPRINGEN && DiagonalAim() < 0))
         wadd = 45.0f;
     else
 
-        // Hurri zielt nach rechts oben
+        // Hurrican is aiming for the top right
         //
         if (Handlung == PlayerActionEnum::SCHIESSEN_RO ||
             (Handlung == PlayerActionEnum::SPRINGEN && DiagonalAim() > 0))
         wadd = -45.0f;
 
-    if (Handlung != PlayerActionEnum::RADELN &&  // Normal schiessen ?
+    if (Handlung != PlayerActionEnum::RADELN &&  // Normal shooting?
         Handlung != PlayerActionEnum::RADELN_FALL) {
         float tempadd = 0.0f;
         int tempshot = 0;
@@ -2951,7 +2939,7 @@ void PlayerClass::PlayerShoot() {
                     //----- Spread Shot
 
                 case 0: {
-                    // Normale Schüsse
+                    // Normal shots
                     //
                     if (RiesenShotExtra <= 0.0f) {
                         tempadd = 8.0f;
@@ -3040,7 +3028,7 @@ void PlayerClass::PlayerShoot() {
                     float tempaddx, tempaddy;
                     float mul1 = 7.0f / 8.0f;
 
-                    // Normale Schüsse
+                    // Normal shots
                     //
                     if (RiesenShotExtra <= 0.0f) {
                         tempaddx = 8.0f;
@@ -3264,7 +3252,7 @@ void PlayerClass::PlayerShoot() {
                 case 2: {
                     float tempadd2;
 
-                    // Normale Schüsse
+                    // Normal shots
                     //
                     if (RiesenShotExtra <= 0.0f) {
                         tempadd2 = 12.0f;
@@ -3373,52 +3361,52 @@ void PlayerClass::PlayerShoot() {
             }  // switch
 
         if (!FlameThrower) {
-            // Patronenhülse auswerfen bei SpreadShot
+            // Eject cartridge case on SpreadShot
             if (SelectedWeapon == 0)
                 PartikelSystem.PushPartikel(xpos + 30.0f, ypos + 24.0f + yoff, BULLET, this);
             else
 
-                // Rauchwolke bei Laser
+                // Smoke cloud in lasers
                 if (SelectedWeapon == 1)
                 PartikelSystem.PushPartikel(xpos + 30.0f, ypos + 24.0f + yoff, SMOKE3);
             else
 
-                // Grüne Funken beim Bounce
+                // Green sparks at the bounce
                 if (SelectedWeapon == 2)
                 for (int i = 0; i < 2; i++)
                     PartikelSystem.PushPartikel(xpos + 30.0f + static_cast<float>(GetRandom(4)),
                                                 ypos + 28.0f + yoff + static_cast<float>(GetRandom(4)), FUNKE2);
         }
 
-        // Schussflamme
+        // Projectile flame
         FlameTime = 1.0f;
         FlameAnim = GetRandom(2);
     }
 
-    else  // oder Bombe legen
+    else  // or put on a bomb
     {
-        // Riesen Bombe?
+        // A huge bomb?
         if (RiesenShotExtra > 0.0f)
             Projectiles.PushProjectile(xpos + 26.0f, ypos + 46.0f, BOMBEBIG, this);
 
-        // oder normal
+        // Or normal
         else
             Projectiles.PushProjectile(xpos + 30.0f, ypos + 56.0f, BOMBE, this);
     }
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler Granate
+// Player grenades
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::PlayerGrenadeShoot() {
     CalcAustrittsPunkt();
 
-    //----- Richung des Schusses ermitteln
+    //------ Determine the direction of the projectile
 
     float wadd = 0.0f;
 
-    // Hurri zielt nach oben
+    // Hurrican is aiming up
     //
     if (Handlung == PlayerActionEnum::SCHIESSEN_O ||
             (Handlung == PlayerActionEnum::SPRINGEN &&
@@ -3429,14 +3417,14 @@ void PlayerClass::PlayerGrenadeShoot() {
             wadd = -90.0f;
     } else
 
-        // Hurri zielt nach links oben
+        // Hurrican aims at the top left
         //
         if (Handlung == PlayerActionEnum::SCHIESSEN_LO ||
             (Handlung == PlayerActionEnum::SPRINGEN && DiagonalAim() < 0))
         wadd = 45.0f;
     else
 
-        // Hurri zielt nach rechts oben
+        // Hurrican is aiming for the top right
         //
         if (Handlung == PlayerActionEnum::SCHIESSEN_RO ||
             (Handlung == PlayerActionEnum::SPRINGEN && DiagonalAim() > 0))
@@ -3446,10 +3434,10 @@ void PlayerClass::PlayerGrenadeShoot() {
     Projectiles.PushProjectile(xpos + AustrittX - 4.0f, ypos + AustrittY - 4.0f, GRENADE, this);
 
     SoundManager.PlayWave(100, 128, 11025, SOUND::GRANATE);
-    PowerLinePossible = false;  // Taste einrasten
-    Grenades--;                 // Granaten verringern
+    PowerLinePossible = false;  // Detent button
+    Grenades--;                 // Reducing grenades
 
-    // Schussflamme
+    // Projectile flame
     FlameTime = 1.0f;
     FlameAnim = GetRandom(2);
 }
@@ -3562,30 +3550,30 @@ float PlayerClass::LightningButtonContact(const GegnerClass &button) const {
 }
 
 // --------------------------------------------------------------------------------------
-// Blitz animieren und zeichnen
+// Lightning animate and draw
 //
-// Ist die Blitztaste schon lange genug gedrückt worden, wird der ganze Blitz angezeigt
-// Andernfalls nur der Blitzursprung beim Spieler
+// If the flash button has been pressed long enough, the entire flash is displayed
+// Otherwise, only the lightning origin of the player
 // --------------------------------------------------------------------------------------
 
 bool PlayerClass::DoLightning(bool advanceEffects) {
     clampAngle(BlitzWinkel);
 
-    //----- Blitz animieren
+    //------ Lightning animates
 
     if (advanceEffects && !Console.Showing)
-        BlitzCount += Timer.getSpeedFactor();  // Counter erhöhen
+        BlitzCount += Timer.getSpeedFactor();  // Increase the Counter
 
-    if (advanceEffects && BlitzCount > PLAYER_BLITZ_SPEED)  // Animationsgrenze überschritten ?
+    if (advanceEffects && BlitzCount > PLAYER_BLITZ_SPEED)  // Exceeded the animation limit?
     {
-        BlitzCount = 0.0f;   // Dann Counter wieder auf Null setzen und
-        BlitzAnim++;         // Nächste Animationsphase
-        if (BlitzAnim >= 4)  // Animation von vorne beginnen ?
+        BlitzCount = 0.0f;   // Then set Counter back to zero and
+        BlitzAnim++;         // Next animation phase
+        if (BlitzAnim >= 4)  // Start animation from the beginning?
             BlitzAnim = 0;
     }
 
-    //----- Wird der Blitz schon angezeigt ?
-    //----- wenn nicht, dann das Aufladen anzeigen
+    //----- Is the flash already displayed?
+    //----- if not, then show the charge
 
     const glm::vec2 origin(xpos + 35, ypos + 35);
     const glm::vec2 direction(cos_deg(BlitzWinkel - 90.0f), sin_deg(BlitzWinkel - 90.0f));
@@ -3617,21 +3605,21 @@ bool PlayerClass::DoLightning(bool advanceEffects) {
         }
     }
 
-    RECT_struct Rect;  // Rechteck für die Kollisionserkennung
-    // ein Blitz-Stück wird grob durch
-    Rect.left = 0;  // ein 32x32 Rechteck abgeschätzt
+    RECT_struct Rect;  // rectangle for collision detection
+    // A lightning piece is roughly
+    Rect.left = 0;  // A 32x32 rectangle estimated
     Rect.top = 0;
     Rect.right = 31;
     Rect.bottom = 31;
 
-    // Rechtecke für die Kollisionsabfrage rotieren lassen
+    // Rotate rectangles for collision interrogation
     for (float distance = 0; distance < reach; distance += 32.0f) {
         const auto center = origin + direction * std::min(distance + 16.0f, reach);
         const float xstart = center.x - 15;
         const float ystart = center.y - 14;
         // DKS - #ifdef'd this check
 #ifndef NDEBUG
-        // Zum anzeigen der Rects, die geprüft werden
+        // To show the rects that are checked
         if (DebugMode == true)
             RenderRect(xstart - TileEngine.XOffset, ystart - TileEngine.YOffset, 31, 31, 0x80FFFFFF);
 #endif  // NDEBUG
@@ -3639,30 +3627,30 @@ bool PlayerClass::DoLightning(bool advanceEffects) {
         float xs = xstart;
         float ys = ystart;
 
-        // Blitz auf Kollision mit den Gegnern prüfen
+        // Check flash for collision with enemies
         for (auto& pEnemy: Gegner.enemies)
         {
             if (pEnemy->Active && pEnemy->Destroyable && pEnemy->GegnerArt != SHOOTBUTTON) {
-                // Überschneiden sich die Rechtecke ?
+                // Do the rectangles overlap?
                 if (xstart + 31 > pEnemy->xPos && xstart < pEnemy->xPos + GegnerRect[pEnemy->GegnerArt].right &&
                     ystart + 31 > pEnemy->yPos && ystart < pEnemy->yPos + GegnerRect[pEnemy->GegnerArt].bottom) {
                     if (advanceEffects) {
-                        // Funken sprühen
+                        // Spraying sparks
                         if (BlitzCount == 0.0f && BlitzAnim % 2 == 0)
                             PartikelSystem.PushPartikel(xs + 12.0f, ys + 12.0f, LASERFUNKE);
 
-                        // Gegner blinken lassen und Energy abziehen
+                        // Make enemies blink and pull off energy
                         pEnemy->RegisterHit(this);
                         pEnemy->Energy -= Timer.sync(BLITZ_POWER);
 
                         if (!SoundManager.WaveIsPlaying(SOUND::HIT + pEnemy->HitSound))
-                            SoundManager.PlayWave(100, 128, 21000 + GetRandom(1000), SOUND::HIT + pEnemy->HitSound);
+                            SoundManager.PlayWave(100, 128, 21000 + SDL_rand(1000), SOUND::HIT + pEnemy->HitSound);
                     }
                 }
             }
         }
 
-        // Zerstörbare Wände ?
+        // Destroyable walls?
         if (advanceEffects) {
             TileEngine.CheckDestroyableWalls(xs, ys, 0, 0, Rect);
             TileEngine.BlockDestroyRechts(xs, ys, xs, ys, Rect);
@@ -3697,18 +3685,16 @@ bool PlayerClass::DoLightning(bool advanceEffects) {
 }
 
 // --------------------------------------------------------------------------------------
-// BeamBlitz aufladen
+// BeamBlitz charges
 //
-// Der Beam lädt sich langsam auf, je nach Blitzlänge unterschiedlich schnell
+// The beam charges slowly, depending on the lightning length differently fast
 // --------------------------------------------------------------------------------------
 
 bool PlayerClass::LoadBeam(bool advanceEffects) {
-    // Einmal im Kreis rumgedreht ? Dann wieder
-    // von vorne beginnen mit der Rotation
-    // und zwar im und gegen den Uhrzeigersinn
+    // Once in a circle, then start again from scratch, in and counterclockwise.
     clampAngle(BlitzWinkel);
 
-    //----- Blitz animieren
+    //------ Lightning animates
 
     if (advanceEffects) {
         BlitzCount += Timer.getSpeedFactor();
@@ -3747,8 +3733,7 @@ bool PlayerClass::LoadBeam(bool advanceEffects) {
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler erleidet Schaden
-// ist Override == true dann auch mit Shield oder als Rad
+// Player suffers damage is override == true then also with shield or as wheel
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::DamagePlayer(float amount, bool Override) {
@@ -3756,7 +3741,7 @@ void PlayerClass::DamagePlayer(float amount, bool Override) {
         IsInvulnerable() || !CanBeDamaged || (Shield > 0.0f && !Override))
         return;
 
-    // Skill Level berücksichtigen
+    // Consider skill levels
     switch (Skill) {
         case SKILL_EASY:     amount *= 0.3f; break;
         case SKILL_MEDIUM:   amount *= 0.6f; break;
@@ -3764,14 +3749,14 @@ void PlayerClass::DamagePlayer(float amount, bool Override) {
         case SKILL_HURRICAN: amount *= 2.2f; break;
     }
 
-    // Sound starten
+    // Starting the sound
     // DKS - Added function WaveIsPlaying() to SoundManagerClass:
     if (DamageCounter == 0.0f &&
             Handlung != PlayerActionEnum::RADELN && Handlung != PlayerActionEnum::RADELN_FALL &&
             !SoundManager.WaveIsPlaying(SOUND::ABZUG + SoundOff))
         SoundManager.PlayWave(100, 128, 11025, SOUND::ABZUG + SoundOff);
 
-    // Nur verwunden, wenn kein Rad, denn als Rad ist man unverwundbar
+    // Only wound if no wheel, because as a wheel you are invulnerable
     if ((Handlung != PlayerActionEnum::RADELN &&
             Handlung != PlayerActionEnum::RADELN_FALL) || Override) {
         Energy -= amount;
@@ -3787,7 +3772,7 @@ void PlayerClass::DamagePlayer(float amount, bool Override) {
 }
 
 // --------------------------------------------------------------------------------------
-// Level zentrieren, damit der Spieler wieder im Mittelpunkt steht
+// Center level so that the player is back in focus
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::CenterLevel() {
@@ -3796,7 +3781,7 @@ void PlayerClass::CenterLevel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Waffenlevels für die nächste Stufe berechnen
+// Calculate weapon levels for the next level
 // --------------------------------------------------------------------------------------
 #if 0
 void PlayerClass::CalcWeaponLevels() {
@@ -3809,13 +3794,13 @@ void PlayerClass::CalcWeaponLevels() {
 }
 #endif
 // --------------------------------------------------------------------------------------
-// Position der Schussflamme errechnen
+// Calculate position of projectile flame
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::CalcFlamePos() {
     float xoff, yoff;
 
-    // auf dem FlugSack reiten
+    // Riding on the flight drone
     if (Handlung == PlayerActionEnum::SACKREITEN) {
         yoff = 1;
         if (Blickrichtung == DirectionEnum::RECHTS)
@@ -3824,7 +3809,7 @@ void PlayerClass::CalcFlamePos() {
             xoff = -35.0f;
     }
 
-    // alle anderen Handlugen
+    // All other handholds
     else {
         if (Handlung == PlayerActionEnum::DUCKEN)
             yoff = 23.0f;
@@ -3842,19 +3827,19 @@ void PlayerClass::CalcFlamePos() {
     AustrittX = xoff + (Blickrichtung == DirectionEnum::RECHTS ? -10.0f : 10.0f);
     AustrittY = yoff + 20.0f;
 
-    // Und dann je nach Blickrichtung die Flamme und den Flare dazu setzen
+    // And then, depending on the direction of view, set the flame and flare to it.
     if (Blickrichtung == DirectionEnum::RECHTS) {
         if (Handlung == PlayerActionEnum::SPRINGEN) {
-            // dabei hochzielen?
+            // Are you aiming high?
             if (AimingUp()) {
-                // nur noch?
+                // Just for now?
                 if (!DiagonalAim()) {
                     AustrittAnim = 2;
                     AustrittX = xoff - 47.0f;
                     AustrittY = yoff - 34.0f;
                 }
 
-                // oder schräg?
+                // Or weird?
                 else {
                     AustrittAnim = 1;
                     AustrittX = xoff - 21.0f;
@@ -3862,7 +3847,7 @@ void PlayerClass::CalcFlamePos() {
                 }
             }
 
-            // normal springen
+            // Normal jumping
             else {
                 AustrittAnim = 0;
                 AustrittX = xoff - 10.0f;
@@ -3877,14 +3862,14 @@ void PlayerClass::CalcFlamePos() {
         }
 
         else if (Handlung == PlayerActionEnum::SCHIESSEN_RO) {
-            // im Stehen?
+            // Standing still?
             if (WalkLock) {
                 AustrittAnim = 1;
                 AustrittX = xoff - 25.0f;
                 AustrittY = yoff - 8.0f;
             }
 
-            // oder Laufen?
+            // Or running?
             else {
                 AustrittAnim = 1;
                 AustrittX = xoff - 21.0f;
@@ -3899,16 +3884,16 @@ void PlayerClass::CalcFlamePos() {
         }
     } else {
         if (Handlung == PlayerActionEnum::SPRINGEN) {
-            // dabei hochzielen?
+            // Are you aiming high?
             if (AimingUp()) {
-                // nur noch?
+                // Just for now?
                 if (!DiagonalAim()) {
                     AustrittAnim = 2;
                     AustrittX = xoff + 62.0f;
                     AustrittY = yoff - 34.0f;
                 }
 
-                // oder schräg?
+                // Or weird?
                 else {
                     AustrittAnim = 1;
                     AustrittX = xoff + 21.0f;
@@ -3916,7 +3901,7 @@ void PlayerClass::CalcFlamePos() {
                 }
             }
 
-            // normal springen
+            // Normal jumping
             else {
                 AustrittAnim = 0;
                 AustrittX = xoff + 6.0f;
@@ -3931,14 +3916,14 @@ void PlayerClass::CalcFlamePos() {
         }
 
         else if (Handlung == PlayerActionEnum::SCHIESSEN_LO) {
-            // im Stehen?
+            // Standing still?
             if (WalkLock) {
                 AustrittAnim = 1;
                 AustrittX = xoff + 21.0f;
                 AustrittY = yoff - 8.0f;
             }
 
-            // oder im Laufen
+            // Or running.
             else {
                 AustrittAnim = 1;
                 AustrittX = xoff + 8.0f;
@@ -3953,14 +3938,14 @@ void PlayerClass::CalcFlamePos() {
 }
 
 // --------------------------------------------------------------------------------------
-// Austrittspunkt des Schusses errechnen
+// Calculate exit point of the projectile
 // --------------------------------------------------------------------------------------
 
 glm::vec2 PlayerClass::CalcAustrittsPunkt() {
     CalcFlamePos();
     const glm::vec2 spriteOffset(AustrittX, AustrittY);
     switch (AustrittAnim) {
-        // gerade flamme
+        // straight flame
         case 0: {
             if (Blickrichtung == DirectionEnum::LINKS)
                 AustrittX += 34.0f;
@@ -3970,7 +3955,7 @@ glm::vec2 PlayerClass::CalcAustrittsPunkt() {
             AustrittY += 24.0f / 2.0f - 1.0f;
         } break;
 
-        // schräg oben
+        // obliquely above
         case 1: {
             if (Blickrichtung == DirectionEnum::LINKS)
                 AustrittX += 32.0f;
@@ -3980,7 +3965,7 @@ glm::vec2 PlayerClass::CalcAustrittsPunkt() {
             AustrittY += 26.0f;
         } break;
 
-        // oben
+        // top
         case 2: {
             AustrittX += 24.0f / 2.0f;
             AustrittY += 38.0f;
@@ -3995,7 +3980,7 @@ glm::vec2 PlayerClass::CalcAustrittsPunkt() {
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler aus dem Level rausgelaufen?
+// Players out of the level?
 // --------------------------------------------------------------------------------------
 
 bool PlayerClass::CheckLevelExit() const {
@@ -4004,7 +3989,7 @@ bool PlayerClass::CheckLevelExit() const {
     if (IsTutorialPipe(NewStage, FesteAktion))
         return SDL_GetTicks() - stageClearStarted >= 350u;
 
-    // Spieler aus Level draussen?
+    // Players from level outside?
     return xpos + CollideRect.right < TileEngine.XOffset ||
            xpos + CollideRect.left > TileEngine.XOffset + RENDERWIDTH ||
            ypos + CollideRect.bottom < TileEngine.YOffset ||
@@ -4012,7 +3997,7 @@ bool PlayerClass::CheckLevelExit() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler im Ausgang
+// Players in the exit
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::PlayerInExit() {
@@ -4041,12 +4026,12 @@ void PlayerClass::PlayerInExit() {
     }
 
     SummaryScreen();
-    Stage = NewStage;  // Anpassen dass wir im neuen Level sind
+    Stage = NewStage;  // Adjust that we are in the new level
 
     SpielZustand = GameStateEnum::MAINMENU;
     Console.Hide();
 
-    // Tutorial Level zuende? Dann normal zurück ins Hauptmenu
+    // Tutorial Level? Then back to the main menu normally
     //
 
     if (Stage == TUTORIAL_END) {
@@ -4057,13 +4042,13 @@ void PlayerClass::PlayerInExit() {
         SoundManager.StopSong(MUSIC::STAGECLEAR, false);
     }
 
-    // Alle Levels durch? Dann Outtro starten
+    // All levels through? then start outtro
     //
 
     else if (Stage > MAX_LEVELS)
         StartOuttro();
 
-    // Ansonsten Savegame Menu
+    // Otherwise, Savegame Menu
     //
 
     else {
@@ -4074,7 +4059,7 @@ void PlayerClass::PlayerInExit() {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Spieler auf einem Flugsack?
+// All the players on a flight drone?
 // --------------------------------------------------------------------------------------
 
 bool PlayerClass::Riding() const {
@@ -4088,7 +4073,7 @@ bool PlayerClass::Riding() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Level bei Flugsack Passage scrollen
+// Level at flight drone Passage Scrolling
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::ScrollFlugsack() {
@@ -4102,7 +4087,7 @@ void PlayerClass::ScrollFlugsack() {
 }
 
 // --------------------------------------------------------------------------------------
-// Waffen durchcyclen
+// Cycling weapons
 // --------------------------------------------------------------------------------------
 
 void PlayerClass::checkWeaponSwitch() {
@@ -4151,38 +4136,38 @@ void PlayerClass::LoadSprites() {
     // Idle
     PlayerIdle.LoadImage(prefix + "hurri_idle.png", 350, 320, 70, 80, 5, 4);
 
-    // Kucken
+    // Cuckolds
     PlayerKucken.LoadImage(prefix + "hurri_kucken.png", 140, 80, 70, 80, 2, 1);
 
-    // Umkucken
+    // Circuses
     PlayerIdle2.LoadImage(prefix + "hurri_idleumkuck.png", 980, 320, 70, 80, 14, 4);
 
-    // Laufen
+    // Running
     PlayerRun.LoadImage(prefix + "hurri_laufen.png", 350, 320, 70, 80, 5, 4);
 
-    // Diagonal schauen/schiessen
+    // Watch/shoot diagonally
     PlayerDiagonal.LoadImage(prefix + "hurri_shootdiagonal.png", 140, 80, 70, 80, 2, 1);
 
-    // Hoch schauen/schiessen
+    // Looking high/shooting
     PlayerOben.LoadImage(prefix + "hurri_shootup.png", 140, 80, 70, 80, 2, 1);
 
-    // Ducken
+    // Ducks
     PlayerCrouch.LoadImage(prefix + "hurri_crouch.png", 140, 80, 70, 80, 2, 1);
 
-    // Springen normal, diagonal und nach oben
+    // Jump normal, diagonal and upwards
     PlayerJump.LoadImage(prefix + "hurri_jump.png", 280, 240, 70, 80, 4, 3);
     PlayerJumpDiagonal.LoadImage(prefix + "hurri_jumpschraeg.png", 280, 240, 70, 80, 4, 3);
     PlayerJumpUp.LoadImage(prefix + "hurri_jumpup.png", 280, 240, 70, 80, 4, 3);
 
-    // Rundumschuss
+    // All-round shot
     PlayerBlitz.LoadImage(prefix + "hurri_rundumschuss.png", 490, 480, 70, 80, 7, 6);
 
-    // Pissen
+    // Pigs
     PlayerPiss.LoadImage(prefix + "hurri_pissen.png", 490, 240, 70, 80, 7, 3);
 
-    // Flugsack
+    // Flight drone
     PlayerRide.LoadImage(prefix + "hurri_ride.png", 450, 480, 90, 120, 5, 4);
 
-    // Stachelrad
+    // Studded wheel
     PlayerRad.LoadImage(prefix + "hurri_rad.png", 140, 70, 35, 35, 4, 2);
 }

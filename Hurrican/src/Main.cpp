@@ -1,11 +1,11 @@
-// Datei : Main.cpp
+// File : Main.cpp
 
 // --------------------------------------------------------------------------------------
 //
 // Hurrican
 //
 // Shoot em up ala Turrican
-// benutzt die DirectX8.1 API für Grafik, Sound und Input
+// Uses the DirectX8.1 API for graphics, sound and input
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -33,7 +33,8 @@
 namespace fs = std::filesystem;
 
 #include <iomanip>
-#include <SDL.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 #include "CCracktro.hpp"
 #include "Console.hpp"
 #include "DX8Sound.hpp"
@@ -50,41 +51,41 @@ namespace fs = std::filesystem;
 //#include <crtdbg.h>
 
 // --------------------------------------------------------------------------------------
-// externe Variablen
+// External variables
 // --------------------------------------------------------------------------------------
 
 extern bool DEMORecording;
 extern bool DEMOPlaying;
-extern DirectGraphicsSprite PartikelGrafix[MAX_PARTIKELGFX];  // Grafiken der Partikel
+extern DirectGraphicsSprite PartikelGrafix[MAX_PARTIKELGFX];  // Graphs of the Particles
 
 // --------------------------------------------------------------------------------------
-// globale Variablen
+// Global variables
 // --------------------------------------------------------------------------------------
 
-bool FixedFramerate = false;  // true = Spiel mit 50 Frames laufen lassen
-                              // false = Spiel so flüssig wie möglich laufen lassen
-bool GameRunning = true;         // Spiel läuft :-)
-bool GamePaused = false;         // Spiel eingefroren (wenn man zb das Fenster verlässt)
-bool NochKeinFullScreen = true;  // Logo noch anzeigen in Paint ?
+bool FixedFramerate = false;  // True = Play with 50 frames
+                              // false = let the game run as smoothly as possible
+bool GameRunning = true;         // The game is playing :-
+bool GamePaused = false;         // Game frozen (if you leave the window, for example)
+bool NochKeinFullScreen = true;  // Do you still see the logo in Paint?
 #ifndef NDEBUG
-bool DebugMode = false;              // Debug Mode ein/aus
+bool DebugMode = false;              // Debug Mode on/off
 #endif                               //NDEBUG
 TexturesystemClass Textures;         // DKS - Added Texturesystem class (see DX8Sprite.cpp)
-DirectGraphicsClass DirectGraphics;  // Grafik-Objekt
-DirectInputClass DirectInput;        // Input-Objekt
-TimerClass Timer;                    // Timer Klasse für die Framerate
+DirectGraphicsClass DirectGraphics;  // Graphic object
+DirectInputClass DirectInput;        // Input object
+TimerClass Timer;                    // Timer class for the framerate
 Logdatei Protokoll;
 SoundManagerClass SoundManager;  // Sound Manager
 DirectGraphicsFont *pDefaultFont = new (DirectGraphicsFont);
 DirectGraphicsFont *pMenuFont = new (DirectGraphicsFont);
 TileEngineClass TileEngine;          // Tile Engine
-PartikelsystemClass PartikelSystem;  // Das coole Partikelsystem
-ProjectileListClass Projectiles;     // Liste mit Schüssen
-GegnerListClass Gegner;              // Liste mit Gegner
-IntroClass *pIntro;                  // Intro-Objekt
-OuttroClass *pOuttro;                // Outtro-Objekt
-MenuClass *pMenu = nullptr;          // Hauptmenu-Objekt
-ConsoleClass Console;                // Konsolen-Objekt
+PartikelsystemClass PartikelSystem;  // The Cool Particle System
+ProjectileListClass Projectiles;     // List of shots
+GegnerListClass Gegner;              // List of enemies
+IntroClass *pIntro;                  // Intro object
+OuttroClass *pOuttro;                // Outtro object
+MenuClass *pMenu = nullptr;          // Main menu object
+ConsoleClass Console;                // Console Object
 CGUISystem GUI;                      // GUI System
 CCracktro *Cracktro;
 
@@ -98,15 +99,15 @@ std::string g_save_ext;         // Where high scores and save games
 sCommandLineParams CommandLineParams;
 
 // --------------------------------------------------------------------------------------
-// Variablen für den Spielablauf
+// Variables for the course of play
 // --------------------------------------------------------------------------------------
 
 // DKS - PlayerClass array is now static, not dynamically-allocated:
-// PlayerClass				*pPlayer[2];					// Werte der Spieler
-PlayerClass Player[2];  // Werte der Spieler
+// PlayerClass				*pPlayer[2];					// Values of Players
+PlayerClass Player[2];  // Values of Players
 
-HUDClass HUD;                           // Das HUD
-GameStateEnum SpielZustand = GameStateEnum::CRACKTRO;  // Aktueller Zustand des Spieles
+HUDClass HUD;                           // The HUD
+GameStateEnum SpielZustand = GameStateEnum::CRACKTRO;  // Current state of the game
 
 void FillCommandLineParams(int argc, char *args[]) {
 
@@ -324,11 +325,8 @@ std::string getXdgDir(const char *xdgVar, const char *fallback) {
 }
 #endif
 // --------------------------------------------------------------------------------------
-// Win-Main Funktion
+// Win-main function
 // --------------------------------------------------------------------------------------
-#if !SDL_VERSION_ATLEAST(2, 0, 0)
-#undef main
-#endif
 int main(int argc, char *argv[]) {
     GamePaused = false;
 
@@ -344,16 +342,13 @@ int main(int argc, char *argv[]) {
         const auto hasAssets = [](const fs::path &directory) {
             return fs::is_directory(directory / "data") && fs::is_directory(directory / "lang");
         };
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        if (char *path = SDL_GetBasePath()) {
+        if (const char *path = SDL_GetBasePath()) {
             const auto executableDirectory = fs::u8path(path).lexically_normal().parent_path();
-            SDL_free(path);
             if (hasAssets(executableDirectory))
                 g_storage_ext = executableDirectory.u8string();
             else if (hasAssets(executableDirectory.parent_path()))
                 g_storage_ext = executableDirectory.parent_path().u8string();
         }
-#endif
         if (g_storage_ext.empty() && hasAssets("."))
             g_storage_ext = ".";
 #ifdef USE_STORAGE_PATH
@@ -377,7 +372,7 @@ int main(int argc, char *argv[]) {
 
         // Makefile is specifying this is a UNIX machine and we should write saves, settings, etc to $XDG_DATA_HOME/hurrican/ dir
         g_save_ext = getXdgDir("XDG_DATA_HOME", "/.local/share/hurrican");
-#  elif defined(_WIN32) && SDL_VERSION_ATLEAST(2, 0, 1)
+#  elif defined(_WIN32)
         if (char *path = SDL_GetPrefPath("Hurrican", "Hurrican EX")) {
             g_save_ext = path;
             SDL_free(path);
@@ -449,7 +444,7 @@ int main(int argc, char *argv[]) {
 #endif
     }
 
-    //----- Spiel verlassen
+    //----- Leaving the game
 
     // Timer.WriteLogValues();
 
@@ -475,10 +470,10 @@ void ProcessEvents() {
             Console.HandleEvent(event);
         else if (pMenu && SpielZustand == GameStateEnum::MAINMENU)
             pMenu->HandleEvent(event);
-        else if (SpielZustand == GameStateEnum::CRACKTRO && Cracktro && event.type == SDL_MOUSEMOTION &&
+        else if (SpielZustand == GameStateEnum::CRACKTRO && Cracktro && event.type == SDL_EVENT_MOUSE_MOTION &&
                  (event.motion.xrel || event.motion.yrel))
             Cracktro->MouseMoved();
-        else if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT && !Console.Showing) {
+        else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT && !Console.Showing) {
             // Only the scene receiving this press may act on it. A held
             // button must not select a menu item when loading finishes.
 #ifdef SHOW_CRACKTRO
@@ -489,23 +484,21 @@ void ProcessEvents() {
                 pIntro->EndIntro();
         }
         switch (event.type) {
-            case SDL_QUIT:
+            case SDL_EVENT_QUIT:
                 GameRunning = false;
                 break;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-            case SDL_JOYDEVICEADDED:
-            case SDL_JOYDEVICEREMOVED:
+            case SDL_EVENT_GAMEPAD_ADDED:
+            case SDL_EVENT_GAMEPAD_REMOVED:
+            case SDL_EVENT_GAMEPAD_REMAPPED:
+            case SDL_EVENT_JOYSTICK_ADDED:
+            case SDL_EVENT_JOYSTICK_REMOVED:
                 devicesChanged = true;
                 break;
-            case SDL_WINDOWEVENT:
-                if (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED || event.window.event == SDL_WINDOWEVENT_RESTORED
-#if SDL_VERSION_ATLEAST(2, 0, 18)
-                    || event.window.event == SDL_WINDOWEVENT_DISPLAY_CHANGED
-#endif
-                )
-                    drawableChanged = true;
+            case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+            case SDL_EVENT_WINDOW_RESTORED:
+            case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+                drawableChanged = true;
                 break;
-#endif
             default:
                 break;
         }
@@ -587,7 +580,7 @@ bool SaveDisplaySettings(const DisplaySettings &settings) {
 }
 
 // --------------------------------------------------------------------------------------
-// GameInit, initialisiert die DX Objekte
+// GameInit, initializes the DX objects
 // --------------------------------------------------------------------------------------
 
 bool GameInit() {
@@ -621,14 +614,14 @@ bool GameInit() {
     Protokoll << "| GameInit started   |\n";
     Protokoll << ">--------------------<" << std::endl;
 
-    // Direct3D initialisieren
+    // Initialize Direct3D
     if (!DirectGraphics.Init(LoadDisplaySettings())) {
         Protokoll << "\n-> Graphics Initialization Failure ...!" << std::endl;
         GameRunning = false;
         return false;
     }
 
-    // DirectInput initialisieren
+    // Initialize DirectInput
     if (!DirectInput.Init()) {
         Protokoll << "\n-> Input Initialization Failure ...!" << std::endl;
         GameRunning = false;
@@ -639,7 +632,7 @@ bool GameInit() {
     Textures.ReadScaleFactorsFiles();
 
     // DKS - Sound manager is now a static global, and initialized with Init()
-    // Sound Manager initialisieren
+    // Initialize sound managers
     // pSoundManager = new CSoundManager();
     SoundManager.Init();
 
@@ -648,7 +641,7 @@ bool GameInit() {
         CreateDefaultConfig();
     }
 
-    // Splash-Screen nicht mehr anzeigen
+    // Splash screen no longer display
     NochKeinFullScreen = false;
 
 #ifdef SHOW_CRACKTRO
@@ -660,12 +653,12 @@ bool GameInit() {
 }
 
 // --------------------------------------------------------------------------------------
-// GameInit2, initialisiert den Rest nach dem Cracktro
+// GameInit2, initializes the rest after the cracktro
 // --------------------------------------------------------------------------------------
 
 bool GameInit2(bool mouseActive) {
     // DKS-Player[] is a static global now:
-    // Player initialisieren
+    // Initialize Players
     // Player[0] = new PlayerClass(0);
     // Player[1] = new PlayerClass(1);
 
@@ -676,7 +669,7 @@ bool GameInit2(bool mouseActive) {
     // memset(Player[0], 0, sizeof(*Player[0]));
     // memset(Player[1], 0, sizeof(*Player[1]));
 
-    // Menumusik laden und spielen
+    // Loading Menu Music and Playing
     SoundManager.LoadSong("menu.it", MUSIC::MENU);
 
     // DKS - Renamed:
@@ -685,11 +678,11 @@ bool GameInit2(bool mouseActive) {
 
     SoundManager.PlaySong(MUSIC::MENU, false);
 
-    // Menu initialisieren
+    // Initialize the menu
     // DKS - Resized menufont.png and added missing glyphs to make Swedish translation work:
     // pMenuFont->LoadFont("menufont.png", 448, 256, 28, 28, 16, 7);
     pMenuFont->LoadFont("menufont.png", 448, 336, 28, 28, 16, 12, menufont_charwidths);
-    // Fonts laden
+    // Loading fonts
     pDefaultFont->LoadFont("smallfont.png", 320, 84, 10, 12, 32, 7, smallfont_charwidths);
 
     pMenu = new MenuClass(mouseActive);
@@ -701,17 +694,17 @@ bool GameInit2(bool mouseActive) {
 
     pMenu->StartProgressBar(522);
 
-    // GUISystem initialiseren
+    // GUISystem initialiser
     GUI.InitGUISystem();
 
     // DKS Load PartikelsystemClass sprites:
     PartikelSystem.LoadSprites();
 
-    // GegnerListe initialisieren
+    // Initialize enemy list
     // DKS - Load GegnerListClass sprites:
     Gegner.LoadSprites();
 
-    // Tileengine initialisieren
+    // Initializing Tileengine
     TileEngine.LoadSprites();  // DKS - Added this function to TileEngineClass
     TileEngine.SetScrollSpeed(1.0f, 0.0f);
 
@@ -723,7 +716,7 @@ bool GameInit2(bool mouseActive) {
 
     InvalidateTutorialText();
 
-    // Sounds laden
+    // Loading sounds
     SoundManager.LoadWave("spreadshot.wav", SOUND::SPREADSHOT, false);
     SoundManager.LoadWave("lasershot.wav", SOUND::LASERSHOT, false);
     SoundManager.LoadWave("bounceshot.wav", SOUND::BOUNCESHOT, false);
@@ -807,7 +800,7 @@ bool GameInit2(bool mouseActive) {
     SoundManager.LoadWave("ambient_wasserfall.wav", SOUND::WASSERFALL, true);
     SoundManager.LoadWave("ambient_wind.wav", SOUND::WIND, true);
 
-    // Voices laden
+    // Loading Voices
     SoundManager.LoadWave("v_spread.wav", SOUND::VOICE_SPREAD, false);
     SoundManager.LoadWave("v_laser.wav", SOUND::VOICE_LASER, false);
     SoundManager.LoadWave("v_bounce.wav", SOUND::VOICE_BOUNCE, false);
@@ -822,7 +815,7 @@ bool GameInit2(bool mouseActive) {
     SoundManager.LoadWave("v_supershot.wav", SOUND::VOICE_SUPERSHOT, false);
     SoundManager.LoadWave("v_extralife.wav", SOUND::VOICE_EXTRALIFE, false);
 
-    // Endgegner Sounds
+    // Endeemy Sounds
     SoundManager.LoadWave("pharaoramm.wav", SOUND::PHARAORAMM, false);
     SoundManager.LoadWave("pharaodie.wav", SOUND::PHARAODIE, false);
     SoundManager.LoadWave("spiderscream.wav", SOUND::SPIDERSCREAM, false);
@@ -834,7 +827,7 @@ bool GameInit2(bool mouseActive) {
     SoundManager.LoadWave("bratlaser.wav", SOUND::BRATLASER, false);
     SoundManager.LoadWave("metal.wav", SOUND::KLONG, false);
 
-    // restliche musiken laden
+    // Loading other music
     // DKS - Flugsack song is now loaded on-demand in Gegner_Helper.cpp:
     // SoundManager.LoadSong("flugsack.it",	MUSIC::FLUGSACK);
 
@@ -854,7 +847,7 @@ bool GameInit2(bool mouseActive) {
     if (!GameRunning)
         return false;
 
-    // Konsole initialisieren
+    // Initialize the console
     // DKS - Load console sprites:
     Console.LoadSprites();
 
@@ -866,7 +859,7 @@ bool GameInit2(bool mouseActive) {
 }
 
 // --------------------------------------------------------------------------------------
-// GameExit, de-initialisieren der DX Objekte, Sprites etc.
+// GameExit, de-initialize the DX objects, sprites etc.
 // --------------------------------------------------------------------------------------
 
 bool GameExit() {
@@ -874,12 +867,12 @@ bool GameExit() {
     Protokoll << "| GameExit started   |\n";
     Protokoll << ">--------------------<\n" << std::endl;
 
-    // Sprites freigeben
+    // Releasing Sprites
     delete (pDefaultFont);
     delete (pMenuFont);
     Protokoll << "-> Fonts released" << std::endl;
 
-    // Menu beenden
+    // Ending the menu
     delete (pMenu);
     Protokoll << "-> Head menu released" << std::endl;
 
@@ -900,9 +893,9 @@ bool GameExit() {
     Textures.Exit();
     Protokoll << "-> Texture system released" << std::endl;
 
-    DirectInput.Exit();  // DirectInput beenden
+    DirectInput.Exit();  // Ending DirectInput
 
-    DirectGraphics.Exit();  // Direct3D    beenden
+    DirectGraphics.Exit();  // Ending Direct3D
 
     // PrintStatus();
 
@@ -910,14 +903,14 @@ bool GameExit() {
 }
 
 // --------------------------------------------------------------------------------------
-// Heartbeat, der Mainloop. der bei jedem Frame durchlaufen wird
+// Heartbeat, the mainloop. that goes through at each frame
 // --------------------------------------------------------------------------------------
 
 bool Heartbeat() {
     Console.PollToggle();
     DirectGraphics.SetInterfaceRendering(SpielZustand != GameStateEnum::GAMELOOP);
     switch (SpielZustand) {
-        // Cracktro
+        // Cracked
         case GameStateEnum::CRACKTRO: {
 #ifdef SHOW_CRACKTRO
 
@@ -945,9 +938,9 @@ bool Heartbeat() {
             goto jump;
         }
 
-        //----- Intro anzeigen ?
+        //------ Show intro?
         case GameStateEnum::INTRO: {
-            // Laufen lassen, bis beendet
+            // Run until finished
             if (!pIntro->IsDone()) {
                 pIntro->DoIntro();
             } else {
@@ -960,7 +953,7 @@ bool Heartbeat() {
             }
         } break;
 
-        //----- Outtro anzeigen ?
+        //----- Showing outtro?
         case GameStateEnum::OUTTRO: {
             pOuttro->DoOuttro();
 
@@ -974,12 +967,12 @@ bool Heartbeat() {
             }
         } break;
 
-        //----- Hauptmenu
+        //---- - Main menu
         case GameStateEnum::MAINMENU: {
             pMenu->DoMenu();
         } break;
 
-        //---- Haupt-Gameloop
+        //---- Main Gameloop
         case GameStateEnum::GAMELOOP: {
             GameLoop();
         } break;
@@ -990,11 +983,11 @@ bool Heartbeat() {
 
 #ifndef NDEBUG
 
-    // Debugmode ?
+    // Debugmode?
     if (DebugMode == true)
         ShowDebugInfo();
 
-    // Debug-Mode ein/ausschalten
+    // Debug mode on/off
     if (KeyDown(DIK_F10)) {
         DebugMode = !DebugMode;
         while (KeyDown(DIK_F10))
@@ -1006,10 +999,10 @@ bool Heartbeat() {
     if (CommandLineParams.ShowFPS)
         ShowFPS();
 
-    // GUI abhandeln
+    // GUI dealt with
     GUI.Run();
 
-    // Konsole abhandeln
+    // Dealing with the console
     Console.DoConsole();
 
 jump:
@@ -1025,9 +1018,12 @@ jump:
     const bool showCursor = Console.Showing ? Console.MouseActive() :
                             (inMenu && pMenu->MouseActive()) ||
                             (SpielZustand == GameStateEnum::CRACKTRO && Cracktro && Cracktro->MouseActive());
-    const int cursorState = showCursor ? SDL_ENABLE : SDL_DISABLE;
-    if (SDL_ShowCursor(SDL_QUERY) != cursorState)
-        SDL_ShowCursor(cursorState);
+    if (SDL_CursorVisible() != showCursor) {
+        if (showCursor)
+            SDL_ShowCursor();
+        else
+            SDL_HideCursor();
+    }
     const int brightness = inMenu && pMenu->AktuellerZustand == MENUZUSTAND_DISPLAY ?
         pMenu->PendingBrightnessGain() : DirectGraphics.GetDisplaySettings().BrightnessGain();
     DirectGraphics.ShowBackBuffer(brightness);
@@ -1035,16 +1031,16 @@ jump:
 }
 
     // --------------------------------------------------------------------------------------
-    // So Firlefanz wie FPS usw anzeigen
+    // So show firlefance like FPS etc.
     // --------------------------------------------------------------------------------------
 
 #ifndef NDEBUG
 // --------------------------------------------------------------------------------------
-// FPS Werte auf dem Screen anzeigen
+// Show FPS values on the screen
 // --------------------------------------------------------------------------------------
 
 void ShowFPSInfo() {
-    static int updateFPS;  // Trigger für die FPS, da sonst Anzeige zu schnell
+    static int updateFPS;  // Trigger for the FPS, otherwise display too fast
     static double FPS;
     std::string Buffer;
 
@@ -1054,27 +1050,27 @@ void ShowFPSInfo() {
         FPS = Timer.getFrameRate();
     }
 
-    // Aktuelle FPS
+    // Current FPS
     Buffer = std::to_string(FPS);
     pDefaultFont->DrawText(0, 0, "Current FPS :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 0, Buffer.c_str(), 0xFFFFFFFF);
 
-    // FPS Grenze
+    // FPS borderline
     Buffer = std::to_string(Timer.GetMaxFPS());
     pDefaultFont->DrawText(200, 0, "Max FPS :", 0xFFFFFFFF);
     pDefaultFont->DrawText(300, 0, Buffer.c_str(), 0xFFFFFFFF);
 
-    // Durchschnittliche FPS
+    // Average FPS
     Buffer = std::to_string(Timer.getAverageFPS());
     pDefaultFont->DrawText(0, 15, "Average FPS :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 15, Buffer.c_str(), 0xFFFFFFFF);
 
-    // Maximale FPS
+    // Maximum FPS
     Buffer = std::to_string(Timer.getMaxFrameRate());
     pDefaultFont->DrawText(0, 30, "Highest FPS :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 30, Buffer.c_str(), 0xFFFFFFFF);
 
-    // Minimale FPS
+    // Minimum FPS
     Buffer = std::to_string(Timer.getMinFrameRate());
     pDefaultFont->DrawText(0, 45, "Lowest FPS :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 45, Buffer.c_str(), 0xFFFFFFFF);
@@ -1083,51 +1079,51 @@ void ShowFPSInfo() {
 void ShowDebugInfo() {
     std::string StringBuffer;
 
-    // Blaues durchsichtiges Rechteck zeichnen
+    // Drawing blue transparent rectangle
     RenderRect(0, 0, 320, 240, 0xA00000FF);
-    ShowFPSInfo();  // FPS anzeigen
+    ShowFPSInfo();  // Showing FPS
 
-    // Anzahl der aktuell aktiven Partikel anzeigen
+    // Show the number of currently active particles
     StringBuffer = std::to_string(PartikelSystem.GetNumPartikel());
     pDefaultFont->DrawText(0, 60, "Particles :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 60, StringBuffer.c_str(), 0xFFFFFFFF);
 
-    // Anzahl der aktuell aktiven Schüsse anzeigen
+    // Show the number of currently active shots
     StringBuffer = std::to_string(Projectiles.GetNumProjectiles());
     pDefaultFont->DrawText(200, 60, "Projectiles :", 0xFFFFFFFF);
     pDefaultFont->DrawText(300, 60, StringBuffer.c_str(), 0xFFFFFFFF);
 
-    // Benutzte Sound-Channels angeben
+    // Specify used sound channels
     StringBuffer = std::to_string(SoundManager.most_channels_used);
     pDefaultFont->DrawText(0, 75, "MaxChannels :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 75, StringBuffer.c_str(), 0xFFFFFFFF);
 
-    // Anzahl der Gegner im Level angeben
+    // Specify the number of enemies in the level
     StringBuffer = std::to_string(Gegner.GetNumGegner());
     pDefaultFont->DrawText(200, 75, "Enemies :", 0xFFFFFFFF);
     pDefaultFont->DrawText(300, 75, StringBuffer.c_str(), 0xFFFFFFFF);
 
-    // MoveSpeed anzeigen
+    // Show MoveSpeed
     StringBuffer = std::to_string(static_cast<int>(Timer.GetMoveSpeed()));
     pDefaultFont->DrawText(0, 90, "Move Speed :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 90, StringBuffer.c_str(), 0xFFFFFFFF);
 
-    // Blitzwinkel angeben
+    // Indicate flash angle
     StringBuffer = std::to_string(static_cast<int>(Player->BlitzWinkel));
     pDefaultFont->DrawText(0, 105, "Light angle :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 105, StringBuffer.c_str(), 0xFFFFFFFF);
 
-    // Blitzwinkel angeben
+    // Indicate flash angle
     StringBuffer = std::to_string(Timer.getSpeedFactor());
     pDefaultFont->DrawText(0, 120, "Speed :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 120, StringBuffer.c_str(), 0xFFFFFFFF);
 
-    // Blitzwinkel angeben
+    // Indicate flash angle
     StringBuffer = std::to_string(Player->JumpySave - Player->ypos);
     pDefaultFont->DrawText(0, 135, "yDiff :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 135, StringBuffer.c_str(), 0xFFFFFFFF);
 
-    // Blitzwinkel angeben
+    // Indicate flash angle
     StringBuffer = std::to_string(Player->JumpAdd);
     pDefaultFont->DrawText(0, 150, "yAdd :", 0xFFFFFFFF);
     pDefaultFont->DrawText(100, 150, StringBuffer.c_str(), 0xFFFFFFFF);
@@ -1143,13 +1139,13 @@ void ShowDebugInfo() {
 // DKS - added FPS reporting via command switch
 void ShowFPS() {
     constexpr unsigned int FPS_UPDATE_FREQ_IN_TICKS = 500;
-    static unsigned int ticks_fps_last_updated = 0;
+    static Uint64 ticks_fps_last_updated = 0;
     static int frame_ctr = 0;
     static std::stringstream char_buf;
 
     frame_ctr++;
-    unsigned int cur_ticks = SDL_GetTicks();
-    unsigned int ticks_elapsed = cur_ticks - ticks_fps_last_updated;
+    const Uint64 cur_ticks = SDL_GetTicks();
+    const Uint64 ticks_elapsed = cur_ticks - ticks_fps_last_updated;
     if (ticks_elapsed > FPS_UPDATE_FREQ_IN_TICKS && frame_ctr > 0) {
         char_buf.str("");
         float avg_fps = static_cast<float>(frame_ctr) * (1000.0f / static_cast<float>(FPS_UPDATE_FREQ_IN_TICKS)) *
@@ -1163,7 +1159,7 @@ void ShowFPS() {
 }
 
 //----------------------------------------------------------------------------
-// Outtro starten
+// Starting Outtro
 //----------------------------------------------------------------------------
 
 void StartOuttro() {
@@ -1173,7 +1169,7 @@ void StartOuttro() {
 }
 
 //----------------------------------------------------------------------------
-// Intro starten
+// Starting intro
 //----------------------------------------------------------------------------
 
 void StartIntro() {

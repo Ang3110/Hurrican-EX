@@ -1,8 +1,8 @@
-// Datei : Globals.hpp
+// File : Globals.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Header Datei mit global gültigen Makros, Defines usw
+// Header file with globally valid macros, definitions, etc.
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -25,7 +25,7 @@
 // Defines
 // --------------------------------------------------------------------------------------
 
-//----- Spielzustände
+//-----------
 
 inline constexpr char HURRICAN_EX_NAME[] = "Hurrican EX";
 
@@ -39,12 +39,12 @@ enum class GameStateEnum {
 };
 
 // --------------------------------------------------------------------------------------
-// Definitionen für den Spielablauf
+// Definitions for the gameplay
 // --------------------------------------------------------------------------------------
 
-constexpr float MAX_ENERGY = 100.0f;        // Maximalwert für die Spielerenergie
-constexpr float MAX_ARMOUR = 200.0f;        // Maximalwert für das Rad
-constexpr int DIAMONDS_FOR_EXTRALIFE = 50;  // Diamanten die man für 200 Zeiteinheiten
+constexpr float MAX_ENERGY = 100.0f;        // Maximum player energy value
+constexpr float MAX_ARMOUR = 200.0f;        // Maximum wheel value
+constexpr int DIAMONDS_FOR_EXTRALIFE = 50;  // Diamonds that can be used for 200 units of time
 
 #if defined(__AROS__)
 #  define TEMP_FILE_PREFIX "T:"
@@ -72,9 +72,9 @@ inline void clampAngle(T& angle) {
 // Externals
 // --------------------------------------------------------------------------------------
 
-extern bool GameRunning;  // Spiel läuft :-)
+extern bool GameRunning;  // The game is playing :-
 #ifndef NDEBUG
-extern bool DebugMode;  // Debug Mode ein/aus
+extern bool DebugMode;  // Debug Mode on/off
 #endif
 extern bool HasCheated;
 

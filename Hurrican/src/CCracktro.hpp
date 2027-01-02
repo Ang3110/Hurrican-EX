@@ -1,8 +1,8 @@
-// Datei : CCracktro.hpp
+// File : CCracktro.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Klasse für das Cracktro am Anfang
+// Class for the Cracktro at the beginning
 //
 // (c) 2005 Jörg M. Winterstein
 //
@@ -23,7 +23,7 @@
 #include "Timer.hpp"
 
 // --------------------------------------------------------------------------------------
-// Cracktro-Klasse
+// Cracktro class
 // --------------------------------------------------------------------------------------
 
 class CCracktro {
@@ -46,10 +46,10 @@ class CCracktro {
     StarStruct Stars[200];
 
   public:
-    CCracktro();   // Cracktro initialisieren
-    ~CCracktro();  // Cracktro freigeben
+    CCracktro();   // Initializing Cracktro
+    ~CCracktro();  // Release Cracktro
 
-    void Run();  // Cracktro laufen lassen
+    void Run();  // Running Cracktro
     void Skip(bool byMouse = false);
     void MouseMoved() { mouseActive = true; }
     bool MouseActive() const { return mouseActive; }
@@ -57,6 +57,6 @@ class CCracktro {
     void Load();
 
     bool IsRunning() const { return b_running; }
-};  // CCracktro
+};  // CCracktro’
 
 #endif

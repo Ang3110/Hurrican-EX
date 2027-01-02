@@ -1,16 +1,16 @@
-// Datei : HUD.cpp
+// File : HUD.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Funktionen für das Hurrican HUD
-// Werte anzeigen usw
+// Functions for the Hurrican HUD
+// Showing values etc.
 //
 // (c) 2002 Jörg M. Winterstein
 //
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include "HUD.hpp"
@@ -25,11 +25,11 @@
 #include "enemies/Gegner_Stuff.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor : HUD Grafiken laden und Werte initialisieren
+// Constructor: loading HUD graphics and initializing values
 // --------------------------------------------------------------------------------------
 
 HUDClass::HUDClass() {
-    // HUD Werte initialisieren
+    // Initialize HUD Values
     Alpha = 192;
     red = 0;
     green = 255;
@@ -40,7 +40,7 @@ HUDClass::HUDClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Konstruktor : HUD Grafiken freigeben
+// Constructor : HUD Graphics release
 // --------------------------------------------------------------------------------------
 
 HUDClass::~HUDClass() {}
@@ -66,26 +66,26 @@ void HUDClass::LoadSprites() {
 }
 
 // --------------------------------------------------------------------------------------
-// Werte im HUD ändern
+// Change values in the HUD
 // --------------------------------------------------------------------------------------
 
 void HUDClass::UpdateValues() {}
 
 // --------------------------------------------------------------------------------------
-// HUD anzeigen
+// Show HUD
 // --------------------------------------------------------------------------------------
 
 void HUDClass::ShowHUD() {
 
     DirectGraphics.SetColorKeyMode();
 
-    // Farbe des Huds
+    // Colour of the Hud
     D3DCOLOR Color = D3DCOLOR_RGBA(red, green, blue, Alpha);
     const D3DCOLOR playerColors[] = {D3DCOLOR_RGBA(255, 80, 48, Alpha), D3DCOLOR_RGBA(80, 170, 255, Alpha)};
 
     HUDGfx.RenderSprite(xpos, ypos, 0, Color);
 
-    // Für die Balken-Offsets
+    // For the bar offsets
     int BlitzOff = static_cast<int>(BLITZ_STAT_HEIGHT - Player[0].CurrentWeaponLevel[3] * BLITZ_STAT_HEIGHT / BLITZ_STAT_HEIGHT); // ???
 
     // DKS - Added support for font scaling
@@ -119,13 +119,13 @@ void HUDClass::ShowHUD() {
 
     HUDBlitz.SetRect(0, BlitzOff, 6, 18);
 
-    // Wenn geblitzt wird, die Blitzwaffe heller anzeigen
+    // When flashing, show the lightning weapon brighter
     const bool lightning = Player[0].Handlung == PlayerActionEnum::BLITZEN ||
                            (NUMPLAYERS == 2 && Player[1].Handlung == PlayerActionEnum::BLITZEN);
     if (lightning)
         SelectedWeapon.RenderSprite(xpos + 212 + 3 * 32, ypos + 14, 3, Color);
 
-    // Blitz-Level anzeigen
+    // Show flash levels
     const D3DCOLOR color = D3DCOLOR_RGBA(0, 255, 0, lightning ? 192 : 64);
     WeaponRahmen.RenderSprite(xpos + 216 + 3 * 32, ypos + 35, 0, color);
     const bool splitBolt = NUMPLAYERS == 2 && Player[0].CurrentWeaponLevel[3] != Player[1].CurrentWeaponLevel[3];
@@ -138,7 +138,7 @@ void HUDClass::ShowHUD() {
 
     D3DCOLOR playercol;
 
-    // Anzahl verbleibender Powerlines anzeigen
+    // Show the number of remaining powerlines
     for (int p = 0; p < NUMPLAYERS; p++) {
         int off;
 
@@ -164,7 +164,7 @@ void HUDClass::ShowHUD() {
                 xoff = 15;
         }
 
-        // AutoFire anzeigen, wenn vorhanden
+        // Show AutoFire if available
         if (Player[p].AutoFireExtra > 0.0f) {
             HUDAutoFire.RenderSprite(xpos + 263 + xoff, ypos + 61, 0, Color);
             std::string buf = std::to_string(static_cast<int>(Player[p].AutoFireExtra));
@@ -181,7 +181,7 @@ void HUDClass::ShowHUD() {
             }
         }
 
-        // Supershot anzeigen, wenn vorhanden (bei vorhandenem Autofire wird der Supershot tiefer angezeigt)
+        // Show Supershot if present (with Autofire in place, the supershot will appear lower)
         if (Player[p].RiesenShotExtra > 0.0f) {
             int off2 = 0;
 
@@ -215,7 +215,7 @@ void HUDClass::ShowHUD() {
 
             pDefaultFont->DrawText(xpos + 350 + off + p * 10, ypos + 36, buf.c_str(), playercol);
 
-            // Anzahl verbleibender Granaten anzeigen
+            // Show the number of remaining shells
             digit = std::clamp(Player[p].Grenades, 0, 9);
             buf = std::to_string(digit);
 
@@ -229,7 +229,7 @@ void HUDClass::ShowHUD() {
             else
                 pDefaultFont->DrawText(xpos + 349 + off + p * 10, ypos + 40, buf.c_str(), playercol);
 
-            // Anzahl verbleibender Granaten anzeigen
+            // Show the number of remaining shells
             buf = std::to_string(Player[p].Grenades);
 
             if (Player[p].Grenades < 10)
@@ -238,7 +238,7 @@ void HUDClass::ShowHUD() {
                 pDefaultFont->DrawText(xpos + 372 + off + p * 10, ypos + 40, buf.c_str(), playercol);
         }
 
-        // Befindet sich die Smartbombe im Besitz des Spielers ?
+        // Is the smart bomb in the player’s possession?
         if (Player[p].SmartBombs > 0) {
             if (NUMPLAYERS == 1)
                 HUDBomb.RenderSprite(xpos + 391, ypos + 19, 0, playercol);
@@ -253,17 +253,17 @@ void HUDClass::ShowHUD() {
             }
         }
 
-        // Gewählte Waffe heller darstellen
+        // Selected Weapon Show Brighter
         if (Player[p].Handlung != PlayerActionEnum::BLITZEN) {
             if (NUMPLAYERS == 1)
                 SelectedWeapon.RenderSprite(xpos + 212 + Player[p].SelectedWeapon * 32, ypos + 14,
                                             Player[p].SelectedWeapon, playercol);
             else {
-                // Anderer Spieler hat eine andere Waffe? Dann ganz rendern
+                // Another player has a different weapon?
                 if (Player[p].SelectedWeapon != Player[1 - p].SelectedWeapon)
                     SelectedWeapon.RenderSprite(xpos + 212 + Player[p].SelectedWeapon * 32, ypos + 14,
                                                 Player[p].SelectedWeapon, playercol);
-                // ansonsten halbieren
+                // Otherwise, halve
                 else {
                     SelectedWeapon.itsRect = SelectedWeapon.itsPreCalcedRects[Player[p].SelectedWeapon];
 
@@ -278,7 +278,7 @@ void HUDClass::ShowHUD() {
             }
         }
 
-        // PowerLevel der Waffen darstellen
+        // PowerLevel of weapons
         for (int i = 0; i < 3; i++) {
             if (NUMPLAYERS == 2 && Player[p].SelectedWeapon != Player[1 - p].SelectedWeapon &&
                 Player[1 - p].SelectedWeapon == i)
@@ -321,7 +321,7 @@ void HUDClass::ShowHUD() {
                                           ypos + 35.0f, playercol);
             }
 
-            // Waffen Punkte
+            // Weapons Points
             for (int j = 0; j < Player[p].CurrentWeaponLevel[i]; j++) {
                 if (NUMPLAYERS == 1 || (Player[p].SelectedWeapon == i &&
                                         Player[p].SelectedWeapon != Player[1 - p].SelectedWeapon))
@@ -344,7 +344,7 @@ void HUDClass::ShowHUD() {
         }
     }
 
-    // Anzahl verbleibender Leben anzeigen
+    // Show the number of lives remaining
     int LivesToShow = std::max(0, Player[0].Lives);
 
     std::string buf = std::to_string(LivesToShow);
@@ -355,7 +355,7 @@ void HUDClass::ShowHUD() {
         HUDFontBig.RenderSprite(xpos - buf.length() * 13 + i * 13 + 48, ypos + 22, Color);
     }
 
-    // Punkte anzeigen
+    // Showing points
     if (HasCheated)
         Player[0].Score = 0;
 
@@ -367,11 +367,11 @@ void HUDClass::ShowHUD() {
         HUDFontBig.RenderSprite(xpos - buf.length() * 13 + i * 13 + 195, ypos + 22, Color);
     }
 
-    // Diamanten anzeigen
+    // Displaying diamonds
     if (NUMPLAYERS == 1)
         buf = std::to_string(Player[0].CollectedDiamonds);
 
-    // oder Leben Spieler 2
+    // or Live Player 2
     else {
         LivesToShow = std::max(0, Player[1].Lives);
         buf = std::to_string(LivesToShow);
@@ -440,16 +440,16 @@ void HUDClass::ShowHUD() {
 }
 
 // --------------------------------------------------------------------------------------
-// Boss HUD anzeigen
+// Showing Boss HUD
 // --------------------------------------------------------------------------------------
 
 void HUDClass::RenderBossHUD() {
-    // Boss HUD anzeigen
+    // Showing Boss HUD
     if (BossHUDActive > 0.0f) {
         int a = static_cast<int>(BossHUDActive * 0.75f);
         D3DCOLOR Color = D3DCOLOR_RGBA(red, green, blue, a);
 
-        BossHUDActive -= Timer.sync(20.0f);  // Ausfaden lassen
+        BossHUDActive -= Timer.sync(20.0f);  // Leave the fade on
 
         BossHUD.RenderSprite((RENDERWIDTH - 130) / 2, ypos + 434, Color);
         BossBar.RenderSprite((RENDERWIDTH - 130) / 2 + 9, ypos + 434 + 13, Color);
@@ -458,17 +458,17 @@ void HUDClass::RenderBossHUD() {
 }
 
 // --------------------------------------------------------------------------------------
-// Boss HUD mit Boss Energie anzeigen
+// Show Boss HUD with Boss Energy
 // --------------------------------------------------------------------------------------
 
 void HUDClass::ShowBossHUD(float max, float act) {
-    // Boss HUD einfaden
+    // The Boss HUD
     BossHUDActive += Timer.sync(40.0f);
 
     if (BossHUDActive > Alpha)
         BossHUDActive = static_cast<float>(Alpha);
 
-    // Balken länge berechnen
+    // Calculate bar length
     int off = static_cast<int>((act - 100.0f) * 113.0f / (max - 100.0f));
 
     if (off < 0)
@@ -478,34 +478,34 @@ void HUDClass::ShowBossHUD(float max, float act) {
 }
 
 // --------------------------------------------------------------------------------------
-// Alles machen, was da HUD betrifft, sprich, werte ändern und dann anzeigen
+// Do everything that concerns HUD, i.e. change values and then display
 // --------------------------------------------------------------------------------------
 
 void HUDClass::DoHUD() {
-    // Hud Werte aktualisieren
+    // Update Hud Values
     //
     for (int p = 0; p < NUMPLAYERS; p++)
         Player[p].BlitzLength = Player[p].CurrentWeaponLevel[3] + 1;
 
     UpdateValues();
 
-    // Einheitsmatrix setzen, da das HUD nie rotiert gerendert wird
+    // Set unit matrix, as the HUD is never rendered rotated
     //
     glm::mat4x4 matView = glm::mat4x4(1.0f);
     g_matView = matView;
 
-    // Hud anzeigen
+    // Show HUD
     //
     ShowHUD();
 
-    // Tutorial Pfeil anzeigen?
+    // Show tutorial arrow?
     //
     if (bShowArrow)
         RenderArrow();
 }
 
 // --------------------------------------------------------------------------------------
-// Pfeil in diesem Frame anzeigen
+// Show arrow in this frame
 // --------------------------------------------------------------------------------------
 
 void HUDClass::ShowArrow(float x, float y) {
@@ -515,7 +515,7 @@ void HUDClass::ShowArrow(float x, float y) {
 }
 
 // --------------------------------------------------------------------------------------
-// Pfeil rendern
+// Arrow rendering
 // --------------------------------------------------------------------------------------
 
 void HUDClass::RenderArrow() {

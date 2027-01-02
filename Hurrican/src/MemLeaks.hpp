@@ -1,14 +1,13 @@
-/*// Datei : MemLeaks.hpp
+/*// File : MemLeaks.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Überlädt den "new" und den "delete" Operator
-// New speichert zudem jeden Aufruf mit Angabe der Datei und der Zeilen Nummer im Code in
-// einer Liste.
-// Delete löscht diesen Eintrag wieder.
-// Wird also ein New ohne dazugehöriges Delete aufgerufen, wird diese Zeile nicht vermerkt
-// und bei Programmende im Debugfenster ausgegeben.
-// Auf diese Weise werden Memory Leaks mit Dateinamen und Zeilennummern gefunden.
+// Overload the "new" and the "delete" operator
+// New also stores each call with the file and row number in the code in a list.
+// Delete deletes this entry again.
+// If a new is called without an associated delete, this line is not recorded and output in the debug
+// window at the end of the program.
+// This is how memory leaks with file names and line numbers are found.
 //
 // (c) 2004 Jörg M. Winterstein
 //
@@ -21,7 +20,7 @@
 #include <windows.h>
 
 
-// Struktur, die Infos zu einem New-Aufruf entählt
+// Structure containing information on a new call
 //
 typedef struct
 {
@@ -31,7 +30,7 @@ typedef struct
     std::uint32_t	line;
 } ALLOC_INFO;
 
-// Funktionen zum hinzufügen und entfernen von allokiertem Speicher
+// Functions for adding and removing allocated memory
 //
 typedef list<ALLOC_INFO*> AllocList;
 
@@ -94,12 +93,12 @@ void DumpUnfreed()
     OutputDebugString(buf);
 };
 
-// Operatoren überladen
+// Operators overloading
 //
 
 #ifndef NDEBUG
 
-    // new überladen
+    // New overload
     //
     inline void * __cdecl operator new(unsigned int size, const char *file, int line)
     {
@@ -108,7 +107,7 @@ void DumpUnfreed()
         return(ptr);
     };
 
-    // delete überladen
+    // delete overloaded
     //
     inline void __cdecl operator delete(void *p)
     {
@@ -118,15 +117,15 @@ void DumpUnfreed()
 #endif
 
 
-// Für den Debug Modus wird ein neuer new Befehl generiert, der zusätzlich noch Dateiname und Zeilennummer
-// der Codezeile ausgibt, die die new funktion aufruft.
+// A new command is generated for the debug mode, which also outputs the filename and line number of the
+// code line that calls the new function.
 #ifndef NDEBUG
 #define DEBUG_NEW new(__FILE__, __LINE__)
 #else
 #define DEBUG_NEW new
 #endif
 
-// normalen new aufruf durch DEBUG_NEW ersetzen
+// Replace normal new call with DEBUG_NEW
 #define new DEBUG_NEW
 
 #endif

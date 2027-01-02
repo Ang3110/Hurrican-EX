@@ -1,8 +1,8 @@
-// Datei : Gegner.hpp
+// File : Gegner.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Gegner für Hurrican
+// Hurrican enemies
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -12,7 +12,7 @@
 #define _GEGNERCLASS_HPP_
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include "SDL_port.hpp"
@@ -46,16 +46,16 @@ class PlayerClass;
 enum class CoopGateSide;
 
 // --------------------------------------------------------------------------------------
-// Gegner Klasse (Werte für EINEN Gegner)
+// Enemy class (values for an enemy)
 // --------------------------------------------------------------------------------------
 
 // DKS - TODO: Reduce size of member vars where appropriate
 class GegnerClass {
-  protected:            // protected wegen Ableitung
-    int AnimStart;      // Erste Animationsphase
-    DirectionEnum BlickRichtung;  // Links oder Rechts :)
+  protected:            // Protected by derivation
+    int AnimStart;      // First animation phase
+    DirectionEnum BlickRichtung;  // Left or Right:
     float TurnCount;
-    bool ChangeLight;   // Licht des Levels annehmen ?
+    bool ChangeLight;   // Accept the light of the level?
     bool AdvanceDrawEffects = true;
     bool DrawnInFirstView = false;
     bool FollowsGameplayView() const;
@@ -72,61 +72,61 @@ class GegnerClass {
 
   public:
     PlayerClass *pAim;                        // Player to attack
-    int HitSound;                             // Metall = 0, Organisch = 1
-    int LastAction;                           // Letzter Angriff (damit Bosse nicht immer das Gleiche machen)
-    int AnimPhase, AnimEnde;                  // Aktuelle Phase und Endphase
-    int Handlung;                             // Aktuelle "Handlung" des Gegners
-    int GegnerArt;                            // Art des Gegners (siehe Defines)
-    int Value1, Value2;                       // Trigger-Werte
-    uint32_t blocku, blocko, blockl, blockr;  // Block links rechts über und unter dem Gegner
-    float AnimSpeed, AnimCount;               // Anim-Geschwindigkeit und Counter
-    float xPos, yPos;                         // Position des Gegners
-    float xPosOld, yPosOld;                   // Position des Gegners
-    float xSpeed, ySpeed;                     // Geschwindigkeit des Gegners
-    float xAcc, yAcc;                         // Beschleunigung des Gegners
-    float DamageTaken;                        // Wie lange rot nach Treffer
-    float Energy;                             // Energie des Gegners
-    float TimeToChange;                       // pAim wechseln :)
+    int HitSound;                             // Metal = 0, Organic = 1
+    int LastAction;                           // Last attack (so that bosses don’t always do the same thing)
+    int AnimPhase, AnimEnde;                  // Current phase and final phase
+    int Handlung;                             // Current "action" of the enemy
+    int GegnerArt;                            // Type of enemy (see Defines)
+    int Value1, Value2;                       // Trigger values
+    uint32_t blocku, blocko, blockl, blockr;  // Block left right above and below the enemy
+    float AnimSpeed, AnimCount;               // Anim Speed and Counter
+    float xPos, yPos;                         // Enemy position
+    float xPosOld, yPosOld;                   // Enemy position
+    float xSpeed, ySpeed;                     // Speed of the enemy
+    float xAcc, yAcc;                         // Acceleration of the enemy
+    float DamageTaken;                        // How long red after hit
+    float Energy;                             // Energy of the enemy
+    float TimeToChange;                       // Change pAim :
     bool AlreadyDrawn;
-    bool Active;                              // Gegner überhaupt aktiv ?
-    bool Destroyable;                         // Ist er kaputtbar ? :)
-    bool TestBlock;                           // Auf Block mit der Wand testen ?
-    bool OwnDraw;                             // Hat eigene Draw-Routine in der KI Funktion?
-    bool DontMove;                            // Muss der Gegner bewegt werden?
-    bool ForceLight;                          // Gegner wird auf jeden Fall von Level "beleuchtet"?
-    bool BackGround;                          // Gegner zuerst rendern, da zu Background-Grafik gehört? (z.B. Lüfter)
+    bool Active;                              // Are enemies active at all?
+    bool Destroyable;                         // Is it breakable? :
+    bool TestBlock;                           // Testing on block with the wall?
+    bool OwnDraw;                             // Does your own draw routine function in the AI?
+    bool DontMove;                            // Does the enemy have to be moved?
+    bool ForceLight;                          // Enemies will definitely be "lit" by Level?
+    bool BackGround;                          // Render enemies first, since background graphics belong? (e.g. fan)
 
-    GegnerClass();                                           // Konstruktor
-    virtual ~GegnerClass();                                  // Destruktor
-    virtual void GegnerExplode();                            // Gegner explodiert
-    virtual void DoKI() {}                                   // Gegner individuell bewegen
-    virtual void DoDraw() {}                                 // Gegner individuell rendern (nur bei manchen)
-    bool Run();                                              // Gegner bewegen, checken etc
+    GegnerClass();                                           // Constructor
+    virtual ~GegnerClass();                                  // Destructor
+    virtual void GegnerExplode();                            // Handle the enemy explosion
+    virtual void DoKI() {}                                   // Moving enemies individually
+    virtual void DoDraw() {}                                 // Render enemies individually (only for some)
+    bool Run();                                              // Move enemies, check etc.
     void Render(bool secondView = false);
-    int PlayerAbstand(bool both = false) const;                     // Abstand Gegner/Spieler zurückliefern
-    int PlayerAbstandHoriz(PlayerClass *pTarget = nullptr) const;   // Nur Horizontaler Abstand
-    int PlayerAbstandVert(PlayerClass *pTarget = nullptr) const;    // Nur Vertikaler   Abstand
-    void TestDamagePlayers(float dam, bool detroy = false);  // Spieler verletzt?
+    int PlayerAbstand(bool both = false) const;                     // Distance to return enemies/players
+    int PlayerAbstandHoriz(PlayerClass *pTarget = nullptr) const;   // Horizontal distance only
+    int PlayerAbstandVert(PlayerClass *pTarget = nullptr) const;    // Vertical distance only
+    void TestDamagePlayers(float dam, bool detroy = false);  // Players injured?
     void RegisterHit(PlayerClass *source);
-    PlayerClass *PlattformTest(RECT_struct rect);                           // Steht der Spieler auf dem Gegner ?
-    void Wegschieben(RECT_struct rect, float dam);                  // Gegner schiebt Spieler beiseite
-    void SimpleAnimation(bool backward = false);             // Einfache Animation (loop)
-    void TurnonWall();                                       // An der Wand umdrehen?
-    bool TurnonShot();                                       // Umdrehen, wenn angeschoßen
+    PlayerClass *PlattformTest(RECT_struct rect);                           // Is the player standing on the enemy?
+    void Wegschieben(RECT_struct rect, float dam);                  // Enemy pushes players aside
+    void SimpleAnimation(bool backward = false);             // Simple animation (loop)
+    void TurnonWall();                                       // Turning around on the wall?
+    bool TurnonShot();                                       // Turn around when shot.
     bool IsOnScreen() const;
     bool IsOnScreen(float left, float right, int height) const;
 };
 
 // --------------------------------------------------------------------------------------
-// Gegner Klasse, Linked List, die alle Gegner beinhaltet
+// Enemy Class, Linked List that includes all enemies
 // --------------------------------------------------------------------------------------
 
 class GegnerListClass {
   public:
     // DKS - Moved these three here, they used to be dynamic globals in Gegner_Helper.cpp:
     //      (Moved so they would always get destructed in a place we had control over)
-    DirectGraphicsSprite DroneFlame;  // Flamme der Drone
-    DirectGraphicsSprite DroneGun;    // Flamme der Zitrone
+    DirectGraphicsSprite DroneFlame;  // Flame of the Drone
+    DirectGraphicsSprite DroneGun;    // Flame of lemon
 
     std::list<std::unique_ptr<GegnerClass>> enemies;
 
@@ -138,18 +138,18 @@ class GegnerListClass {
     GegnerClass* PushGegner(
                     float x,
                     float y,
-                    int Art,  // Gegner "Art" hinzufügen
+                    int Art,  // Add enemy "art"
                     int Value1,
                     int Value2,
                     bool Light,
                     bool atEnd = true);
-    void ClearAll();                  // Alle Gegner löschen
-    int GetNumGegner() const;         // Zahl der Gegner zurückliefern
-    void RunAll();                    // Alle Gegner der Liste animieren
+    void ClearAll();                  // Delete all enemies
+    int GetNumGegner() const;         // Return the number of enemies
+    void RunAll();                    // Animate all enemies of the list
     enum class DrawLayer { Background, Actors, Terrain, Bridge };
     void RenderLayer(DrawLayer layer, bool secondView = false);
     void DamageEnemiesonScreen(float x,
-                               float y,  // Alle Gegner ausgehend von Stelle x/y verwunden (Granate)
+                               float y,  // All enemies wounded starting from point x/y (grenade)
                                int MaxDamage);
 };
 

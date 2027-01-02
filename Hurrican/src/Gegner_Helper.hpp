@@ -1,8 +1,8 @@
-// Datei : Gegner.h
+// File : Gegner.h
 
 // --------------------------------------------------------------------------------------
 //
-// Gegner für Hurrican
+// Hurrican enemies
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -12,7 +12,7 @@
 #define _GEGNER_HELPER_HPP_
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include "DX8Sprite.hpp"
@@ -170,20 +170,20 @@
 #include "triggers/Trigger_Warning.hpp"
 
 // --------------------------------------------------------------------------------------
-// Funktions-Prototypen
+// Functional prototypes
 // --------------------------------------------------------------------------------------
 
-void LoadGegnerGrafik(int Nr);  // Bestimmten Gegner laden
+void LoadGegnerGrafik(int Nr);  // Loading certain enemies
 
 // --------------------------------------------------------------------------------------
 // Externals
 // --------------------------------------------------------------------------------------
 
 extern GegnerListClass Gegner;
-extern DirectGraphicsSprite *pGegnerGrafix[MAX_GEGNERGFX];  // Grafiken der Gegner
-extern RECT_struct GegnerRect[MAX_GEGNERGFX];                      // Rechtecke für Kollision
-extern float g_Fahrstuhl_yPos;                              // yPosition des Fahrstuhls
-extern float g_Fahrstuhl_Offset;                            // Scrollposition relativ zum Farhstuhl
-extern float g_Fahrstuhl_Speed;                             // Fahrstuhl Geschwindigkeit
+extern DirectGraphicsSprite *pGegnerGrafix[MAX_GEGNERGFX];  // Graphics of enemies
+extern RECT_struct GegnerRect[MAX_GEGNERGFX];                      // Rectangles for collision
+extern float g_Fahrstuhl_yPos;                              // yPosition of the elevator
+extern float g_Fahrstuhl_Offset;                            // Scrolling position relative to the Farhstuhl
+extern float g_Fahrstuhl_Speed;                             // Elevator speed
 
 #endif

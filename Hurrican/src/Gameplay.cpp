@@ -1,8 +1,8 @@
-// Datei : Gameplay.cpp
+// File : Gameplay.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Beinhaltet den Haupt Game-Loop
+// Main game loop
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -54,7 +54,7 @@ struct LessonCandidate {
 struct TutorialCard {
     int lesson = -1;
     float opacity = 0.0f;
-    uint32_t started = 0;
+    Uint64 started = 0;
 
     bool Update(int next, float step) {
         const bool entered = next >= 0 && (lesson != next || opacity == 0.0f);
@@ -145,30 +145,30 @@ bool CoopLiftWaitingForBoss() {
 }
 
 // --------------------------------------------------------------------------------------
-// Gameplay Variablen
+// Gameplay state
 // --------------------------------------------------------------------------------------
 
 int MAX_LEVELS = 0;
 int NUMPLAYERS = 1;
 float FahrstuhlPos = -1.0f;
-float ScreenWinkel = 0.0f;  // in welchem zWinkel steht der Screen grad (für säulen, die das Level zum Kippen bringen)
-float WarningCount = 0.0f;  // Counter, ob ein "Warning" angezeigt wird
+float ScreenWinkel = 0.0f;  // Current screen tilt around the Z axis during the pillar sequence
+float WarningCount = 0.0f;  // Warning overlay timer
 bool JoystickFound;
 bool ShowSummary = false;
 
-long DEMOPress = 0;          // Counter bis zum nächsten Tastendruck
-bool DEMORecording = false;  // demo wird grad aufgenommen
-bool DEMOPlaying = false;    // demo spielt gradf ab
-std::fstream DEMOFile;       // Datei in der das Demo gespeichert wird
+long DEMOPress = 0;          // Delay until the next keypress
+bool DEMORecording = false;  // Recording a demo
+bool DEMOPlaying = false;    // Playing a demo
+std::fstream DEMOFile;       // Demo file
 
 bool HasCheated = false;
 
 bool RunningTutorial = false;
 
-constexpr const char* DEMO_ID = "Hurrican Demo File";  // Kennung
+constexpr const char* DEMO_ID = "Hurrican Demo File";  // Identifier
 // Preserve the original binding blocks and append new bindings after the existing options.
 constexpr size_t legacyBindingBytes = AKTION_WAFFEN_PREV * sizeof(int);
-constexpr const char* CONFIGFILE = "Hurrican.cfg";  // Name der Konfigurationsdatei
+constexpr const char* CONFIGFILE = "Hurrican.cfg";  // Configuration filename
 
 constexpr const char* DEFAULT_LANG_FILE = "english.lng";
 
@@ -194,7 +194,7 @@ const int TextureCount[10] = {
 };
 
 // --------------------------------------------------------------------------------------
-// Ein neues Spiel initialisieren
+// Start a new game
 // --------------------------------------------------------------------------------------
 
 void InitNewGame() {
@@ -225,7 +225,7 @@ void InitNewGame() {
 }
 
 // --------------------------------------------------------------------------------------
-// Ein neues Level initialisieren und Level "Stage'Nr'.map" laden
+// Initialize and load the selected stage
 // --------------------------------------------------------------------------------------
 
 void InitNewGameLevel() {
@@ -250,7 +250,7 @@ void InitNewGameLevel() {
         Player[p].InitNewLevel();
     }
 
-    // Externes Level aus Command Line laden ?
+    // Load an external level from the command line?
     //
     int NumTextures = 75; // unknown, use a default
     std::string Name;
@@ -267,7 +267,7 @@ void InitNewGameLevel() {
 
     pMenu->StartProgressBar(NumTextures);
 
-    // und Level endlich laden
+    // Load the level
     if (!TileEngine.LoadLevel(Name)) {
         SpielZustand = GameStateEnum::MAINMENU;
         pMenu->AktuellerZustand = MENUPUNKT_STARTGAME;
@@ -276,7 +276,7 @@ void InitNewGameLevel() {
         return;
     }
 
-    // Songs mit Namen aus dem Levelfile Laden
+    // Load the tracks specified in the map
     SoundManager.LoadSong(TileEngine.GetSong(0), MUSIC::STAGEMUSIC);
     SoundManager.LoadSong(TileEngine.GetSong(1), MUSIC::BOSS);
     // Decode the flight track during loading so boarding never waits for disk I/O.
@@ -288,12 +288,9 @@ void InitNewGameLevel() {
     // SoundManager.ResetAllSongVolumes();
     SoundManager.ResetAllSoundVolumes();
 
-    pMenu->ResetProgressBar();
-    DisplayLoadInfo("");
-    Timer.wait(1000);
-    Timer.update();
+    DisplayLoadInfo(LoadFrame::Finished);
 
-    // Menu Musik ausfaden
+    // Fade out the menu music
     // DKS - Was already commented out:
     // SoundManager.FadeSong (MUSIC::LOADING, -10.0f, 0, false);
 
@@ -304,7 +301,7 @@ void InitNewGameLevel() {
         // DKS - FadeSong above will stop the song once fade is complete, with its false parameter (last one)
         // while (SoundManager.its_Songs[MUSIC::MENU]->FadingVolume != 0.0f)
         while (SoundManager.SongIsPlaying(MUSIC::MENU)) {
-            // Timer updaten
+            // Update the timer
             Timer.update();
             Timer.wait();
 
@@ -312,7 +309,7 @@ void InitNewGameLevel() {
         }
     }
 
-    // Level-Musik abspielen
+    // Play the stage theme
     if (!StopStageMusicAtStart)
         SoundManager.PlaySong(MUSIC::STAGEMUSIC, false);
 
@@ -322,28 +319,28 @@ void InitNewGameLevel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Game Over Schriftzug anzeigen
+// Show Game Over Lettering
 // --------------------------------------------------------------------------------------
 
 void ShowGameOver() {
     // DKS - This is not needed, and SDLPort/SDL_fmod.cpp now supports specifying if a song
     //      is to be played looped in a new parameter to PlaySong(). This was causing
     //      game-over music to never be heard in the SDL port.
-    //// Game Over Musik anhalten wenn sie beendet wurde
+    //// Game Over Music Stop When It Ends
     // if (MUSIC::IsFinished(SoundManager.its_Songs[MUSIC::GAMEOVER]->SongData))
     //    SoundManager.StopSong(MUSIC::GAMEOVER, false);
 
-    // Transparent Wert des Game Over Schriftzuges bestimmen
+    // Determine the Transparent Value of Game Over Lettering
     int col = static_cast<int>((50.0f - Player[0].GameOverTimer) * 10.0f);
-    if (col > 255)  // Obergrenze checken
+    if (col > 255)  // Checking upper limit
         col = 255;
 
     TileEngine.GameOver.RenderSprite((RENDERWIDTH - 400) * 0.5f, (RENDERHEIGHT - 90) * 0.5f, D3DCOLOR_RGBA(255, 255, 255, col));
 
     Player[0].GameOverTimer -= Timer.sync(0.75f);
 
-    // GameOver vorbei ?
-    // Dann schön alle löschen und auf ein neues Spiel vorbereiten
+    // GameOver over?
+    // Then nicely delete them all and prepare for a new game
     if (Player[0].GameOverTimer <= 0.0f) {
         Player[0].GameOverTimer = 0.0f;
         pMenu->CheckForNewHighscore();
@@ -353,7 +350,7 @@ void ShowGameOver() {
 }
 
 // --------------------------------------------------------------------------------------
-// Haupt-Spielablauf
+// Main gameplay loop
 // --------------------------------------------------------------------------------------
 
 namespace {
@@ -1220,7 +1217,7 @@ void GameLoop() {
 
             if (!Console.Showing && Player[p].Handlung != PlayerActionEnum::TOT) {
                 if (Player[p].GameOverTimer == 0.0f) {
-                    // Spieler-Eingabe abfragen
+                    // Read player input
                     Player[p].GetPlayerInput();
                     Player[p].AnimatePlayer();
                     Player[p].MovePlayer();
@@ -1229,12 +1226,12 @@ void GameLoop() {
 
             Player[p].GegnerDran = false;
 
-            // Spieler bewegen
+            // Move the player
             if (p == 0 && !Console.Showing)
                 Player[p].ScrollFlugsack();
         }
 
-        // Spieler auf einer Plattform ?
+        // Players on a platform?
         for (int p = 0; p < NUMPLAYERS; p++)
             if (Player[p].AufPlattform != nullptr)
                 Player[p].DoPlattformStuff();
@@ -1244,13 +1241,13 @@ void GameLoop() {
             KeepPlayersOnOneScreen(previous);
         TileEngine.UpdateCoopViews();
 
-        // Gegner bewegen
+        // Update enemies
         if (!Console.Showing) {
             nearbyLessons = {};
             Gegner.RunAll();
         }
 
-        // Level checken
+        // Check the level
         if (!Console.Showing)
             TileEngine.UpdateLevel();
 
@@ -1312,14 +1309,14 @@ void GameLoop() {
         Player[p].FinishDrawingFrame();
 
     DirectGraphics.SetInterfaceView();
-    // HUD anhandeln
+    // Update the HUD
     HUD.DoHUD();
 
-    // ggf. BossHUD anzeigen
+    // Draw the boss HUD when active
     HUD.RenderBossHUD();
     DrawCoopWait();
 
-    // evtl Warning Schild rendern
+    // Draw the warning sign if needed
     if (WarningCount > 0.0f) {
 
         int a = static_cast<int>(WarningCount * 2.55f);
@@ -1339,7 +1336,7 @@ void GameLoop() {
         DirectGraphics.SetColorKeyMode();
     }
 
-    // Blitz und andere Partikel rendern, die alles überlagern
+    // Draw lightning and particles above the other layers
     PartikelSystem.DoThunder();
 
     if (!Console.Showing) {
@@ -1348,13 +1345,13 @@ void GameLoop() {
                 Player[p].CheckForExplode();
     }
 
-    // Game-Over Schrift anzeigen ?
+    // Showing Game-Over font?
     if (Player[0].GameOverTimer > 0.0f) {
         ShowGameOver();
         return;
     }
 
-    // Gameloop verlassen ?
+    // Leaving Gameloop?
     if (!Console.Showing && (KeyDown(DIK_ESCAPE) || Console.PauseRequested())
             && Player[0].GameOverTimer == 0.0f)
         LeaveGameLoop();
@@ -1382,24 +1379,24 @@ void GameLoop() {
 }  // GameLoop
 
 // --------------------------------------------------------------------------------------
-// Game Loop verlassen
+// Exit the game loop
 // --------------------------------------------------------------------------------------
 
 void LeaveGameLoop() {
-    // Movespeed wieder richtig setzen
+    // Setting Movespeed correctly again
     Timer.SetMoveSpeed(10.0f);
 
-    // Message Box verstecken
+    // Hidden message box
     GUI.HideBoxFast();
 
-    // Console verstecken
+    // Hidden Console
     Console.Hide();
 
-    // Schrift im Menu neu einfaden
+    // Fade the menu text back in
     pMenu->Rotation = 0.0f;
     pMenu->RotationDir = 1;
 
-    // Ins Hauptmenu wechseln
+    // Change to the main menu
     SpielZustand = GameStateEnum::MAINMENU;
     pMenu->AktuellerZustand = MENUZUSTAND_MAINMENU;
     if (Player[0].Lives == -1 && Player[1].Lives == -1)
@@ -1409,7 +1406,7 @@ void LeaveGameLoop() {
         // DKS - If the game was not over yet, make the main menu selection be "Back To Game"
         pMenu->AktuellerPunkt = MENUPUNKT_CONTINUEGAME;
 
-    // Musik pausieren
+    // Pausing music
     // DKS - Now we use use the sound manager's already-present pause functions:
     // SoundManager.StopSong(MUSIC::STAGEMUSIC, true);
     // SoundManager.StopSong(MUSIC::FLUGSACK, true);
@@ -1418,20 +1415,20 @@ void LeaveGameLoop() {
     SoundManager.PauseSounds();
 
     // DKS
-    // Loop Sounds stoppen
+    // Stop looping sounds
     // SoundManager.StopAllLoopedSounds();
 
-    // Menu Musik spielen
+    // Play the menu music
     SoundManager.PlaySong(MUSIC::MENU, false);
 
     // TODO
-    // Alle Joysticks anhalten
+    // Stop vibration on all controllers
     // DirectInput.StopForceFeedbackEffect(FFE_BLITZ);
     // GameRunning = false;
 }
 
 // --------------------------------------------------------------------------------------
-// ScreenWackel werte bearbeiten
+// Update camera shake
 // --------------------------------------------------------------------------------------
 
 void ShakeScreen(float strength, float worldX, float worldY, bool rumble) {
@@ -1460,7 +1457,7 @@ void ShakeScreen(float strength, float worldX, float worldY, bool rumble) {
 }
 
 // --------------------------------------------------------------------------------------
-// Default Config erstellen
+// Creating Default Config
 // --------------------------------------------------------------------------------------
 // DKS - New function that creates a per-player default controls configuration
 namespace {
@@ -1479,8 +1476,8 @@ constexpr uint32_t tabSummaryDefaults = 0x31424154; // TAB1 follows the optional
 static_assert(sizeof(ControlLayouts) == 2 * MAX_AKTIONEN * 2 * 2 * sizeof(int32_t));
 static_assert(std::is_trivially_copyable_v<ControlLayouts>);
 
-#if SDL_VERSION_ATLEAST(2, 0, 0) && !defined(GCW)
-constexpr int defaultLookPad = ControllerButton(SDL_CONTROLLER_BUTTON_RIGHTSTICK);
+#if !defined(GCW)
+constexpr int defaultLookPad = ControllerButton(SDL_GAMEPAD_BUTTON_RIGHT_STICK);
 #else
 constexpr int defaultLookPad = PadDirectionBinding(PadDirectionSource::RightStick, PadDirection::Down);
 #endif
@@ -1543,11 +1540,11 @@ ControlLayouts DefaultBindings(int p) {
     int pads[MAX_AKTIONEN] = {
         AutomaticPadBinding(PadDirection::Left), AutomaticPadBinding(PadDirection::Right),
         AutomaticPadBinding(PadDirection::Down), AutomaticPadBinding(PadDirection::Up), defaultLookPad,
-#if SDL_VERSION_ATLEAST(2, 0, 0) && !defined(GCW)
-        ControllerButton(SDL_CONTROLLER_BUTTON_A), CONTROLLER_RT, CONTROLLER_LT,
-        ControllerButton(SDL_CONTROLLER_BUTTON_Y), ControllerButton(SDL_CONTROLLER_BUTTON_X),
-        ControllerButton(SDL_CONTROLLER_BUTTON_LEFTSTICK), ControllerButton(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER),
-        -1, -1, -1, ControllerButton(SDL_CONTROLLER_BUTTON_LEFTSHOULDER)
+#if !defined(GCW)
+        ControllerButton(SDL_GAMEPAD_BUTTON_SOUTH), CONTROLLER_RT, CONTROLLER_LT,
+        ControllerButton(SDL_GAMEPAD_BUTTON_NORTH), ControllerButton(SDL_GAMEPAD_BUTTON_WEST),
+        ControllerButton(SDL_GAMEPAD_BUTTON_LEFT_STICK), ControllerButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER),
+        -1, -1, -1, ControllerButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
 #else
         0, 1, 2, 3, 4, 5, 6, -1, -1, -1, -1
 #endif
@@ -1575,11 +1572,7 @@ ControlLayouts DefaultBindings(int p) {
     layouts.controller[ACTION_LOOK_LEFT][0] = InputBinding::Pad(PadDirectionBinding(PadDirectionSource::RightStick, PadDirection::Left));
     layouts.controller[ACTION_LOOK_RIGHT][0] = InputBinding::Pad(PadDirectionBinding(PadDirectionSource::RightStick, PadDirection::Right));
     layouts.keyboard[ACTION_SUMMARY][0] = InputBinding::Key(DIK_TAB);
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    layouts.controller[ACTION_SUMMARY][0] = InputBinding::Pad(ControllerButton(SDL_CONTROLLER_BUTTON_BACK));
-#else
-    layouts.controller[ACTION_SUMMARY][0] = InputBinding::Pad(8);
-#endif
+    layouts.controller[ACTION_SUMMARY][0] = InputBinding::Pad(ControllerButton(SDL_GAMEPAD_BUTTON_BACK));
     return layouts;
 }
 
@@ -1633,7 +1626,7 @@ void CreateDefaultControlsConfig(int p) {
     player.ControlType = CONTROLTYPE_JOY;
     if (p == 0)
         player.JoystickIndex = DirectInput.GetInternalJoystickIndex();
-#elif SDL_VERSION_ATLEAST(2, 0, 0)
+#else
     if (!CommandLineParams.Arcade)
         player.ControlType = CONTROLTYPE_AUTO;
 #endif
@@ -1666,20 +1659,20 @@ void CreateDefaultConfig() {
 }
 
 // --------------------------------------------------------------------------------------
-// Konfiguration mit den Sound-Lautstärken laden
-// Existiert diese Datei nicht, so werden die Lautstärken auf den
-// Defaut Wert gesetzt
+// Load configuration with the sound volumes
+// If this file does not exist, the volumes on the
+// Defaut value set
 // --------------------------------------------------------------------------------------
 
 bool LoadConfig() {
     std::string filename = g_config_ext + "/" + CONFIGFILE;
 
-    std::ifstream Datei(filename, std::ifstream::binary);  // versuchen Datei zu öffnen
+    std::ifstream Datei(filename, std::ifstream::binary);  // Try to open the file
 
     if (!Datei)
         return false;
 
-    // Spracheinstellung laden
+    // Loading language settings
     char lang[256] = {};
     if (!Datei.read(lang, sizeof(lang)))
         return false;
@@ -1695,14 +1688,14 @@ bool LoadConfig() {
 
     float Sound, Musik;
 
-    // Daten für Sound und Musik-Lautstärke auslesen
+    // Read data for sound and music volume
     Datei.read(reinterpret_cast<char *>(&Sound), sizeof(Sound));
     if (!Datei.read(reinterpret_cast<char *>(&Musik), sizeof(Musik)))
         return false;
     // Older profiles used the effects gain for menu clicks.
     SoundManager.SetVolumes(Sound, Musik, Sound);
 
-    // Daten für Keyboard und Joystick auslesen
+    // Read data for keyboard and joystick
     LegacyControls old[2];
     bool oldWalkAxis[2]{};
     bool oldLookAxis[2]{};
@@ -1719,7 +1712,7 @@ bool LoadConfig() {
     bool oldRumble = false;
     Datei.read(reinterpret_cast<char *>(&oldRumble), sizeof(oldRumble));
 
-    // Sonstige Optionen laden
+    // Loading other options
     Datei.read(reinterpret_cast<char *>(&options_Detail), sizeof(options_Detail));
 
     int oldJoystickMode[2] = {};
@@ -1763,11 +1756,11 @@ bool LoadConfig() {
             old[i].keys[AKTION_WAFFEN_PREV] = previousBindings[i][0];
             old[i].pads[AKTION_WAFFEN_PREV] = previousBindings[i][1];
         }
-#if SDL_VERSION_ATLEAST(2, 0, 0) && !defined(GCW)
+#if !defined(GCW)
         else {
             // Older profiles may already use the left bumper for Shockwave.
             const auto *end = old[i].pads + AKTION_WAFFEN_PREV;
-            for (const auto button : {SDL_CONTROLLER_BUTTON_LEFTSHOULDER, SDL_CONTROLLER_BUTTON_LEFTSTICK}) {
+            for (const auto button : {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_LEFT_STICK}) {
                 const int binding = ControllerButton(button);
                 if (std::find(static_cast<const int *>(old[i].pads), end, binding) == end) {
                     old[i].pads[AKTION_WAFFEN_PREV] = binding;
@@ -1889,7 +1882,7 @@ bool LoadConfig() {
 }
 
 // --------------------------------------------------------------------------------------
-// Aktuelle Konfiguration mit den Sound-Lautstärken speichern
+// Save current configuration with the sound volumes
 // --------------------------------------------------------------------------------------
 
 void SaveConfig() {
@@ -1904,19 +1897,19 @@ void SaveConfig() {
         return;
     }
 
-    // Spracheinstellung speichern
+    // Save language settings
     char lang[256] = {};
     ActualLanguage.copy(lang, sizeof(lang) - 1);
     Datei.write(reinterpret_cast<char *>(&lang), sizeof(lang));
 
-    // Daten für Sound und Musik-Lautstärke schreiben
+    // Write data for sound and music volume
     float Sound = SoundManager.g_sound_vol;
     float Musik = SoundManager.g_music_vol;
 
     Datei.write(reinterpret_cast<char *>(&Sound), sizeof(Sound));
     Datei.write(reinterpret_cast<char *>(&Musik), sizeof(Musik));
 
-    // Daten für Keyboard und Joystick schreiben
+    // Write data for keyboard and joystick
     // Keep the original configuration layout for existing profiles.
     const LegacyControls old[] = {ExportLegacyControls(Player[0].controls), ExportLegacyControls(Player[1].controls)};
     constexpr bool automaticDirection = false;
@@ -1934,7 +1927,7 @@ void SaveConfig() {
     const bool legacyRumble = Player[0].rumbleStrength != RumbleStrength::Off || Player[1].rumbleStrength != RumbleStrength::Off;
     Datei.write(reinterpret_cast<const char *>(&legacyRumble), sizeof(legacyRumble));
 
-    // Sonstige Optionen sichern
+    // Secure other options
     Datei.write(reinterpret_cast<char *>(&options_Detail), sizeof(options_Detail));
 
     Datei.write(reinterpret_cast<char *>(&Player[0].ControlType), sizeof(Player[0].ControlType));
@@ -1977,14 +1970,13 @@ void SaveConfig() {
 }
 
 // --------------------------------------------------------------------------------------
-// Beim Loading Screen anzeigen, was alles geladen wurde, dabei
-// mehrere Zeilen anzeigen und immer bei neuem Text eins nach oben rutschen
-// --------------------------------------------------------------------------------------
+// Draw at most one intermediate frame every 33 ms, even with VSync on.
+// The final update is explicit and is never subject to the time limit.
+void DisplayLoadInfo(LoadFrame frame) {
+    if (NochKeinFullScreen || !pMenu || !pMenu->UpdateLoadingProgress(frame))
+        return;
 
-bool DisplayLoadInfo(const char Text[100]) {
-    if (NochKeinFullScreen || pMenu == nullptr || !pMenu->UpdateLoadingProgress(Text[0] == '\0'))
-        return false;
-
+    SDL_PumpEvents();
     DirectGraphics.ClearBackBuffer();
 
     pMenu->ShowMenuBack();
@@ -1993,7 +1985,7 @@ bool DisplayLoadInfo(const char Text[100]) {
 
     pMenuFont->DrawTextCenterAlign(320, 200, TextArray[TEXT::MENUE_LOADING], 0xFFFFFFFF);
 
-    // Anzahl anzeigen
+    // Showing number
 #ifndef NDEBUG
     std::string buf = std::to_string(pMenu->ItemsLoaded());
 
@@ -2001,7 +1993,7 @@ bool DisplayLoadInfo(const char Text[100]) {
                            buf.c_str(), 0xFFFFFFFF);
 #endif
 
-    // Hint anzeigen
+    // Displaying the hint
     // DKS - Added support for displaying hints on low-resolution devices:
     if (DisplayHintNr > -1) {
         if (CommandLineParams.LowRes) {
@@ -2027,19 +2019,15 @@ bool DisplayLoadInfo(const char Text[100]) {
     pMenu->DrawProgressBar();
 
     DirectGraphics.ShowBackBuffer();
-
-    Timer.wait(1);
     Timer.update();
-
-    return true;
 }
 
 // --------------------------------------------------------------------------------------
-// Stage Clear Musik dudelt und Spieler läuft aus dem Screen raus
+// Play the stage clear theme and let the players run off screen
 // --------------------------------------------------------------------------------------
 
 void StageClear(bool PlaySong) {
-    const Uint32 started = SDL_GetTicks();
+    const Uint64 started = SDL_GetTicks();
     for (int p = 0; p < NUMPLAYERS; p++) {
         Player[p].stageClearStarted = started;
         Player[p].StageClearRunning = true;
@@ -2052,7 +2040,7 @@ void StageClear(bool PlaySong) {
     // DKS - Stop all songs instead of just individual ones..
     // SoundManager.StopSong(MUSIC::STAGEMUSIC, false);
 
-    //// Punisher Musik stoppen
+    //// Stop Punisher Music
     // if (MUSIC::IsPlaying(SoundManager.its_Songs[MUSIC::PUNISHER]->SongData)) {
     //    SoundManager.StopSong(MUSIC::PUNISHER, false);
     //}
@@ -2064,7 +2052,7 @@ void StageClear(bool PlaySong) {
 }
 
 // --------------------------------------------------------------------------------------
-// Summary Screen anzeigen
+// Show summary screen
 // --------------------------------------------------------------------------------------
 
 // DKS - Fixed display on low-res scaled-font devices, and made display on
@@ -2108,33 +2096,33 @@ void SummaryScreen() {
         DirectGraphics.SetHorizontalView(TileEngine.ViewLeft());
         TileEngine.UpdateCoopViews();
         TileEngine.UpdateBackground();
-        TileEngine.DrawBackground();  // Level abhandeln
+        TileEngine.DrawBackground();  // Treat the level
         TileEngine.DrawBackLevel();
         TileEngine.DrawFrontLevel();
 
         Gegner.RunAll();
         Gegner.RenderLayer(GegnerListClass::DrawLayer::Background);
         Gegner.RenderLayer(GegnerListClass::DrawLayer::Actors);
-        Projectiles.DoProjectiles();  // Schüsse abhandeln
+        Projectiles.DoProjectiles();  // Handling shots
 
-        PartikelSystem.DoPartikel();  // Partikel abhandeln
+        PartikelSystem.DoPartikel();  // Treat particles
 
         DrawLevelForeground();
 
         DirectGraphics.SetInterfaceView();
-        HUD.DoHUD();  // HUD anhandeln
+        HUD.DoHUD();  // Update the HUD
 
-        // Blitz und andere Partikel rendern, die alles überlagern
+        // Draw lightning and particles above the other layers
         PartikelSystem.DoThunder();
 
-        // Summary Screen rendern
+        // Summary Screen rendering
         GUI.Run();
         D3DCOLOR color = D3DCOLOR_RGBA(0, 255, 0, static_cast<int>(GUI.GetFadingAlpha()));
         DrawSummaryContents(-1, frame, layout, color, delay_ctr >= DELAY_CAN_LEAVE, reveal_cheat);
 
-        // Darstellung beenden
+        // End of presentation
 
-        // Backbuffer mit Frontbuffer tauschen
+        // Swap Backbuffer with Frontbuffer
         DirectGraphics.ShowBackBuffer();
 
         Timer.update();
@@ -2154,7 +2142,7 @@ void SummaryScreen() {
                 leave = true;
         }
 
-        // Musik zuende ?
+        // End of music?
         // DKS - Theere's no need to stop the song, as it isn't looped
         // if (MUSIC::IsFinished(SoundManager.its_Songs[MUSIC::STAGECLEAR]->SongData))
         //    SoundManager.StopSong(MUSIC::STAGECLEAR, false);
@@ -2180,7 +2168,7 @@ void SummaryScreen() {
 }
 
 // --------------------------------------------------------------------------------------
-// Demo Aufnahme starten
+// Start demo recording
 // --------------------------------------------------------------------------------------
 
 bool NewDemo(const char Filename[]) {
@@ -2194,20 +2182,20 @@ bool NewDemo(const char Filename[]) {
         return false;
     }
 
-    // DateiHeader schreiben
+    // Write FileHeader
     //
     DEMOFile.write(reinterpret_cast<const char *>(&DEMO_ID), sizeof(DEMO_ID));
 
-    // Stage Nr schreiben
+    // Write Stage No
     DEMOFile.write(reinterpret_cast<char *>(&Stage), sizeof(Stage));
 
     DEMORecording = true;
     DEMOPress = 0;
 
-    // Tasten auf false setzen
+    // Put buttons on false
     Player[0].Aktion.reset();
 
-    // Level neu initialisieren und dann gehts los
+    // Re-initialize the level and then go
     int const l = Stage;
 
     srand(5);
@@ -2217,7 +2205,7 @@ bool NewDemo(const char Filename[]) {
     NewStage = l;
     InitNewGameLevel();
 
-    // Timer auf 60 fps für Demo setzen
+    // Set timer to 60 fps for demo
     Timer.SetMaxFPS(40);
 
     return true;
@@ -2225,7 +2213,7 @@ bool NewDemo(const char Filename[]) {
 }  // NewDemo
 
 // --------------------------------------------------------------------------------------
-// Demo Laden
+// Demo store
 // --------------------------------------------------------------------------------------
 
 bool LoadDemo(const char Filename[]) {
@@ -2241,24 +2229,24 @@ bool LoadDemo(const char Filename[]) {
 
     char Kennung[20];
 
-    // DateiHeader lesen
+    // Read FileHeader
     //
     DEMOFile.read(reinterpret_cast<char *>(&Kennung), sizeof(DEMO_ID));
 
     if (strcmp(DEMO_ID, Kennung) != 0)
         return false;
 
-    // Stage Nr laden
+    // Stage No Loading
     DEMOFile.read(reinterpret_cast<char *>(&Stage), sizeof(Stage));
     NewStage = Stage;
 
     DEMOPlaying = true;
     DEMOPress = 0;
 
-    // Tasten auf false setzen
+    // Put buttons on false
     Player[0].Aktion.reset();
 
-    // Level neu initialisieren und dann gehts los
+    // Re-initialize the level and then go
     int const l = NewStage;
 
     srand(5);
@@ -2268,7 +2256,7 @@ bool LoadDemo(const char Filename[]) {
     NewStage = l;
     InitNewGameLevel();
 
-    // Timer auf 60 fps für Demo setzen
+    // Set timer to 60 fps for demo
     Timer.SetMaxFPS(40);
 
     return true;
@@ -2276,11 +2264,11 @@ bool LoadDemo(const char Filename[]) {
 }  // LoadDemo
 
 // --------------------------------------------------------------------------------------
-// Demo beenden
+// End of demo
 // --------------------------------------------------------------------------------------
 
 void EndDemo() {
-    // File schliessen
+    // Close the file
     DEMOFile.close();
 
     DEMOPlaying = false;
@@ -2294,7 +2282,7 @@ void EndDemo() {
 }  // EndDemo
 
 // --------------------------------------------------------------------------------------
-// Demo aufnehmen
+// Recording demo
 // --------------------------------------------------------------------------------------
 
 void RecordDemo() {
@@ -2302,7 +2290,7 @@ void RecordDemo() {
     if (DEMOPress > 32000)
         DEMOPress = 0;*/
 
-    // Tasten speichern
+    // Save buttons
     //
     for (int i = 0; i < AKTION_WAFFEN_PREV; i++) {
         char aktion = Player[0].Aktion[i];
@@ -2311,7 +2299,7 @@ void RecordDemo() {
         DEMOFile.write(reinterpret_cast<char *>(&aktion), sizeof(aktion));
     }
 
-    // FPS speichern
+    // FPS storage
     //
     int fps = static_cast<int>(Timer.getFrameRate());
     DEMOFile.write(reinterpret_cast<char *>(&fps), sizeof(fps));
@@ -2319,7 +2307,7 @@ void RecordDemo() {
 }  // RecordDemo
 
 // --------------------------------------------------------------------------------------
-// Demo abspielen
+// Play demo
 // --------------------------------------------------------------------------------------
 
 void PlayDemo() {
@@ -2327,7 +2315,7 @@ void PlayDemo() {
     if (DEMOPress > 32000)
         DEMOPress = 0;*/
 
-    // Tasten laden
+    // Loading buttons
     //
     for (int i = 0; i < AKTION_WAFFEN_PREV; i++) {
         char aktion = 0;
@@ -2347,14 +2335,14 @@ void PlayDemo() {
         Player[0].Aktion[i] = aktion != 0;
     }
 
-    // FPS laden
+    // Loading FPS
     //
     int fps;
 
     DEMOFile.read(reinterpret_cast<char *>(&fps), sizeof(fps));
     Timer.SetMaxFPS(fps);
 
-    // Demo Ende ?
+    // Demo ending?
     if (DEMOFile.eof()) {
         EndDemo();
         LoadDemo("Demo.dem");
@@ -2362,20 +2350,20 @@ void PlayDemo() {
 }  // PlayDemo
 
 // --------------------------------------------------------------------------------------
-// Nach dem Boss den Screen wieder auf den Spieler zentrieren und Musik einfaden etc.
+// After the boss, center the screen back on the player and fade music etc.
 // --------------------------------------------------------------------------------------
 
 void ScrolltoPlayeAfterBoss() {
-    // Level wieder zum Spieler scrollen und dann weiterscrollen lassen
+    // Level back to the player and then continue scrolling
     TileEngine.Zustand = TileStateEnum::SCROLLBAR;
     TileEngine.MustCenterPlayer = true;
 
-    // Level Musik wieder einfaden lassen (aus Pause Zustand)
+    // Let level music re-enter (from break state)
     SoundManager.FadeSong(MUSIC::STAGEMUSIC, 2.0f, 100, true);
 }
 
 // --------------------------------------------------------------------------------------
-// Zufällig ein Ziel aussuchen
+// Randomly picking a target
 // --------------------------------------------------------------------------------------
 
 PlayerClass *ChooseAim() {
@@ -2394,7 +2382,7 @@ PlayerClass *ChooseAim() {
 }
 
 const char *convertText(const char *text) {
-    // Text konvertieren
+    // Converting text
     static char temp[MAX_CHARS];
 
     unsigned int const len = strlen(text);

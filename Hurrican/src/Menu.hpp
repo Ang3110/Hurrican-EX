@@ -1,8 +1,8 @@
-// Datei : Menu.hpp
+// File : Menu.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Menu-Klasse für das
+// Menu class for the
 // Hurrican Hauptmenu
 //
 // (c) 2002 Jörg M. Winterstein
@@ -20,17 +20,18 @@
 #include <utility>
 #include "DX8Sprite.hpp"
 #include "Globals.hpp"
+#include "LoadProgress.hpp"
 
 // --------------------------------------------------------------------------------------
 // Defines
 // --------------------------------------------------------------------------------------
 
-constexpr int MAX_STARS = 300;                   // Anzahl scrollender Sterne im Hintergrund
-constexpr int MAX_HIGHSCORES = 10;               // Anzahl der Highscore-Einträge
-constexpr int MAX_SAVEGAMES = 10;                // Anzahl der Savegame Slots
-constexpr int MAX_COLORS = 99 + MAX_HIGHSCORES;  // Anzahl der Blink-Farben in der Highscore
+constexpr int MAX_STARS = 300;                   // Number of scrolling stars in the background
+constexpr int MAX_HIGHSCORES = 10;               // Number of highscore entries
+constexpr int MAX_SAVEGAMES = 10;                // Number of Savegame Slots
+constexpr int MAX_COLORS = 99 + MAX_HIGHSCORES;  // Number of Blink Colors in the Highscore
 
-// ----- Defines für die Menu-Zustände
+// ----- Defines for the Menu Conditions
 
 enum {
   MENUZUSTAND_MAINMENU = 0,
@@ -49,7 +50,7 @@ enum {
   MENUZUSTAND_SOUND_OPTIONS
 };
 
-// ----- Defines für die einzelnen Menu-Punkte
+// ----- Defines for the individual menu points
 
 enum {
   MENUPUNKT_STARTGAME = 0,
@@ -101,21 +102,21 @@ enum {
 };
 
 // --------------------------------------------------------------------------------------
-// Strukturen
+// Structures
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Struktur eines Sternes im Hintergrund
+// Structure of a star in the background
 // --------------------------------------------------------------------------------------
 
 struct StarStruct {
-    float Count;    // Zähler von 0 bis 2 PI
-    float Abstand;  // Abstand zur Mitte
-    int Ebene;      // Ebene (Helligkeit) = Drehgeschwindigkeit
+    float Count;    // Counter from 0 to 2 PI
+    float Abstand;  // Distance from centre
+    int Ebene;      // Plane (brightness) = rotational speed
 };
 
 // --------------------------------------------------------------------------------------
-// Struktur zum Speichern eines Highscore Eintrages
+// Structure for storing a high-score entry
 // --------------------------------------------------------------------------------------
 
 // DKS - Changed size of Name[] char array from 30 to 32 here, to reflect actual padding
@@ -123,73 +124,70 @@ struct StarStruct {
 //      match their original binary representation to make loading/saving files robust.
 struct HighscoreStruct {
     char Name[32];  // Name
-    int32_t Score;  // Punkte
+    int32_t Score;  // Points
     int32_t Stage;  // Level
-    int32_t Skill;  // Schwierigkeitsgrad
+    int32_t Skill;  // Difficulty
     int32_t Pruefsumme;
 };
 
 static_assert(sizeof(HighscoreStruct) == 48, "Size of HighscoreStruct is wrong");
 
 // --------------------------------------------------------------------------------------
-// Struktur zum Speichern und laden eines Savegames
+// Structure for storing and loading a savegame
 // --------------------------------------------------------------------------------------
 
 // DKS - Made data types explicitly represent their binary size
 //      to make loading/saving files more robust:
 struct SavegameStruct {
-    char Name[40];                     // Name des Savegames
-    float Energy[2];                   // Energie
-    float Armour[2];                   // Rad Energie
-    float Shield[2];                   // Noch Schild ?
-    float AutoFire[2];                 // Noch Dauerfeuer?
-    float RiesenShot[2];               // Noch Fettboller?
-    int32_t Players;                   // Playercount
-    int32_t Score;                     // Punkte des Spielers
-    int32_t Stage;                     // Aktuelles Level
+    char Name[40];                     // Name of Savegame
+    float Energy[2];                   // Energy
+    float Armour[2];                   // Wheel Energy
+    float Shield[2];                   // Another shield?
+    float AutoFire[2];                 // Still a permanent fire?
+    float RiesenShot[2];               // Are you still a large buffet?
+    int32_t Players;                   // Player count
+    int32_t Score;                     // Points of the player
+    int32_t Stage;                     // Current level
     int32_t Skill;                     // 0 = easy, 1 = medium, 2 = hard
-    int32_t NewStage;                  // Neues Level
-    int32_t CollectedDiamonds;         // Anzahl gesammelter Edelsteine
-    int32_t Lives[2];                  // Wieviele Leben noch ?
-    int32_t SelectedWeapon[2];         // gewählte Waffe
-    int32_t CurrentWeaponLevel[2][4];  // Aktuelles Level       der Waffen 1-4
-    int32_t CollectedPowerUps[2][4];   // Gesammelt Powerups    der Waffen 1-4
-    int32_t NextWeaponLevel[2][4];     // Nächste   Waffenstufe der Waffen 1-4
-    int32_t BlitzLength[2];            // Länge des Blitzes
-    int32_t PowerLines;                // Anzahl an Powerlines
-    int32_t Grenades;                  // Anzahl an Granaten
-    int32_t SmartBombs;                // Anzahl an SmartBomben (Druckwellen)
-    int32_t Pruefsumme;                // Prüfsumme für die Savegames
+    int32_t NewStage;                  // New level
+    int32_t CollectedDiamonds;         // Number of gemstones collected
+    int32_t Lives[2];                  // How many more lives?
+    int32_t SelectedWeapon[2];         // Selected weapon
+    int32_t CurrentWeaponLevel[2][4];  // Current level of weapons 1-4
+    int32_t CollectedPowerUps[2][4];   // Collected Powerups of Weapons 1-4
+    int32_t NextWeaponLevel[2][4];     // Next weapon level of weapons 1-4
+    int32_t BlitzLength[2];            // Length of flash
+    int32_t PowerLines;                // Number of Powerlines
+    int32_t Grenades;                  // Number of shells
+    int32_t SmartBombs;                // Number of smart bombs (pressure waves)
+    int32_t Pruefsumme;                // Checksum for the Savegames
 };
 
 static_assert(sizeof(SavegameStruct) == 240, "Size of SavegameStruct is wrong");
 
 // --------------------------------------------------------------------------------------
-// Menu-Klasse
+// Menu class
 // --------------------------------------------------------------------------------------
 
 class MenuClass {
   private:
-    int Sprachgrafik;                      // Welche Menugrafik verwenden ?
-    float xpos, ypos;                      // Position  des Menus
-    float ScrollPos;                       // Scrollposition des Hintergrundes
-    int BlinkOffset;                       // Offset des Highscore Blinkens
-    float BlinkCounter;                    // Offset des Blinkcounters
-    int CreditsOffset;                     // Offset der Credits im StringArray
-    float CreditsPosition;                 // Offset der Credits am Screen
+    int Sprachgrafik;                      // Which Menu Graphics to Use?
+    float xpos, ypos;                      // Position of the menu
+    float ScrollPos;                       // Scrolling position of the background
+    int BlinkOffset;                       // Offset of high-score flashing
+    float BlinkCounter;                    // Offset of the Blinkcounter
+    int CreditsOffset;                     // Offset of credits in the StringArray
+    float CreditsPosition;                 // Offset of credits on the screen
     bool creditsFastForward = false;
-    bool AuswahlPossible = false;                  // Auswahl möglich ?
-    float ShowLanguageInfoCounter;         // Wie lange wird das Fenster mit Infos zum Language-File angezeigt ?
-    float LoadingProgress;
-    float LoadingItemsToLoad;
-    int LoadingItemsLoaded;
-    Uint32 LastLoadingFrame = 0;
+    bool AuswahlPossible = false;                  // Possible choice?
+    float ShowLanguageInfoCounter;         // How long is the window displayed with information about the language file?
+    LoadProgress loading;
     DisplaySettings pendingDisplay;
     const char *displayStatus = nullptr;
-    Uint32 displayStatusStarted = 0;
+    Uint64 displayStatusStarted = 0;
     bool showVsyncWarning = false;
     int volumeAdjustmentDirection = 0;
-    Uint32 volumeAdjustmentTime = 0;
+    Uint64 volumeAdjustmentTime = 0;
     int lastMenuJoystick = -1;
     // Capture a track on mouse-down so dragging across other controls cannot
     // change the selected row or player until release.
@@ -218,68 +216,65 @@ class MenuClass {
     void AdjustSlider(float fraction);
     void UpdateMenu();
     const DirectJoystickClass *remapJoystick = nullptr;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    SDL_JoystickID remapInstance = -1;
-#endif
+    SDL_JoystickID remapInstance = 0;
 
-    StarStruct Stars[MAX_STARS];              // Hintergrund-Sterne
-    SavegameStruct Savegames[MAX_SAVEGAMES];  // Die Savegames (für Load Game)
+    StarStruct Stars[MAX_STARS];              // Background stars
+    SavegameStruct Savegames[MAX_SAVEGAMES];  // The Savegames (for Load Game)
 
-    DirectGraphicsSprite MenuStar;   // Stern im Hintergrund
-    DirectGraphicsSprite MenuTitel;  // Hurrican Schriftzug
-    DirectGraphicsSprite MenuNebel;  // Nebel-Hintergrund des Menus
-    DirectGraphicsSprite MenuGfx;    // Grafiken für das Menu
+    DirectGraphicsSprite MenuStar;   // Star in the background
+    DirectGraphicsSprite MenuTitel;  // Hurrican lettering
+    DirectGraphicsSprite MenuNebel;  // Fog background of the menu
+    DirectGraphicsSprite MenuGfx;    // Graphics for the menu
     DirectGraphicsSprite MenuKasten[2];
     DirectGraphicsSprite Skills;
 
   public:
     // DKS - These are now members here instead of being globals in Main.cpp:
-    DirectGraphicsSprite LoadingScreen;  // Splash Screen im Fullscreen
-    DirectGraphicsSprite LoadingBar;     // Fortschrittsbalken
+    DirectGraphicsSprite LoadingScreen;  // Splash Screen in Fullscreen
+    DirectGraphicsSprite LoadingBar;     // Progress bar
 
     std::vector<HighscoreStruct> Highscores;
     size_t firstScoreRow = 0;
 
-    int AktuellerPunkt;    // Aktuell gewählter Menupunkt
-    int AktuellerZustand;  // Aktueller Menu-Unterpunkt
+    int AktuellerPunkt;    // Currently Selected Menu Point
+    int AktuellerZustand;  // Current menu sub-item
     int CurrentPlayer = 0;
     int pendingDirection = -1;
 
-    int NewScore;                        // Neue Punktezahl
-    int NewStage;                        // Neue Stage
-    int NewSkill;                        // Neuer Skill
+    int NewScore;                        // New Points
+    int NewStage;                        // New stage
+    int NewSkill;                        // New skill
     std::string NewName;
     char nameLetter = 0;
     int lastNameKey = -1;
-    bool control_reassignment_occuring;  // Für Tasten / Button Konfiguration
+    bool control_reassignment_occuring;  // For button/button configuration
 
-    float Rotation;   // Rotationsgrad
-    int RotationDir;  // Rotationsrichtung
+    float Rotation;   // Rotation degree
+    int RotationDir;  // Rotation direction
 
-    explicit MenuClass(bool mouseActive = true);   // Menu initialisieren und Grafiken laden
-    ~MenuClass() = default;  // Menu freigeben
+    explicit MenuClass(bool mouseActive = true);   // Initialize menu and load graphics
+    ~MenuClass() = default;  // Releasing Menu
 
-    void ShowMenuBack();            // Hintergrund des Menus
-    void ShowMenu();                // Menu anzeigen
+    void ShowMenuBack();            // Background of the menu
+    void ShowMenu();                // Showing menu
     int PendingBrightnessGain() const { return pendingDisplay.BrightnessGain(); }
-    void DoMenu();                  // Alles machen, was da Menu betrifft =)
+    void DoMenu();                  // Doing anything concerning the menu =)
     void HandleEvent(const SDL_Event &event);
     bool MouseActive() const { return mouse.visible; }
-    void LoadSavegames();           // Savegame Structs mit Daten füllen
-    void ShowSavegames(int Highlight);  // Verfügbare Savegames anzeigen
-    void LoadHighscore();           // Highscoreliste laden
+    void LoadSavegames();           // Filling Savegame Structs with Data
+    void ShowSavegames(int Highlight);  // View available Savegames
+    void LoadHighscore();           // Loading high score list
     void SubmitScore(const std::string &name);
-    void SaveHighscore();           // Highscoreliste speichern
-    void ResetHighscore();          // Highscoreliste resetten
-    void ShowLanguageInfo();        // Infos aus der Language file anzeigen
+    void SaveHighscore();           // Save high score list
+    void ResetHighscore();          // High score resetting
+    void ShowLanguageInfo();        // View information from the language file
     void CheckForNewHighscore();
-    void ResetProgressBar();
-    void StartProgressBar(int items);
-    bool UpdateLoadingProgress(bool finished);
+    void StartProgressBar(int items) { loading.start(items); }
+    bool UpdateLoadingProgress(LoadFrame frame) { return loading.advance(frame, SDL_GetTicks()); }
     void DrawProgressBar();
 
 #ifndef NDEBUG
-    int ItemsLoaded() const { return LoadingItemsLoaded; }
+    int ItemsLoaded() const { return loading.itemsLoaded(); }
 #endif
 };
 
@@ -288,12 +283,5 @@ class MenuClass {
 // --------------------------------------------------------------------------------------
 
 extern MenuClass *pMenu;
-extern const char *Credits[];
-extern int CreditsCount;
-// DKS - Made a version of the above credits text array meant for use on
-//      low resolution displays that use text scaling. Long lines are split,
-//      and there's less repeated blank lines.
-extern const char *LowResCredits[];
-extern int LowResCreditsCount;
 
 #endif

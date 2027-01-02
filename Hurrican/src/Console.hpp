@@ -1,8 +1,8 @@
-// Datei : Console.hpp
+// File : Console.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Konsolen-Klasse für Hurrican
+// Console Class for Hurrican
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -26,11 +26,7 @@
 #include <string>
 
 // The same physical key opens and closes the console with or without Shift.
-#if SDL_VERSION_ATLEAST(2, 0, 0)
 constexpr int ConsoleKeyIndex = SDL_SCANCODE_GRAVE;
-#else
-constexpr int ConsoleKeyIndex = SDLK_BACKQUOTE;
-#endif
 
 // --------------------------------------------------------------------------------------
 // Defines
@@ -38,21 +34,21 @@ constexpr int ConsoleKeyIndex = SDLK_BACKQUOTE;
 
 // DKS - Compensating for larger line spacing, which was too tight originally and allowed
 //      only for small non-block cursor indicator:
-//constexpr int MAX_LINES = 20;  // Anzahl der Zeilen in der Konsole
-constexpr int MAX_LINES = 16;  // Anzahl der Zeilen in der Konsole
-constexpr int MAX_CHARS = 90;  // Anzahl der Zeichen pro Zeile
+//constexpr int MAX_LINES = 20;  // Number of lines in the console
+constexpr int MAX_LINES = 16;  // Number of lines in the console
+constexpr int MAX_CHARS = 90;  // Number of characters per line
 
 // --------------------------------------------------------------------------------------
-// Consolen-Klasse
+// Console class
 // --------------------------------------------------------------------------------------
 
 class ConsoleClass {
   private:
-    float its_Alpha;                  // Aktueller Alphawert der Konsole
-    float Fade;                       // Ein / Aus faden ?
-    DirectGraphicsSprite ConsoleGFX;  // Grafik der Konsole
-    bool Activate;                    // Aktivierungstaste gedrückt oder nicht
-    char Text[MAX_LINES][MAX_CHARS];  // Text in der Konsole
+    float its_Alpha;                  // Current alpha value of the console
+    float Fade;                       // Fade in or out?
+    DirectGraphicsSprite ConsoleGFX;  // Graphics of the console
+    bool Activate;                    // Activation button pressed or not
+    char Text[MAX_LINES][MAX_CHARS];  // Text in the console
     char Buffer[MAX_CHARS]{};
     size_t cursor = 0;
     std::bitset<512> Pressed;
@@ -66,8 +62,8 @@ class ConsoleClass {
     int activePad = -1;
     struct RepeatKey {
         int held = 0;
-        Uint32 repeatAt = 0;
-        bool Pressed(int key, Uint32 now);
+        Uint64 repeatAt = 0;
+        bool Pressed(int key, Uint64 now);
     };
     struct PadInput {
         RepeatKey navigation, arrow, erase;
@@ -80,7 +76,7 @@ class ConsoleClass {
     struct StartPress {
         enum Phase { Idle, PauseOnRelease, Holding, Consumed };
         Phase phase = Idle;
-        Uint32 since = 0;
+        Uint64 since = 0;
     };
     std::array<StartPress, MAX_JOYSTICKS> startPress{};
     bool pauseRequested = false;
@@ -98,12 +94,12 @@ class ConsoleClass {
     inline bool CONSOLE_COMMAND_ARG(const char* command, int len);
 
   public:
-    bool Active;        // Gerade aktiv ?
-    bool Showing;       // Gerade angezeigt ?
-    bool RenderBinary;  // Alles als 0 und 1 rendern (nur fun)
+    bool Active;        // Are you active right now?
+    bool Showing;       // Just displayed?
+    bool RenderBinary;  // Render anything as 0 and 1 (Fun only)
 
-    ConsoleClass();   // Menu initialisieren und Grafiken laden
-    ~ConsoleClass();  // Menu freigeben
+    ConsoleClass();   // Initialize menu and load graphics
+    ~ConsoleClass();  // Releasing Menu
 
     // DKS - ConsoleClass is now a static global, instead of dynamically allocated
     //      pointer, so moved the loading of sprites from its constructor to this new
@@ -118,13 +114,13 @@ class ConsoleClass {
                (startPress[slot].phase == StartPress::Holding || startPress[slot].phase == StartPress::Consumed);
     }
 
-    void ShowConsole();    // Menu anzeigen
-    void Open();           // öffnen
-    void Hide();           // verstecken
-    void CheckInput();     // Wurde was eingegeben ?
-    void CheckCommands();  // Text nach enter drücken checken
-    void ScrollUp();       // Eine Zeile hochscrollen
-    bool DoConsole();      // Alles machen, was die Console betrifft =)
+    void ShowConsole();    // Showing menu
+    void Open();           // Open
+    void Hide();           // Hidden
+    void CheckInput();     // Has anything been entered?
+    void CheckCommands();  // Text to press Enter Check
+    void ScrollUp();       // Scroll up a line
+    bool DoConsole();      // Doing everything console =)
 
     void print(const std::string &output);
     void print(const char *output);

@@ -1,8 +1,8 @@
-// Datei : Gameplay.hpp
+// File : Gameplay.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Beinhaltet den Haupt Game-Loop
+// Main game loop
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -12,6 +12,7 @@
 #define _GAMEPLAY_HPP_
 
 #include "DX8Sprite.hpp"
+#include "LoadProgress.hpp"
 #include "Tileengine.hpp"
 
 #include <string>
@@ -21,22 +22,22 @@
 // --------------------------------------------------------------------------------------
 
 enum {
-  DETAIL_LOW = 0,      // alles total billig
-  DETAIL_MEDIUM = 1,   // animiertes Wasser dazu
-  DETAIL_HIGH = 2,     // geiler Blitz, Leuchteffekte und Lightmaps
-  DETAIL_MAXIMUM = 3   // Schockwelle
+  DETAIL_LOW = 0,      // Everything is totally cheap
+  DETAIL_MEDIUM = 1,   // animated water for this
+  DETAIL_HIGH = 2,     // Detailed lightning, lighting effects and lightmaps
+  DETAIL_MAXIMUM = 3   // Shock wave
 };
 
 // --------------------------------------------------------------------------------------
-// Prototypen von Funktionen
+// Functional prototypes
 // --------------------------------------------------------------------------------------
 
-void InitNewGame();                        // Neues Spiel initialisieren
+void InitNewGame();                        // Initialize a new game
 void OfferTutorialLesson(int player, int lesson, float distanceSquared);
-void InitNewGameLevel();                   // Alles für den Levelstart in Stage NR vorbereiten
-void GameLoop();                           // Haupt-Spielablauf
+void InitNewGameLevel();                   // Prepare everything for the level start in Stage NR
+void GameLoop();                           // Main gameplay loop
 void ShakeScreen(float strength, float worldX, float worldY, bool rumble = false);
-void StageClear(bool PlaySong = true);         // Spieler aus dem Level abgehen lassen
+void StageClear(bool PlaySong = true);         // Getting players out of the level
 enum class CoopGateSide { None, Left, Right, Top, Bottom };
 bool IsTutorialPipe(int destination, int action);
 bool CoopNeedsPartner();
@@ -45,19 +46,19 @@ void WaitForCoopPartner(int player, CoopGateSide side = CoopGateSide::None, floa
 void HoldCoopLiftForBoss();
 bool CoopLiftWaitingForBoss();
 void RecordPowerBlock(PlayerClass *finder);
-void SummaryScreen();                      // Zusammenfassung des Levels
-bool LoadConfig();                         // Konfigurationen laden
-void SaveConfig();                         // Konfigurationen speichern
+void SummaryScreen();                      // Summary of the level
+bool LoadConfig();                         // Loading configurations
+void SaveConfig();                         // Save configurations
 void CreateDefaultControlsConfig(int player);  // Load per-player default controls configuration
-void CreateDefaultConfig();                // DefaultKonfigurationen erstellen
-bool DisplayLoadInfo(const char Text[100]);    // Text beim Loading anzeigen
-bool NewDemo(const char Filename[]);           // Neues Demo aufzeichnen
-void RecordDemo();                         // Spielereingaben sichern
-bool LoadDemo(const char Filename[]);          // Demo laden
-void PlayDemo();                           // Demo laufen lassen
-void EndDemo();                            // Demo anhalten
-void LeaveGameLoop();                      // Game Loop verlassen
-void ScrolltoPlayeAfterBoss();             // Der Name ist Programm
+void CreateDefaultConfig();                // Creating Default Configurations
+void DisplayLoadInfo(LoadFrame frame = LoadFrame::Item);
+bool NewDemo(const char Filename[]);           // Recording a new demo
+void RecordDemo();                         // Ensure player input
+bool LoadDemo(const char Filename[]);          // Loading demo
+void PlayDemo();                           // The demo is running
+void EndDemo();                            // The demo stops
+void LeaveGameLoop();                      // Exit the game loop
+void ScrolltoPlayeAfterBoss();             // The name is program
 void ShowGameOver();
 const char *convertText(const char *text);
 PlayerClass *ChooseAim();
@@ -70,13 +71,13 @@ extern GameStateEnum SpielZustand;
 extern bool DEMOPlaying;
 extern bool NochKeinFullScreen;
 
-//----- externe Variablen zum Screen-Wackeln lassen (zB bei SpinnenBombe)
+//----- external variables to make screen wobble (e.g. spider bomb)
 
 extern int MAX_LEVELS;
 extern int NUMPLAYERS;
-extern float FahrstuhlPos;   // Nur im Fahrstuhl Level
-extern float ScreenWinkel;  // in welchem zWinkel steht der Screen grad (für Säulen, die das Level zum Kippen bringen)
-extern float WarningCount;  // Counter, ob ein "Warning" angezeigt wird
+extern float FahrstuhlPos;   // Only in the elevator level
+extern float ScreenWinkel;  // Current screen tilt around the Z axis during the pillar sequence
+extern float WarningCount;  // Warning overlay timer
 extern bool RunningTutorial;
 extern int options_Detail;
 extern bool StopStageMusicAtStart;

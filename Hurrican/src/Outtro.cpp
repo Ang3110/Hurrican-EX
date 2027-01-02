@@ -1,8 +1,8 @@
-// Datei : Outtro.cpp
+// File : Outtro.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Klasse für das Hurrican Outtro
+// Class for the Hurrican Outtro
 //
 // (c) 2006 Jörg M. Winterstein
 //
@@ -26,7 +26,7 @@
 #include "Tileengine.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor, lädt die Grafiken
+// Constructor, load the graphics
 // --------------------------------------------------------------------------------------
 
 namespace {
@@ -65,7 +65,7 @@ OuttroClass::OuttroClass() {
 
     TileEngine.ClearLevel();
 
-    // Ein paar Schneepartikel adden
+    // Add some snow particles
     for (int i = 0; i < 100; i++)
         PartikelSystem.PushPartikel(DirectGraphics.InterfaceLeft() + GetRandom(DirectGraphics.GetViewWidth()),
                                     static_cast<float>(GetRandom(RENDERHEIGHT)),
@@ -73,7 +73,7 @@ OuttroClass::OuttroClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Desktruktor
+// Destructor
 // --------------------------------------------------------------------------------------
 
 OuttroClass::~OuttroClass() {
@@ -86,7 +86,7 @@ OuttroClass::~OuttroClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Wete für die beiden Spieler setzen
+// Wete for the two players
 // --------------------------------------------------------------------------------------
 
 void OuttroClass::InitPlayerPos() {
@@ -102,7 +102,7 @@ void OuttroClass::InitPlayerPos() {
 }
 
 // --------------------------------------------------------------------------------------
-// Outtro ablaufen lassen
+// Outtro to run off
 // --------------------------------------------------------------------------------------
 
 void OuttroClass::DrawBackground(int top) {
@@ -125,12 +125,12 @@ void OuttroClass::DrawBackground(int top) {
 }
 
 void OuttroClass::DoOuttro() {
-    // Hintergrund rendern
+    // Background rendering
     DirectGraphics.SetColorKeyMode();
     DirectGraphics.SetFilterMode(false);
     DrawBackground(0);
 
-    // Turm rendern
+    // Rendering tower
     float off = 0.0f;
 
     if (Zustand != OutroStateEnum::SCROLLER)
@@ -138,20 +138,20 @@ void OuttroClass::DoOuttro() {
 
     Tower.RenderSpriteRotated(299 + off, 61 + TowerOffset, TowerOffset / 10.0f, 0xFFFFFFFF);
 
-    // Partikel
+    // Particulate matter
     PartikelSystem.DoPartikelSpecial(false);
 
-    // Den Henry, die alte Maske, rendern
+    // The Henry, the old mask, render
     DirectGraphics.SetFilterMode(false);
     Henry.RenderSprite(276, 291, 0xFFFFFFFF);
 
-    // Und nochmal den unteren Teil vom Background drüber
+    // And again the lower part of the background over it
     DrawBackground(360);
 
-    // Auspuff Partikel =)
+    // Exhaust particulates =
     PartikelSystem.DoPartikelSpecial(true);
 
-    // Spieler, der rausfliegt
+    // Player who flies out
     if (Zustand == OutroStateEnum::PLAYER_FLEES) {
         DirectGraphics.SetFilterMode(true);
 
@@ -162,7 +162,7 @@ void OuttroClass::DoOuttro() {
         else
             col1 = 0xFFFFFFFF;
 
-        // Spieler 2
+        // Player 2
         int a = static_cast<int>((Counter - 15.0f) / 10);
         if (a >= 8)
             a = 7;
@@ -174,7 +174,7 @@ void OuttroClass::DoOuttro() {
                                                     py[1] - (260 / 150.0f * Counter / 2.0f), 190 / 180.0f * Counter,
                                                     260 / 180.0f * Counter, 0, col1);
 
-                // Schatten
+                // Shadow
                 Reiter[1].itsRect.bottom = Reiter[1].itsPreCalcedRects[a].top;
                 Reiter[1].itsRect.top = Reiter[1].itsPreCalcedRects[a].bottom;
                 Reiter[1].RenderSpriteScaledRotated(px[1] - (190 / 150.0f * Counter / 2.0f),
@@ -182,7 +182,7 @@ void OuttroClass::DoOuttro() {
                                                     260 / 180.0f * Counter / 3.0f, 0, 0x88000000);
             }
 
-        // Spieler 1
+        // Player 1
         a = std::min(7, static_cast<int>(Counter / 10));
         Reiter[0].itsRect = Reiter[0].itsPreCalcedRects[a];
 
@@ -190,7 +190,7 @@ void OuttroClass::DoOuttro() {
                                             py[0] - (260 / 100.0f * Counter / 2.0f), 190 / 100.0f * Counter,
                                             260 / 100.0f * Counter, 0, col1);
 
-        // Schatten
+        // Shadow
         Reiter[0].itsRect.bottom = Reiter[0].itsPreCalcedRects[a].top;
         Reiter[0].itsRect.top = Reiter[0].itsPreCalcedRects[a].bottom;
         Reiter[0].RenderSpriteScaledRotated(px[0] - (190 / 100.0f * Counter / 2.0f),
@@ -203,7 +203,7 @@ void OuttroClass::DoOuttro() {
     if (Console.Showing)
         return;
 
-    // Schnee
+    // Snow
     Snow -= Timer.sync(1.0f);
 
     if (Snow <= 0.0f) {
@@ -214,7 +214,7 @@ void OuttroClass::DoOuttro() {
     }
 
     switch (Zustand) {
-        case OutroStateEnum::FADEIN:  // Text scrollen
+        case OutroStateEnum::FADEIN:  // Text scrolling
         {
             // DKS - Added function WaveIsPlaying() to SoundManagerClass:
             if (!SoundManager.WaveIsPlaying(SOUND::TAKEOFF)) {
@@ -234,7 +234,7 @@ void OuttroClass::DoOuttro() {
 
             SmokeDelay -= Timer.sync(1.0f);
 
-            // Explosionen und Qualm
+            // Explosions and smoke
             if (SmokeDelay < 0.0f) {
                 SmokeDelay = 1.5f;
                 PartikelSystem.PushPartikel(static_cast<float>(280 + GetRandom(180)),
@@ -246,13 +246,13 @@ void OuttroClass::DoOuttro() {
 
         } break;
 
-        // Explosionen
+        // Explosions
         case OutroStateEnum::TOWER_EXPLODE:
         case OutroStateEnum::PLAYER_FLEES: {
             SmokeDelay -= Timer.sync(1.0f);
             TowerOffset += Timer.sync(0.5f);
 
-            // Explosionen und Qualm
+            // Explosions and smoke
             if (SmokeDelay < 0.0f) {
                 SmokeDelay = 0.5f;
 
@@ -323,7 +323,7 @@ void OuttroClass::DoOuttro() {
                 else
                     Counter += Timer.sync(1.2f);
 
-                // Spieler sind weg? Dann nur noch scroller anzeigen und fertig =)
+                // Players are gone? then just view scrollers and finish =
                 if (Counter > 80.0f) {
                     Zustand = OutroStateEnum::SCROLLER;
                     TextOff = 0;
@@ -343,7 +343,7 @@ void OuttroClass::DoOuttro() {
             //      as the logic here requires lines to be at specific locations.
             //      We end up with a little jerkiness when lines are split, but that's OK.
 
-            // Explosionen und Qualm
+            // Explosions and smoke
             SmokeDelay -= Timer.sync(1.0f);
             if (SmokeDelay < 0.0f) {
                 SmokeDelay = static_cast<float>(GetRandom(10)) + 5.0f;
@@ -386,7 +386,7 @@ void OuttroClass::DoOuttro() {
                     const std::string text = row < story ? TextArray[TEXT::OUTTRO1 + row] :
                         row < lastCredit ? credits[row - story] : TextArray[TEXT::MARIO1 + row-lastCredit];
 
-                    // rendern
+                    // Render
                     if (CommandLineParams.LowRes && text.size() > 10 &&
                         pDefaultFont->StringLength(text.c_str(), 0) > MAX_DRAW_WIDTH) {
                         char text1[255];

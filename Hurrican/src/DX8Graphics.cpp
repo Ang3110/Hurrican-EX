@@ -1,17 +1,16 @@
-// Datei : DX8Graphics.cpp
+// File : DX8Graphics.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Direct Graphics Klasse
-// zum initialisieren von DirectX8
-// beinhaltet zudem verschiedene Grafik-Funktionen zum Speichern von Screenshots usw
+// Direct Graphics class for initializing DirectX8 also includes various graphics features to save
+// screenshots, etc.
 //
 // (c) 2002 Jörg M. Winterstein
 //
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include "DX8Graphics.hpp"
@@ -32,23 +31,23 @@
 #endif
 
 // --------------------------------------------------------------------------------------
-// sonstige Variablen
+// Other variables
 // --------------------------------------------------------------------------------------
 
-glm::mat4x4 matProj;   // Projektionsmatrix
-glm::mat4x4 matWorld;  // Weltmatrix
-float DegreetoRad[360];  // Tabelle mit Rotationswerten
+glm::mat4x4 matProj;   // Projection matrix
+glm::mat4x4 matWorld;  // World matrix
+float DegreetoRad[360];  // Table with rotation values
 
 // --------------------------------------------------------------------------------------
-// Klassenfunktionen
-// --------------------------------------------------------------------------------------
-
-// --------------------------------------------------------------------------------------
-// DirectGraphics Klasse
+// Class functions
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// DirectGraphics Class
+// --------------------------------------------------------------------------------------
+
+// --------------------------------------------------------------------------------------
+// Constructor
 // --------------------------------------------------------------------------------------
 
 DirectGraphicsClass::DirectGraphicsClass() {
@@ -62,13 +61,13 @@ DirectGraphicsClass::DirectGraphicsClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Desktruktor
+// Destructor
 // --------------------------------------------------------------------------------------
 
 DirectGraphicsClass::~DirectGraphicsClass() {}
 
 // --------------------------------------------------------------------------------------
-// D3D Initialisieren
+// D3D initialization
 // --------------------------------------------------------------------------------------
 bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
     display = settings;
@@ -88,17 +87,9 @@ bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
     }
 
     int const ScreenDepth = CommandLineParams.ScreenDepth;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    uint32_t flags = SDL_WINDOW_OPENGL | SDL_WINDOW_ALLOW_HIGHDPI;
+    SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if (!CommandLineParams.LowRes)
         flags |= SDL_WINDOW_RESIZABLE;
-#else /* SDL 1.2 */
-#if defined(USE_EGL_SDL) || defined(USE_EGL_RAW) || defined(USE_EGL_RPI)
-    uint32_t flags = SDL_SWSURFACE;
-#else
-    uint32_t flags = SDL_SWSURFACE | SDL_OPENGL;
-#endif
-#endif
 
 #if defined(RPI)
     ScreenWidth = 0;
@@ -110,30 +101,23 @@ bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
 
     // Initialize defaults, Video and Audio subsystems
     Protokoll << "Initializing SDL." << std::endl;
-#if SDL_VERSION_ATLEAST(2, 0, 14)
-    SDL_SetHintWithPriority(SDL_HINT_JOYSTICK_HIDAPI_PS4_RUMBLE, "1", SDL_HINT_DEFAULT);
-    SDL_SetHintWithPriority(SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE, "1", SDL_HINT_DEFAULT);
-#endif
-#ifdef SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS
-    SDL_SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0");
-#endif
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER | SDL_INIT_JOYSTICK) == -1) {
+    SDL_SetHintWithPriority(SDL_HINT_JOYSTICK_ENHANCED_REPORTS, "1", SDL_HINT_DEFAULT);
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK)) {
         Protokoll << "Failed to initialize SDL: " << SDL_GetError() << "." << std::endl;
         return false;
     }
-    Protokoll << "SDL initialized." << std::endl;
+    const int version = SDL_GetVersion();
+    Protokoll << "SDL " << SDL_VERSIONNUM_MAJOR(version) << '.' << SDL_VERSIONNUM_MINOR(version)
+              << '.' << SDL_VERSIONNUM_MICRO(version) << " initialized." << std::endl;
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     if (isFullscreen && SupportsDisplayMenu()) {
-        SDL_DisplayMode desktop{};
-        if (SDL_GetDesktopDisplayMode(0, &desktop) == 0) {
+        if (const auto *desktop = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay())) {
             // Size the window before creating the GL drawable, including under compositors
             // that handle fullscreen geometry asynchronously.
-            ScreenWidth = desktop.w;
-            ScreenHeight = desktop.h;
+            ScreenWidth = desktop->w;
+            ScreenHeight = desktop->h;
         }
     }
-#endif
 
 #if !defined(USE_EGL_SDL) && !defined(USE_EGL_RAW) && !defined(USE_EGL_RPI)
     if (ScreenDepth > 16) {     // DKS - Screen depth is now default 16 under GLES, 32 others
@@ -157,11 +141,7 @@ bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);          // DKS - No need for a depth buffer in this game
     SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0);  // DKS - Changed this to 0 (Game would not load w/ GL1.2 laptop)
     SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 0);
-#if !SDL_VERSION_ATLEAST(2, 0, 0)
-    SDL_GL_SetAttribute(SDL_GL_SWAP_CONTROL, display.vsync);
-#endif
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
 #if defined(USE_GLES1)
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 1);
@@ -181,22 +161,15 @@ bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
 #else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 #endif /* defined(USE_GLES1) */
-#endif /* SDL_VERSION_ATLEAST(2,0,0) */
 #endif // !EGL
 
     // Setup SDL Screen
     if (isFullscreen) {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
-#else /* SDL 1.2 */
-        flags |= SDL_FULLSCREEN;
-#endif
+        flags |= SDL_WINDOW_FULLSCREEN;
     }
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     // Create a window. Window mode MUST include SDL_WINDOW_OPENGL for use with OpenGL.
-    Window =
-        SDL_CreateWindow(HURRICAN_EX_NAME, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ScreenWidth, ScreenHeight, flags);
+    Window = SDL_CreateWindow(HURRICAN_EX_NAME, ScreenWidth, ScreenHeight, flags);
     if (Window == nullptr) {
         Protokoll << "Failed to create " << ScreenWidth << "x" << ScreenHeight
                   << " window: " << SDL_GetError() << std::endl;
@@ -204,12 +177,15 @@ bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
     }
 
     // Use the desktop's arrow for the lifetime of the window. Menu input only toggles visibility.
-    systemCursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_ARROW);
+    systemCursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_DEFAULT);
     SDL_SetCursor(systemCursor ? systemCursor : SDL_GetDefaultCursor());
 
-    if (SDL_Surface *icon = IMG_Load((g_storage_ext + "/data/hurrican-ex.png").c_str())) {
+    SDL_Surface *icon = IMG_Load((g_storage_ext + "/data/hurrican-ex.png").c_str());
+    if (!icon)
+        icon = IMG_Load((g_storage_ext + "/Hurrican.ico").c_str());
+    if (icon) {
         SDL_SetWindowIcon(Window, icon);
-        SDL_FreeSurface(icon);
+        SDL_DestroySurface(icon);
     }
 
     if (SupportsDisplayMenu() && display.fullscreen && display.width > 0 && !SetWindowMode(display)) {
@@ -225,30 +201,15 @@ bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
         Protokoll << "Failed to create GL context: " << SDL_GetError() << std::endl;
         return false;
     }
-#else /* SDL 1.2 */
-    // SDL_WM_SetCaption("Hurrican", "Hurrican");
-
-    Screen = SDL_SetVideoMode(ScreenWidth, ScreenHeight, ScreenDepth, flags);
-    if (Screen == nullptr) {
-        Protokoll << "Failed to set " << ScreenWidth << "x" << ScreenHeight << "x" << ScreenDepth
-                  << " video mode: " << SDL_GetError() << std::endl;
-        return false;
-    }
-#endif
 
 #if defined(USE_EGL_SDL) || defined(USE_EGL_RAW) || defined(USE_EGL_RPI)
     int actual_w, actual_h;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     SDL_GetWindowSize(Window, &actual_w, &actual_h);
-#else
-    actual_w = Screen->w;
-    actual_h = Screen->h;
-#endif
 
     // DKS - EGL_Open now takes additional parameters to specify desired screen
     //      depth and vsync. If eglport.cfg file is present, it will override
     //      whatever is passed here, however:
-    if (EGL_Open(actual_w, actual_h, CommandLineParams.ScreenDepth == 16 ? 16 : 32, display.vsync) != 0) {
+    if (EGL_Open(actual_w, actual_h, CommandLineParams.ScreenDepth == 16 ? 16 : 32, display.vsync, Window) != 0) {
         return false;
     }
 #endif
@@ -260,7 +221,7 @@ bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
 
     Protokoll << "\n-> OpenGL init successful!\n" << std::endl;
 
-    // DegreetoRad-Tabelle füllen
+    // Fill in the DegreetoRad table
     for (int i = 0; i < 360; i++)
         DegreetoRad[i] = PI * static_cast<float>(i) / 180.0f;
 
@@ -270,7 +231,7 @@ bool DirectGraphicsClass::Init(const DisplaySettings &settings) {
 }
 
 bool DirectGraphicsClass::SupportsDisplayMenu() const {
-#if SDL_VERSION_ATLEAST(2, 0, 0) && !defined(USE_EGL_SDL) && !defined(USE_EGL_RAW) && !defined(USE_EGL_RPI)
+#if !defined(USE_EGL_SDL) && !defined(USE_EGL_RAW) && !defined(USE_EGL_RPI)
     return !CommandLineParams.LowRes;
 #else
     return false;
@@ -278,10 +239,11 @@ bool DirectGraphicsClass::SupportsDisplayMenu() const {
 }
 
 void DirectGraphicsClass::SetVSync(bool enabled) {
-#if SDL_VERSION_ATLEAST(2, 0, 0) && !defined(USE_EGL_SDL) && !defined(USE_EGL_RAW) && !defined(USE_EGL_RPI)
-    if (SDL_GL_SetSwapInterval(enabled ? 1 : 0) < 0)
+#if !defined(USE_EGL_SDL) && !defined(USE_EGL_RAW) && !defined(USE_EGL_RPI)
+    if (!SDL_GL_SetSwapInterval(enabled ? 1 : 0))
         Protokoll << "VSync request " << (enabled ? "on" : "off") << ": " << SDL_GetError() << std::endl;
-    VSyncEnabled = SDL_GL_GetSwapInterval() != 0;
+    int interval = 0;
+    VSyncEnabled = SDL_GL_GetSwapInterval(&interval) && interval != 0;
     Protokoll << "VSync requested " << (enabled ? "on" : "off") << ", active "
               << (VSyncEnabled ? "on" : "off") << std::endl;
 #else
@@ -291,8 +253,7 @@ void DirectGraphicsClass::SetVSync(bool enabled) {
 
 std::vector<DisplayResolution> DirectGraphicsClass::DisplayResolutions(bool fullscreen) const {
     std::vector<DisplayResolution> modes{{0, 0}};
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    const int monitor = SDL_GetWindowDisplayIndex(Window);
+    const SDL_DisplayID monitor = SDL_GetDisplayForWindow(Window);
     const auto add = [&modes](int w, int h) {
         if (w >= 320 && h >= 240 && std::none_of(modes.begin(), modes.end(), [=](const auto &size) {
             return size.width == w && size.height == h;
@@ -300,68 +261,59 @@ std::vector<DisplayResolution> DirectGraphicsClass::DisplayResolutions(bool full
             modes.push_back({w, h});
     };
     if (fullscreen) {
-        const int modeCount = SDL_GetNumDisplayModes(monitor);
-        for (int i = 0; i < modeCount; ++i) {
-            SDL_DisplayMode mode{};
-            if (SDL_GetDisplayMode(monitor, i, &mode) == 0)
-                add(mode.w, mode.h);
+        int count = 0;
+        if (auto **available = SDL_GetFullscreenDisplayModes(monitor, &count)) {
+            for (int i = 0; i < count; ++i)
+                add(available[i]->w, available[i]->h);
+            SDL_free(available);
         }
     } else {
         constexpr DisplayResolution presets[] = {{640, 480}, {960, 540}, {1024, 768}, {1280, 720}, {1280, 800},
             {1366, 768}, {1600, 900}, {1920, 1080}, {1920, 1200}, {2560, 1440}, {2560, 1600}, {3840, 2160}};
-        SDL_DisplayMode desktop{};
-        if (SDL_GetDesktopDisplayMode(monitor, &desktop) == 0) {
+        if (const auto *desktop = SDL_GetDesktopDisplayMode(monitor)) {
             for (const auto &size : presets)
-                if (size.width <= desktop.w && size.height <= desktop.h)
+                if (size.width <= desktop->w && size.height <= desktop->h)
                     add(size.width, size.height);
-            add(desktop.w, desktop.h);
+            add(desktop->w, desktop->h);
         }
     }
     std::sort(modes.begin() + 1, modes.end(), [](const auto &a, const auto &b) {
         return a.width != b.width ? a.width < b.width : a.height < b.height;
     });
-#endif
     return modes;
 }
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
 bool DirectGraphicsClass::SetWindowMode(const DisplaySettings &settings) {
     SDL_DisplayMode mode{};
     const bool exclusive = settings.fullscreen && settings.width > 0;
-    if (exclusive) {
-        SDL_DisplayMode desired{};
-        desired.w = settings.width;
-        desired.h = settings.height;
-        if (!SDL_GetClosestDisplayMode(SDL_GetWindowDisplayIndex(Window), &desired, &mode) ||
-            mode.w != desired.w || mode.h != desired.h) {
-            SDL_SetError("Display resolution %dx%d is unavailable", desired.w, desired.h);
-            return false;
-        }
+    if (exclusive &&
+        (!SDL_GetClosestFullscreenDisplayMode(SDL_GetDisplayForWindow(Window), settings.width, settings.height,
+                                              0.0f, true, &mode) ||
+         mode.w != settings.width || mode.h != settings.height)) {
+        return SDL_SetError("Display resolution %dx%d is unavailable", settings.width, settings.height);
     }
 
-    if ((SDL_GetWindowFlags(Window) & SDL_WINDOW_FULLSCREEN) && SDL_SetWindowFullscreen(Window, 0) < 0)
+    if (!settings.fullscreen && (SDL_GetWindowFlags(Window) & SDL_WINDOW_FULLSCREEN) &&
+        (!SDL_SetWindowFullscreen(Window, false) || !SDL_SyncWindow(Window)))
         return false;
-    if (SDL_SetWindowDisplayMode(Window, exclusive ? &mode : nullptr) < 0)
+    if (!SDL_SetWindowFullscreenMode(Window, exclusive ? &mode : nullptr))
         return false;
     if (settings.fullscreen)
-        return SDL_SetWindowFullscreen(Window, exclusive ? SDL_WINDOW_FULLSCREEN : SDL_WINDOW_FULLSCREEN_DESKTOP) == 0;
+        return SDL_SetWindowFullscreen(Window, true) && SDL_SyncWindow(Window);
 
     const bool classic = settings.aspect == DisplayAspect::Classic;
     const int width = settings.width > 0 ? settings.width : (classic ? SCREENWIDTH : 960);
     const int height = settings.height > 0 ? settings.height : (classic ? SCREENHEIGHT : 540);
-    SDL_SetWindowSize(Window, width, height);
-    return true;
+    return SDL_SetWindowSize(Window, width, height) && SDL_SyncWindow(Window);
 }
-#endif
 
 bool DirectGraphicsClass::ApplyDisplaySettings(const DisplaySettings &settings) {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     const bool modeChanged = display.fullscreen != settings.fullscreen ||
                              display.width != settings.width || display.height != settings.height;
     if (modeChanged && !SetWindowMode(settings)) {
         Protokoll << "Could not apply display settings: " << SDL_GetError() << std::endl;
         if (!SetWindowMode(display))
-            SDL_SetWindowFullscreen(Window, display.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+            SDL_SetWindowFullscreen(Window, display.fullscreen);
         SetupFramebuffers(true);
         return false;
     }
@@ -374,9 +326,6 @@ bool DirectGraphicsClass::ApplyDisplaySettings(const DisplaySettings &settings) 
     if (modeChanged || aspectChanged)
         SetupFramebuffers(true);
     return true;
-#else
-    return false;
-#endif
 }
 
 bool DirectGraphicsClass::SupportsCrtFilter() const {
@@ -392,13 +341,12 @@ bool DirectGraphicsClass::SupportsCrtFilter() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Direct3D beenden
+// Ending Direct3D
 // --------------------------------------------------------------------------------------
 
 bool DirectGraphicsClass::Exit() {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     if (systemCursor) {
-        SDL_FreeCursor(systemCursor);
+        SDL_DestroyCursor(systemCursor);
         systemCursor = nullptr;
     }
     if (!GLcontext) {
@@ -406,7 +354,6 @@ bool DirectGraphicsClass::Exit() {
         SDL_Quit();
         return true;
     }
-#endif
 #if defined(USE_GL2) || defined(USE_GL3)
     Shaders[PROGRAM_COLOR].Close();
     Shaders[PROGRAM_TEXTURE].Close();
@@ -415,10 +362,8 @@ bool DirectGraphicsClass::Exit() {
     RenderBuffer.Close();
 #endif /* USE_FBO */
 #endif /* USE_GL2 || USE_GL3 */
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    SDL_GL_DeleteContext(GLcontext);
+    SDL_GL_DestroyContext(GLcontext);
     SDL_DestroyWindow(Window);
-#endif
 #if defined(USE_EGL_SDL) || defined(USE_EGL_RAW) || defined(USE_EGL_RPI)
     EGL_Close();
 #endif
@@ -428,8 +373,8 @@ bool DirectGraphicsClass::Exit() {
 }
 
 // --------------------------------------------------------------------------------------
-// Infos für Device Objekt setzen
-// Für Init und nach Task Wechsel
+// Setting Info for Device Object
+// For Init and after Task Change
 // --------------------------------------------------------------------------------------
 
 bool DirectGraphicsClass::SetDeviceInfo() {
@@ -559,7 +504,6 @@ bool DirectGraphicsClass::SetDeviceInfo() {
 // --------------------------------------------------------------------------------------
 
 bool DirectGraphicsClass::TakeScreenshot(const char *filename) {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     SDL_Rect area = RenderRect;
 #if defined(USE_FBO)
     if (RenderBuffer.IsEnabled())
@@ -567,26 +511,18 @@ bool DirectGraphicsClass::TakeScreenshot(const char *filename) {
     else
 #endif
         area.y = WindowView.h - area.y - area.h;
-    SDL_Surface *image = SDL_CreateRGBSurface(SDL_SWSURFACE, area.w, area.h, 24, 0x000000FF, 0x0000FF00, 0x00FF0000, 0);
+    SDL_Surface *image = SDL_CreateSurface(area.w, area.h, SDL_PIXELFORMAT_RGB24);
     if (!image)
         return false;
     glReadPixels(area.x, area.y, area.w, area.h, GL_RGB, GL_UNSIGNED_BYTE, image->pixels);
     FlipSurface(image);
-    const bool saved = SDL_SaveBMP(image, filename) == 0;
-    SDL_FreeSurface(image);
+    const bool saved = SDL_SaveBMP(image, filename);
+    SDL_DestroySurface(image);
     return saved;
-#else
-
-#ifndef NDEBUG
-    Protokoll << "DirectGraphicsClass::TakeScreenshot not implemented in this backend!" << std::endl;
-#endif
-    return false;
-
-#endif
 }
 
 // --------------------------------------------------------------------------------------
-// Renderstates für Sprites mit ColorKey setzen
+// Setting Renderstates for Sprites with ColorKey
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsClass::SetColorKeyMode() {
@@ -599,7 +535,7 @@ void DirectGraphicsClass::SetColorKeyMode() {
 }
 
 // --------------------------------------------------------------------------------------
-// Renderstates für Sprites setzen, die komplett weiss gerendert werden
+// Setting render states for sprites that are rendered completely white
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsClass::SetWhiteMode() {
@@ -612,7 +548,7 @@ void DirectGraphicsClass::SetWhiteMode() {
 }
 
 // --------------------------------------------------------------------------------------
-// Renderstates für Sprites mit Additivem Alphablending setzen
+// Setting Renderstates for Sprites with Additive Alphablending
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsClass::SetAdditiveMode() {
@@ -625,7 +561,7 @@ void DirectGraphicsClass::SetAdditiveMode() {
 }
 
 // --------------------------------------------------------------------------------------
-// Renderstates für linearen Texturfilter ein/ausschalten
+// Turning render states on/off for linear texture filters
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsClass::SetFilterMode(bool filteron) {
@@ -633,8 +569,7 @@ void DirectGraphicsClass::SetFilterMode(bool filteron) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendert in den Buffer, der am Ende eines jeden Frames komplett
-// in den Backbuffer gerendert wird
+// Renders to the buffer, which is rendered completely into the backbuffer at the end of each frame
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsClass::RendertoBuffer(GLenum PrimitiveType,
@@ -872,7 +807,7 @@ void DirectGraphicsClass::SetTexture(int idx) {
 }
 
 // --------------------------------------------------------------------------------------
-// Present aufrufen
+// Calling for Present
 // --------------------------------------------------------------------------------------
 
 void DirectGraphicsClass::ApplyFrameBrightness(int gainPercent) {
@@ -966,16 +901,7 @@ void DirectGraphicsClass::ShowBackBuffer(int brightnessGain) {
 #if defined(USE_EGL_SDL) || defined(USE_EGL_RAW) || defined(USE_EGL_RPI)
     EGL_SwapBuffers();
 #else
-// DKS - TODO: Test with SDL2.0 and ensure it wouldn't be better to
-//      include this in the new VSyncEnabled test below, calling
-//      glFlush() instead of SDL_GL_SwapWindow() when vsync is either
-//      disabled or unavailable.
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        SDL_GL_SwapWindow(Window);
-#else  // SDL1.2:
-        glFlush();
-        SDL_GL_SwapBuffers();
-#endif
+    SDL_GL_SwapWindow(Window);
 #endif
 
 #ifndef NDEBUG
@@ -994,12 +920,7 @@ void DirectGraphicsClass::ShowBackBuffer(int brightnessGain) {
 
 void DirectGraphicsClass::SetupFramebuffers(bool force) {
     int width, height;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    SDL_GL_GetDrawableSize(Window, &width, &height);
-#else
-    width = Screen->w;
-    height = Screen->h;
-#endif
+    SDL_GetWindowSizeInPixels(Window, &width, &height);
     if (width <= 0 || height <= 0 || (!force && width == WindowView.w && height == WindowView.h))
         return;
 
@@ -1007,7 +928,7 @@ void DirectGraphicsClass::SetupFramebuffers(bool force) {
     const bool stretched = display.aspect == DisplayAspect::Stretch;
     constexpr double classicAspect = static_cast<double>(RENDERWIDTH) / RENDERHEIGHT;
     double aspect = classicAspect;
-#if SDL_VERSION_ATLEAST(2, 0, 0) && !defined(USE_EGL_RAW) && !defined(USE_EGL_RPI)
+#if !defined(USE_EGL_RAW) && !defined(USE_EGL_RPI)
     if (!CommandLineParams.LowRes) {
         switch (display.aspect) {
             case DisplayAspect::Automatic: {
@@ -1075,9 +996,7 @@ void DirectGraphicsClass::UpdateRenderTarget() {
 
 glm::vec2 DirectGraphicsClass::WindowToDrawable(glm::ivec2 position) const {
     int width = WindowView.w, height = WindowView.h;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     SDL_GetWindowSize(Window, &width, &height);
-#endif
     return glm::vec2(position) * glm::vec2(WindowView.w, WindowView.h) /
            glm::vec2(std::max(1, width), std::max(1, height));
 }
@@ -1180,7 +1099,6 @@ void DirectGraphicsClass::SelectBuffer(bool active) {
 // Takes a SDL surface and flips it vertically
 // --------------------------------------------------------------------------------------
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
 void DirectGraphicsClass::FlipSurface(SDL_Surface* surface) {
     SDL_LockSurface(surface);
     
@@ -1203,4 +1121,3 @@ void DirectGraphicsClass::FlipSurface(SDL_Surface* surface) {
 
     SDL_UnlockSurface(surface);
 }
-#endif

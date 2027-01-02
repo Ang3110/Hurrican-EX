@@ -1,8 +1,8 @@
-// Datei : Outtro.hpp
+// File : Outtro.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Klasse für das Hurrican Outtro
+// Class for the Hurrican Outtro
 //
 // (c) 2006 Jörg M. Winterstein
 //
@@ -24,7 +24,7 @@
 // Defines
 // --------------------------------------------------------------------------------------
 
-//----- Zustände
+//----- states
 
 enum class OutroStateEnum {
   FADEIN,
@@ -34,7 +34,7 @@ enum class OutroStateEnum {
 };
 
 // --------------------------------------------------------------------------------------
-// Klassen Deklaration für das Outtro
+// Class Declaration for the Outtro
 // --------------------------------------------------------------------------------------
 
 class OuttroClass {
@@ -57,9 +57,9 @@ class OuttroClass {
     void DrawBackground(int top);
 
   public:
-    OuttroClass();    // Konstruktor
-    ~OuttroClass();   // Destruktor
-    void DoOuttro();  // Intro ablaufen lassen
+    OuttroClass();    // Constructor
+    ~OuttroClass();   // Destructor
+    void DoOuttro();  // Intro letting go of
 };
 
 #endif

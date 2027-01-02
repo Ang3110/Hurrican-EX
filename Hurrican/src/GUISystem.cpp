@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "GUISystem.hpp"
 #include "Main.hpp"
 #include "Timer.hpp"
@@ -11,19 +12,19 @@ constexpr float FADESPEED = 40.0f;
 
 
 //
-// Konstruktor
+// Constructor
 //
 
 CGUISystem::CGUISystem() {}
 
 //
-// Destruktor
+// Destructor
 //
 
 CGUISystem::~CGUISystem() {}
 
 //
-// GUISystem initialisieren
+// Initialize the GUISystem
 //
 
 void CGUISystem::InitGUISystem() {
@@ -40,7 +41,7 @@ void CGUISystem::InitGUISystem() {
 }
 
 //
-// Hinweisbox rendern
+// Rendering Note Box
 //
 
 void CGUISystem::DrawCompactFrame(const SDL_Rect &bounds, D3DCOLOR color) {
@@ -89,7 +90,7 @@ void CGUISystem::DrawCompactFrame(const SDL_Rect &bounds, D3DCOLOR color) {
 }
 
 void CGUISystem::DrawBoxFrame(float x, float y, int width, int height, D3DCOLOR color) {
-    // Ecken
+    // Corners
     //
     m_Rahmen.RenderSprite(x, y, 0, color);
 
@@ -99,19 +100,19 @@ void CGUISystem::DrawBoxFrame(float x, float y, int width, int height, D3DCOLOR 
 
     m_Rahmen.RenderSprite(x + width + TILESIZE, y + height + TILESIZE, 8, color);
 
-    // Rand oben/unten
+    // Edge above/bottom
     for (int i = 0; i < (width) / TILESIZE; i++) {
         m_Rahmen.RenderSprite(x + (i + 1) * TILESIZE, y, 1, color);
         m_Rahmen.RenderSprite(x + (i + 1) * TILESIZE, y + height + 20, 7, color);
     }
 
-    // Rand links/rechts
+    // Edge left/right
     for (int i = 0; i < (height) / TILESIZE; i++) {
         m_Rahmen.RenderSprite(x, y + (i + 1) * TILESIZE, 3, color);
         m_Rahmen.RenderSprite(x + width + 20, y + (i + 1) * TILESIZE, 5, color);
     }
 
-    // Hintergrund in der Mitte
+    // Background in the middle
     for (int i = 0; i < (width) / TILESIZE; i++)
         for (int j = 0; j < (height) / TILESIZE; j++)
             m_Rahmen.RenderSprite(x + (i + 1) * TILESIZE, y + (j + 1) * TILESIZE, 4, color);
@@ -187,7 +188,7 @@ void CGUISystem::DrawTutorialCard(int lesson, int owner, int profile, float opac
 }
 
 //
-// Hinweisbox an x/y mit breite/höhe w/h setzen
+// Set note box to x/y with width/height w/h
 //
 
 void CGUISystem::ShowSummaryFrame(const SDL_Rect &bounds) {
@@ -199,7 +200,7 @@ void CGUISystem::ShowSummaryFrame(const SDL_Rect &bounds) {
 }
 
 //
-// Hinweisbox für Tutorial Level ausblenden
+// Hide the note box for Tutorial Level
 //
 
 void CGUISystem::HideBox() {
@@ -207,7 +208,7 @@ void CGUISystem::HideBox() {
 }
 
 //
-// Hinweisbox für Tutorial Level gleich komplett abschalten
+// Note box for Tutorial Level to be completely switched off
 //
 
 void CGUISystem::HideBoxFast() {
@@ -216,21 +217,21 @@ void CGUISystem::HideBoxFast() {
 }
 
 //
-// GUI anzeigen und evtl faden
+// Show GUI and possibly fade
 //
 
 void CGUISystem::Run() {
-    // nicht faden? dann gleich abhauen
+    // Not then? then he leaves
     //
     if (m_FadeMode == FadeMode::INVISIBLE)
         return;
 
-    // Box rendern
+    // Box rendering
     //
 
     RenderBox();
 
-    // Einfaden
+    // Fade in
     //
 
     if (m_FadeMode == FadeMode::FADEIN) {
@@ -242,7 +243,7 @@ void CGUISystem::Run() {
         }
     }
 
-    // Ausfaden
+    // Fade out
     //
 
     if (m_FadeMode == FadeMode::FADEOUT) {

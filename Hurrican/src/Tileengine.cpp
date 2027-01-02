@@ -1,10 +1,8 @@
-// Datei : Tileengine.cpp
+// File : Tileengine.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// 2D Tile-Engine für Hurrican
-// bestehend aus einem Vordergrund-Layer in verschiedenen Helligkeitsstufen
-// und einem Overlay-Layer
+// 2D Tile Engine for Hurrican consisting of a foreground layer in various brightness levels and an overlay layer
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -43,7 +41,7 @@ namespace fs = std::filesystem;
 #include "Timer.hpp"
 
 // --------------------------------------------------------------------------------------
-// externe Variablen
+// External variables
 // --------------------------------------------------------------------------------------
 
 extern Logdatei Protokoll;
@@ -54,11 +52,11 @@ extern HUDClass HUD;
 extern PartikelsystemClass PartikelSystem;
 extern ProjectileListClass Projectiles;
 
-extern DirectGraphicsSprite *pGegnerGrafix[MAX_GEGNERGFX];  // Grafiken  der Gegner
+extern DirectGraphicsSprite *pGegnerGrafix[MAX_GEGNERGFX];  // Graphics of enemies
 
 
-D3DCOLOR Col1, Col2, Col3;  // Farben für Wasser/Lava etc
-bool DrawDragon;            // Für den Drachen im Turm Level
+D3DCOLOR Col1, Col2, Col3;  // Colors for water/Lava etc.
+bool DrawDragon;            // For the Dragon in the Tower Level
 float ShadowAlpha;
 
 namespace {
@@ -90,15 +88,15 @@ void KeepBridgeSceneryBehindActors(TileEngineClass &level, int x, int y) {
 }
 
 // --------------------------------------------------------------------------------------
-// Klassendefunktionen
+// Class defects
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// TileEngine Klasse
+// TileEngine class
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 TileEngineClass::TileEngineClass() {
@@ -118,11 +116,11 @@ TileEngineClass::TileEngineClass() {
     LEVELSIZE_X = 128;
     LEVELSIZE_Y = 96;
 
-    // Level scrollt von alleine
+    // Level scrolls on its own
     ScrollSpeedX = 0.0f;
     ScrollSpeedY = 0.0f;
 
-    // Speed für "Scrollto" Funktion
+    // Speed for "Scrollto" function
     SpeedX = 0.0f;
     SpeedY = 0.0f;
     CloudMovement = 0.0f;
@@ -156,13 +154,13 @@ TileEngineClass::TileEngineClass() {
         gfx.itsTexIdx = -1;
 
     // DKS - Moved these to the new TileEngineClass::LoadSprites() function (see note there)
-    //// Wasserfall Textur laden
+    //// Waterfall texture loading
     // Wasserfall[0].LoadImage("wasserfall.png",  60,  240, 60,  240, 1, 1);
     // Wasserfall[1].LoadImage("wasserfall2.png", 640, 480, 640, 480, 1, 1);
     // LiquidGfx[0].LoadImage("water.png", 128, 128, 128, 128, 1, 1);
     // LiquidGfx[1].LoadImage("water2.png", 128, 128, 128, 128, 1, 1);
 
-    // Texturkoordinaten für das Wasser vorberechnen
+    // Pre-calculate texture coordinates for the water
     for (int i = 0; i < 9; i++) {
         float const w = 128.0f / 8.0f * static_cast<float>(i) / 128.0f;
         WasserU[i] = w;
@@ -170,14 +168,14 @@ TileEngineClass::TileEngineClass() {
     }
 
     // DKS - Moved these to the new TileEngineClass::LoadSprites() function (see note there)
-    //// GameOver Schriftzug laden
+    //// Loading GameOver Lettering
     // GameOver.LoadImage("gameover.png", 400, 90, 400, 90, 1, 1);
 
     WasserfallOffset = 0.0f;
 
     Zustand = TileStateEnum::SCROLLBAR;
 
-    // Tile Ausschnitte vorberechnen
+    // Pre-calculate tile cutouts
     //
     for (int i = 0; i < MAX_TILERECTS; i++) {
         TileRects[i].top = (i / 12) * TILESIZE_X;
@@ -210,7 +208,7 @@ TileEngineClass::TileEngineClass() {
 #endif  // 0
 
     // DKS - Lightmap code in original game was never used and all related code has now been disabled:
-    //// LightMaps laden
+    //// Loading LightMaps
     // lightmaps[LIGHTMAP_BLITZ].Load("lightmap_blitz.bmp");
     // lightmaps[LIGHTMAP_EXPLOSION].Load("lightmap_explosion.bmp");
     // lightmaps[LIGHTMAP_GOLEMSHOT].Load("lightmap_golem.bmp");
@@ -220,7 +218,7 @@ TileEngineClass::TileEngineClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Destruktor
+// Destructor
 // --------------------------------------------------------------------------------------
 
 TileEngineClass::~TileEngineClass() {
@@ -237,7 +235,7 @@ TileEngineClass::~TileEngineClass() {
 //      so no need to worry about the sprite destructors being called in
 //      any specific order (i.e. after graphics system has been shutdown.
 void TileEngineClass::LoadSprites() {
-    // Wasserfall Textur laden
+    // Waterfall texture loading
     Wasserfall[0].LoadImage("wasserfall.png", waterfallWidth, waterfallHeight, waterfallWidth, waterfallHeight,
                            1, 1, TextureLayout::Repeat);
     Wasserfall[1].LoadImage("wasserfall2.png", RENDERWIDTH, RENDERHEIGHT, RENDERWIDTH, RENDERHEIGHT, 1, 1,
@@ -246,7 +244,7 @@ void TileEngineClass::LoadSprites() {
     LiquidGfx[0].LoadImage("water.png", 128, 128, 128, 128, 1, 1);
     LiquidGfx[1].LoadImage("water2.png", 128, 128, 128, 128, 1, 1);
 
-    // GameOver Schriftzug laden
+    // Loading GameOver Lettering
     GameOver.LoadImage("gameover.png", 400, 90, 400, 90, 1, 1);
 
     // The lamp center is at the bottom right of the original quarter mask.
@@ -270,7 +268,7 @@ void TileEngineClass::LoadSprites() {
 }
 
 // --------------------------------------------------------------------------------------
-// Neues, leeres Level der Grösse xSize/ySize erstellen
+// Create new, empty level of size xSize/ySize
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::InitNewLevel(int xSize, int ySize) {
@@ -305,19 +303,18 @@ void TileEngineClass::InitNewLevel(int xSize, int ySize) {
 }
 
 // --------------------------------------------------------------------------------------
-// Level freigeben
+// Release levels
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::ClearLevel() {
-    // Zuerst alle Gegner-Texturen freigeben , damit
-    // nur die geladen werden, die auch benötigt werden
-    // Objekte, die immer benötigt werden, wie Extraleben, Diamanten etc.
-    // werden nicht released
+    // First release all enemy textures so that only those are loaded that are also needed
+    // Objects that are always needed, such as extra life, diamonds etc.
+    // are not released
     for (int i = 4; i < MAX_GEGNERGFX; i++)
-        if (i != PUNISHER && pGegnerGrafix[i] != nullptr)  // Ist eine Textur geladen ?
+        if (i != PUNISHER && pGegnerGrafix[i] != nullptr)  // Is a texture loaded?
         {
-            delete (pGegnerGrafix[i]);  // dann diese löschen
-            pGegnerGrafix[i] = nullptr;    // und auf NULL setzen
+            delete (pGegnerGrafix[i]);  // Then delete them.
+            pGegnerGrafix[i] = nullptr;    // and set to zero.
         }
 
     for (auto &gfx : TileGfx) {
@@ -358,12 +355,12 @@ void TileEngineClass::ClearLevel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Level laden
+// Loading levels
 // --------------------------------------------------------------------------------------
 
 bool TileEngineClass::LoadLevel(const std::string &Filename) {
     std::string Temp;
-    FileHeader DateiHeader;  // Header der Level-Datei
+    FileHeader DateiHeader;  // Header of the level file
     LevelObjectStruct LoadObject;
 
     MustCenterPlayer = false;
@@ -374,14 +371,14 @@ bool TileEngineClass::LoadLevel(const std::string &Filename) {
     FlugsackFliesFree = true;
     g_Fahrstuhl_yPos = -1.0f;
 
-    // Zuerst checken, ob sich das Level in einem MOD-Ordner befindet
+    // First check if the level is in a MOD folder
     if (CommandLineParams.RunOwnLevelList) {
         Temp = g_storage_ext + "/data/levels/" + CommandLineParams.OwnLevelList + "/" + Filename;
         if (fs::exists(Temp) && fs::is_regular_file(Temp))
             goto loadfile;
     }
 
-    // Dann checken, ob sich das File im Standard Ordner befindet
+    // Fall back to the default directory
     Temp = g_storage_ext + "/data/levels/" + Filename;
     if (fs::exists(Temp) && fs::is_regular_file(Temp))
         goto loadfile;
@@ -399,13 +396,13 @@ loadfile:
     ClearLevel();
     IsTempleLevel = Temp == g_storage_ext + "/data/levels/temple.map";
 
-    // Drache im Hintergrund ggf. löschen
+    // Delete the dragon in the background
     if (pDragonHack != nullptr) {
         delete pDragonHack;
         pDragonHack = nullptr;
     }
 
-    // File öffnen
+    // Open file
     std::ifstream Datei(Temp, std::ifstream::binary);
 
     if (!Datei) {
@@ -413,10 +410,10 @@ loadfile:
         return false;
     }
 
-    // DateiHeader auslesen
+    // Read FileHeader
     Datei.read(reinterpret_cast<char *>(&DateiHeader), sizeof(DateiHeader));
 
-    // und Werte übertragen
+    // and transferring values
     LEVELSIZE_X = FixEndian(DateiHeader.SizeX);
     LEVELSIZE_Y = FixEndian(DateiHeader.SizeY);
     LEVELPIXELSIZE_X = LEVELSIZE_X * TILESIZE_X;
@@ -425,11 +422,11 @@ loadfile:
     strcpy_s(Beschreibung, DateiHeader.Beschreibung);
     bScrollBackground = DateiHeader.ScrollBackground;
 
-    // Benutzte Tilesets laden
+    // Loading used tilesets
     for (int i = 0; i < LoadedTilesets; i++)
         TileGfx[i].LoadImage(DateiHeader.SetNames[i], 256, 256, TILESIZE_X, TILESIZE_Y, 12, 12);
 
-    // Benutzte Hintergrundgrafiken laden
+    // Loading used background graphics
 
     Background.LoadImage(DateiHeader.BackgroundFile, 640, 480, 640, 480, 1, 1, TextureLayout::Parallax);
     ParallaxLayer[0].LoadImage(DateiHeader.ParallaxAFile, 640, 480, 640, 480, 1, 1, TextureLayout::Parallax);
@@ -456,7 +453,7 @@ loadfile:
     MaxOneUps = 0;
     MaxBlocks = 0;
 
-    // LevelDaten laden
+    // Loading Level Data
     InitNewLevel(LEVELSIZE_X, LEVELSIZE_Y);
 
     LevelTileLoadStruct LoadTile;
@@ -472,7 +469,7 @@ loadfile:
 
             LevelTileStruct& tile = TileAt(i, j);
 
-            // Geladenes Leveltile übernehmen
+            // Adopt loaded level styles
             //
             tile.Alpha = LoadTile.Alpha;
             tile.BackArt = LoadTile.BackArt;
@@ -489,34 +486,34 @@ loadfile:
             tile.Color[2] = D3DCOLOR_RGBA(LoadTile.Red, LoadTile.Green, LoadTile.Blue, LoadTile.Alpha);
             tile.Color[3] = D3DCOLOR_RGBA(LoadTile.Red, LoadTile.Green, LoadTile.Blue, LoadTile.Alpha);
 
-            // Eine Flüssigkeit als Block?
-            // damit man nicht immer auf alle vier möglichen Flüssigkeiten checken muss,
-            // sondern nur auf BLOCKWERT_LIQUID
+            // A liquid as a block?
+            // so that you do not always have to check for all four possible liquids, but only on
+            // BLOCKWERT_LIQUID
 
             if (tile.Block & BLOCKWERT_WASSER || tile.Block & BLOCKWERT_SUMPF)
                 tile.Block ^= BLOCKWERT_LIQUID;
         }
 
-    // eventuelle Schrägen ermitteln und Ecken für die Wasseranim festlegen
-    // EDIT_ME wieder reinmachen und diesmal richtig machen =)
+    // Determine possible slopes and set corners for the water anim
+    // EDIT_ME back in and get it right this time =
 
     for (int i = 1; i < LEVELSIZE_X - 1; i++)
         for (int j = 2; j < LEVELSIZE_Y - 1; j++) {
-            // Schräge links hoch
+            // Sloping left high
             if (TileAt(i + 0, j + 0).Block & BLOCKWERT_WAND && !(TileAt(i + 1, j + 0).Block & BLOCKWERT_WAND) &&
                 TileAt(i + 1, j + 1).Block & BLOCKWERT_WAND && !(TileAt(i + 0, j - 1).Block & BLOCKWERT_WAND)) {
                 if (!(TileAt(i + 1, j + 0).Block & BLOCKWERT_SCHRAEGE_L))
                     TileAt(i + 1, j + 0).Block ^= BLOCKWERT_SCHRAEGE_L;
             }
 
-            // Schräge rechts hoch
+            // slope to the right high
             if (TileAt(i + 0, j + 0).Block & BLOCKWERT_WAND && !(TileAt(i - 1, j + 0).Block & BLOCKWERT_WAND) &&
                 TileAt(i - 1, j + 1).Block & BLOCKWERT_WAND && !(TileAt(i + 0, j - 1).Block & BLOCKWERT_WAND)) {
                 if (!(TileAt(i - 1, j + 0).Block & BLOCKWERT_SCHRAEGE_R))
                     TileAt(i - 1, j + 0).Block ^= BLOCKWERT_SCHRAEGE_R;
             }
 
-            // Wasseranim
+            // Water anime
             //
             uint32_t bl = TileAt(i - 1, j + 0).Block;
             uint32_t br = TileAt(i + 1, j + 0).Block;
@@ -550,10 +547,10 @@ loadfile:
                 tile.move_v4 = false;
         }
 
-    // Objekt Daten laden und gleich Liste mit Objekten erstellen
+    // Load object data and create a list of objects
     if (DateiHeader.NumObjects > 0) {
         for (int i = 0; i < static_cast<int>(DateiHeader.NumObjects); i++) {
-            Datei.read(reinterpret_cast<char *>(&LoadObject), sizeof(LoadObject));  // Objekt laden
+            Datei.read(reinterpret_cast<char *>(&LoadObject), sizeof(LoadObject));  // Loading object
 
             LoadObject.ObjectID = FixEndian(LoadObject.ObjectID);
             LoadObject.XPos = FixEndian(LoadObject.XPos);
@@ -561,7 +558,7 @@ loadfile:
             LoadObject.Value1 = FixEndian(LoadObject.Value1);
             LoadObject.Value2 = FixEndian(LoadObject.Value2);
 
-            // Startposition des Spielers
+            // Player's starting position
             if (LoadObject.ObjectID == 0) {
                 if (LoadObject.Value2 != 0 && LoadObject.Value2 != 1)
                     continue;
@@ -569,7 +566,7 @@ loadfile:
                     hasSecondStart = true;
                 else if (!firstStart)
                     firstStart = LoadObject;
-                // Anfängliche Blickrichtung auch aus Leveldatei lesen
+                // Initial viewing direction also read from level file
                 if (LoadObject.Value1 == 0)
                     Player[LoadObject.Value2].Blickrichtung = DirectionEnum::RECHTS;
                 else
@@ -584,7 +581,7 @@ loadfile:
                 Player[LoadObject.Value2].CenterLevel();
                 UpdateLevel();
             } else {
-                // Gegner und andere Objekte laden und ins Level setzen
+                // Load enemies and other objects and level them
                 switch (LoadObject.ObjectID) {
                     // Count Secrets, OneUps etc., for Summary-Box
                     case SECRET:
@@ -601,100 +598,100 @@ loadfile:
                         break;
 
                     case SPITTERBOMBE:
-                        // Spitter laden, wenn die Spitterbombe geladen wird
+                        // Charge spar when the spar bomb is charged
                         LoadGegnerGrafik(SPITTER);
                         break;
 
                     case RIESENPIRANHA:
-                        // Kleinen Piranha laden, wenn der Riesen Piranha geladen wird
+                        // Charge small piranha when the giant piranha is loaded
                         LoadGegnerGrafik(PIRANHA);
                         break;
 
                     case NEST:
-                        // Mücke laden, wenn das Nest geladen wird
+                        // Loading mosquitoes when the nest is loaded
                         LoadGegnerGrafik(STAHLMUECKE);
                         break;
 
                     case KUGELRIESIG:
                     case KUGELGROSS:
                     case KUGELMEDIUM:
-                        // Kleine Kugeln laden, wenn eine grosse geladen wird
+                        // Charge small balls when a large one is loaded
                         LoadGegnerGrafik(KUGELGROSS);
                         LoadGegnerGrafik(KUGELMEDIUM);
                         LoadGegnerGrafik(KUGELKLEIN);
                         break;
 
                     case FAHRSTUHLBOSS:
-                        // Boulder und Stelzsack laden, wenn der Fahrstuhlendboss geladen wird
+                        // Boulder and Stelzsack load when the elevator end boss is loaded
                         LoadGegnerGrafik(BOULDER);
                         LoadGegnerGrafik(STELZSACK);
                         break;
 
                     case LAVABALLSPAWNER:
-                        // lava Ball laden, wenn dessen Spawner geladen wird
+                        // Loading lava ball when its spawner is loaded
                         LoadGegnerGrafik(LAVABALL);
                         break;
 
                     case BRATKLOPS:
                     case PARTIKELSPAWN:
-                        // Made laden, wenn der Bratklops oder der Partikelspawner geladen wird
+                        // Charge Made when the Bratklops or Particle Spawner is charged
                         LoadGegnerGrafik(MADE);
                         break;
 
                     case SHRINE:
-                        // Steine laden, wenn der Schrein geladen wird
+                        // Loading stones when the shrine is loaded
                         LoadGegnerGrafik(FALLINGROCK);
                         break;
 
                     case SHOOTPLATTFORM:
-                        // ShootButton laden, wenn die entsprechende Plattform geladen wird
+                        // Load ShootButton when the corresponding platform is loaded
                         LoadGegnerGrafik(SHOOTBUTTON);
                         break;
 
                     case SCHWABBEL:
-                        // Made laden, wenn der Schwabbelsack geladen wird
+                        // Loading Made when the Schwabbelsack is loaded
                         LoadGegnerGrafik(MADE);
                         break;
 
                     case METALHEAD:
-                        // Boulder laden, wenn der MetalHead Boss geladen wird
+                        // Load Boulder when the MetalHead Boss is loaded
                         LoadGegnerGrafik(BOULDER);
                         break;
 
                     case SCHLEIMMAUL:
-                        // Schleimbollen laden, wenn das Schleimmaul geladen wird
+                        // Load slime balls when the mucus mouth is loaded
                         LoadGegnerGrafik(SCHLEIMALIEN);
                         break;
 
                     case WUXESPINNEN:
-                        // Mittelgroße Spinne laden, wenn der Spinnen Ansturm geladen wird
+                        // Medium-sized spider load when the spider rush is loaded
                         LoadGegnerGrafik(MITTELSPINNE);
                         break;
 
                     case GOLEM:
-                        // Blauen Boulder laden, wenn der Golem geladen wird
+                        // Load Blue Boulder When Golem is Loaded
                         LoadGegnerGrafik(BOULDER);
                         break;
 
                     case SPINNENMASCHINE:
-                        // Climbspider laden, wenn die Spinnenmaschine geladen wird
+                        // Loading Climbspider when the spinning machine is loaded
                         LoadGegnerGrafik(CLIMBSPIDER);
-                        // Drone laden, wenn die Spinnenmaschine geladen wird
+                        // Load drone when the spinning machine is loaded
                         LoadGegnerGrafik(DRONE);
                         break;
 
                     case PRESSWURST:
-                        // Fette Spinne laden, wenn die Spinnen Presswurst geladen wird
+                        // large spider load when the spiders press sausage is loaded
                         LoadGegnerGrafik(FETTESPINNE);
                         break;
 
                     case LAFASSSPAWNER:
-                        // La Fass laden, wenn der La Fass Spawner geladen wird
+                        // Loading La Fass when the La Fass Spawner is loaded
                         LoadGegnerGrafik(LAFASS);
                         break;
 
                     case STACHELBEERE:
-                        // Minirakete laden, wenn Stachelbeere geladen wird
+                        // Charge mini-rocket when gooseberry is loaded
                         LoadGegnerGrafik(MINIROCKET);
                         break;
 
@@ -702,36 +699,36 @@ loadfile:
                     case UFO:
                     case SKELETOR:
                     case DRACHE:
-                        // Fette Rakete laden, wenn Riesenspinne oder Drache geladen wird
+                        // large rocket load when giant spider or dragon is charged
                         LoadGegnerGrafik(FETTERAKETE);
 
                         if (LoadObject.ObjectID == RIESENSPINNE) {
-                            // Spinnenbombe laden, wenn die Riesenspinne geladen wird
+                            // Load spider bomb when the giant spider is loaded
                             LoadGegnerGrafik(SPIDERBOMB);
                         }
 
-                        // Minidragon laden, wenn Drache geladen wird
+                        // Load Minidragon when Dragon is loaded
                         if (LoadObject.ObjectID == DRACHE) {
                             LoadGegnerGrafik(MINIDRAGON);
 
-                            // Drache wird geladen?
+                            // Dragon is loaded?
                             if (LoadObject.Value2 == 0)
                                 pDragonHack = new CDragonHack();
                         }
 
-                        // Skull laden, wenn der Skeletor geladen wird
+                        // Load Skull when the skeletor is loaded
                         if (LoadObject.ObjectID == SKELETOR) {
                             LoadGegnerGrafik(SKULL);
                         }
                         break;
 
                     case SCHNEEKOENIG:
-                        // Schneekoppe laden, wenn der Schneekönig geladen wird
+                        // Loading Snow Koppe when the Snow King is loaded
                         LoadGegnerGrafik(SCHNEEKOPPE);
                         break;
 
                     case BIGFISH:
-                        // Ein Paar Gegner laden, wenn der BigFish geladen wird
+                        // Load a pair of enemies when the BigFish is loaded
                         LoadGegnerGrafik(PIRANHA);
                         LoadGegnerGrafik(SWIMWALKER);
                         LoadGegnerGrafik(KUGELKLEIN);
@@ -741,12 +738,12 @@ loadfile:
                         break;
 
                     case ROLLMOPS:
-                        // Kettenglied laden, wenn der Rollmops geladen wird
+                        // Charge chain link when the rollmops is loaded
                         LoadGegnerGrafik(KETTENGLIED);
                         break;
 
                     case TUBE:
-                        // Mutant laden, wenn die Tube geladen wird
+                        // Charge mutantly when the tube is loaded
                         LoadGegnerGrafik(MUTANT);
                         break;
 
@@ -754,10 +751,10 @@ loadfile:
                         break;
                 }
 
-                // Gegner laden, wenn er nicht schon geladen wurde
+                // Load enemies if they have not already loaded
                 LoadGegnerGrafik(LoadObject.ObjectID);
 
-                // Gegner bei aktuellem Skill level überhaupt erzeugen ?
+                // Create enemies at the current skill level?
                 if (LoadObject.Skill <= Skill) {
                     auto *object = Gegner.PushGegner(static_cast<float>(LoadObject.XPos),
                                                      static_cast<float>(LoadObject.YPos), LoadObject.ObjectID,
@@ -822,13 +819,13 @@ loadfile:
     bDrawShadow = DateiAppendix.Taschenlampe;
     ShadowAlpha = 255.0f;
 
-    // Datei schliessen
+    // Close file
     Datei.close();
 
-    // Temp Datei löschen und speicher freigeben
+    // Delete tem file and release memory
     fs::remove(fs::path(TEMP_FILE_PREFIX "temp.map"));
 
-    // Liquid Farben setzen
+    // Liquid colors
     ColR1 = std::stoi(std::string(&DateiAppendix.Col1[0], 2), nullptr, 16);
     ColG1 = std::stoi(std::string(&DateiAppendix.Col1[2], 2), nullptr, 16);
     ColB1 = std::stoi(std::string(&DateiAppendix.Col1[4], 2), nullptr, 16);
@@ -867,7 +864,7 @@ loadfile:
 
     ComputeCoolLight();
 
-    // Level korrekt geladen
+    // Level correctly loaded
     Protokoll << "-> Load Level : " << Filename << " successful ! <-\n" << std::endl;
 
     Zustand = TileStateEnum::SCROLLBAR;
@@ -876,7 +873,7 @@ loadfile:
 }
 
 // --------------------------------------------------------------------------------------
-// Neue Scrollspeed setzen
+// Setting a new scroll speed
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::SetScrollSpeed(float xSpeed, float ySpeed) {
@@ -885,7 +882,7 @@ void TileEngineClass::SetScrollSpeed(float xSpeed, float ySpeed) {
 }
 
 // --------------------------------------------------------------------------------------
-// Ausrechnen, welcher Levelausschnitt gerendert werden soll
+// Calculate which level section should be rendered
 // --------------------------------------------------------------------------------------
 
 TileEngineClass::HorizontalBounds TileEngineClass::HorizontalPlayfieldAt(float cameraX, bool wide) const {
@@ -1279,7 +1276,7 @@ void TileEngineClass::CalcRenderRange(float left, int width, int height) {
 }
 
 // --------------------------------------------------------------------------------------
-// Hintergrund Parallax Layer anzeigen
+// Show the Parallax Layer background
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::UpdateBackground() {
@@ -1349,13 +1346,13 @@ void TileEngineClass::DrawBackground(glm::vec2 crop, glm::vec2 viewSize, glm::ve
     drawScrollingLayer(ParallaxLayer[0], camera.x / 3.0f, 180.0f - 150.0f / scrollHeight * camera.y);
     drawScrollingLayer(ParallaxLayer[1], camera.x / 2.0f, 200.0f - 200.0f / scrollHeight * camera.y);
 
-    //----- Im Fahrstuhl-Level noch den vertikalen Parallax-Layer anzeigen
+    //----- In the elevator level still display the vertical parallax layer
 
     if (IsElevatorLevel)
         drawLayer(ParallaxLayer[2], {390.0f - XOffset, 0.0f},
                   {static_cast<float>(ParallaxLayer[2].itsXFrameSize), viewSize.y}, {0.0f, YOffset / 1.5f});
 
-    //----- Wolken Layer (Wenn Focus des Level GANZ oben, dann wird er GANZ angezeigt)
+    //----- Clouds Layer (If Focus of Level UP, then it will be displayed ALL)
 
     DirectGraphics.SetAdditiveMode();
 
@@ -1373,15 +1370,14 @@ void TileEngineClass::DrawBackground(glm::vec2 crop, glm::vec2 viewSize, glm::ve
 }
 
 // --------------------------------------------------------------------------------------
-// Level Hintergrund anzeigen
+// Show level background
 //
-// Das Level wird Tile für Tile durchgegangen das Vertex-Array solange mit
-// Vertices gefüllt, die das selbe Tileset verwenden, bis ein anderes Tileset
-// gesetzt werden muss, worauf alle Vetices im Array mit der alten Textur gerendert
-// werden und alles mit der neuen Textur von vorne wieder losgeht, bis alle Tiles
-// durchgenommen wurden.
+// The level is tile for tile passed the vertex array as long as with
+// Vertices are filled using the same tileset until another tileset has to be set, after which all vertices
+// in the array are rendered with the old texture and everything starts again with the new texture from the
+// front until all the tiles have been taken through.
 
-// So funzt das auch bei FrontLevel und (vielleicht bald) Overlay
+// This is also the case with FrontLevel and (maybe soon) Overlay
 //
 // --------------------------------------------------------------------------------------
 
@@ -1407,16 +1403,16 @@ static bool FrontTileOccludesActors(const LevelTileStruct &tile) {
 
 void TileEngineClass::DrawBackLevel() {
 
-    // Am Anfang noch keine Textur gewählt
+    // At the beginning no texture was chosen
     int ActualTexture = -1;
 
-    // x und ypos am screen errechnen
+    // Compute the position on screen
     xScreen = static_cast<float>(-xTileOffs + RenderPosX * TILESIZE_X);
     yScreen = static_cast<float>(-yTileOffs + RenderPosY * TILESIZE_Y);
 
     DirectGraphics.SetColorKeyMode();
 
-    // Noch keine Tiles zum rendern
+    // No tiles queued yet
     int NumToRender = 0;
 
     // DKS - WaterList lookup table has been replaced with WaterSinTableClass,
@@ -1430,67 +1426,67 @@ void TileEngineClass::DrawBackLevel() {
             const LevelTileStruct& tile = TileAt(xLevel + i, yLevel + j);
 
             if (tile.BackArt > 0 && !BackTileOccludesActors(tile)) {
-                // Neue Textur ?
+                // New texture?
                 if (tile.TileSetBack != ActualTexture) {
-                    // Aktuelle Textur sichern
+                    // Secure current texture
                     ActualTexture = tile.TileSetBack;
 
-                    // Tiles zeichnen
+                    // Drawing Tiles
                     if (NumToRender > 0)
                         DirectGraphics.RendertoBuffer(GL_TRIANGLES, NumToRender * 2, &TilesToRender[0]);
 
-                    // Neue aktuelle Textur setzen
+                    // Setting new current texture
                     DirectGraphics.SetTexture(TileGfx[ActualTexture].itsTexIdx);
 
-                    // Und beim rendern wieder von vorne anfangen
+                    // And start over again when rendering.
                     NumToRender = 0;
                 }
 
                 unsigned int Type = tile.BackArt - INCLUDE_ZEROTILE;
 
-                // Animiertes Tile ?
+                // Animated Tile?
                 if (tile.Block & BLOCKWERT_ANIMIERT_BACK)
                     Type += 36 * TileAnimPhase;
 
-                // richtigen Ausschnitt für das aktuelle Tile setzen
+                // Set the right cutout for the current tile
                 RECT_struct const Rect = TileRects[Type];
 
-                // Screen-Koordinaten der Vertices
-                float const l = xScreen;               // Links
-                float const o = yScreen;               // Oben
-                float const r = xScreen + TILESIZE_X;  // Rechts
-                float const u = yScreen + TILESIZE_Y;  // Unten
+                // Vertex positions on screen
+                float const l = xScreen;               // Left
+                float const o = yScreen;               // Top
+                float const r = xScreen + TILESIZE_X;  // Right
+                float const u = yScreen + TILESIZE_Y;  // Bottom
 
-                // Textur-Koordinaten
+                // Texture coordinates
                 const auto [tl, tr, to, tu] = TileGfx[ActualTexture].FrameUV(Rect);
 
-                // Vertices definieren
+                // Defining Vertices
                 v1.color = tile.Color[0];
                 v2.color = tile.Color[1];
                 v3.color = tile.Color[2];
                 v4.color = tile.Color[3];
 
-                v1.x = l;  // Links oben
+                v1.x = l;  // Top left
                 v1.y = o;
                 v1.tu = tl;
                 v1.tv = to;
 
-                v2.x = r;  // Rechts oben
+                v2.x = r;  // Top right
                 v2.y = o;
                 v2.tu = tr;
                 v2.tv = to;
 
-                v3.x = l;  // Links unten
+                v3.x = l;  // Bottom left
                 v3.y = u;
                 v3.tu = tl;
                 v3.tv = tu;
 
-                v4.x = r;  // Rechts unten
+                v4.x = r;  // Bottom right
                 v4.y = u;
                 v4.tu = tr;
                 v4.tv = tu;
 
-                // Hintergrund des Wasser schwabbeln lassen
+                // Let the background of the water wander
 
                 // DKS - WaterList lookup table has been replaced with WaterSinTableClass,
                 //      see comments for it in Tileengine.h
@@ -1539,19 +1535,19 @@ void TileEngineClass::DrawBackLevel() {
                         v4.x += x_offs[1];
                 }
 
-                // Zu rendernde Vertices ins Array schreiben
-                TilesToRender[NumToRender * 6 + 0] = v1;  // Jeweils 2 Dreicke als
-                TilesToRender[NumToRender * 6 + 1] = v2;  // als ein viereckiges
-                TilesToRender[NumToRender * 6 + 2] = v3;  // Tile ins Array kopieren
+                // Write the vertices to the render buffer
+                TilesToRender[NumToRender * 6 + 0] = v1;  // Use two triangles per
+                TilesToRender[NumToRender * 6 + 1] = v2;  // as a quad
+                TilesToRender[NumToRender * 6 + 2] = v3;  // Copy the tile into the array
                 TilesToRender[NumToRender * 6 + 3] = v3;
                 TilesToRender[NumToRender * 6 + 4] = v2;
                 TilesToRender[NumToRender * 6 + 5] = v4;
 
-                NumToRender++;  // Weiter im Vertex Array
+                NumToRender++;  // Advance the vertex index
             }
-            xScreen += TILESIZE_X;  // Am Screen weiter
+            xScreen += TILESIZE_X;  // Advance the screen position
         }
-        yScreen += TILESIZE_Y;  // Am Screen weiter
+        yScreen += TILESIZE_Y;  // Advance the screen position
     }
 
     if (NumToRender > 0)
@@ -1559,21 +1555,21 @@ void TileEngineClass::DrawBackLevel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Level Vodergrund anzeigen
+// Show Level Voder Grund
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::DrawFrontLevel() {
 
-    // Am Anfang noch keine Textur gewählt
+    // At the beginning no texture was chosen
     int ActualTexture = -1;
 
-    // x und ypos am screen errechnen
+    // Compute the position on screen
     xScreen = static_cast<float>(-xTileOffs + RenderPosX * TILESIZE_X);
     yScreen = static_cast<float>(-yTileOffs + RenderPosY * TILESIZE_Y);
 
     DirectGraphics.SetColorKeyMode();
 
-    // Noch keine Tiles zum rendern
+    // No tiles queued yet
     int NumToRender = 0;
 
     // DKS - WaterList lookup table has been replaced with WaterSinTableClass,
@@ -1587,41 +1583,41 @@ void TileEngineClass::DrawFrontLevel() {
             const LevelTileStruct& tile = TileAt(xLevel + i, yLevel + j);
 
             if (tile.FrontArt > 0 && !FrontTileOccludesActors(tile)) {
-                // Neue Textur ?
+                // New texture?
                 if (tile.TileSetFront != ActualTexture) {
-                    // Aktuelle Textur sichern
+                    // Secure current texture
                     ActualTexture = tile.TileSetFront;
 
-                    // Tiles zeichnen
+                    // Drawing Tiles
                     if (NumToRender > 0)
                         DirectGraphics.RendertoBuffer(GL_TRIANGLES, NumToRender * 2, &TilesToRender[0]);
 
-                    // Neue aktuelle Textur setzen
+                    // Setting new current texture
                     DirectGraphics.SetTexture(TileGfx[ActualTexture].itsTexIdx);
 
-                    // Und beim rendern wieder von vorne anfangen
+                    // And start over again when rendering.
                     NumToRender = 0;
                 }
 
                 unsigned int Type = tile.FrontArt - INCLUDE_ZEROTILE;
 
-                // Animiertes Tile ?
+                // Animated Tile?
                 if (tile.Block & BLOCKWERT_ANIMIERT_FRONT)
                     Type += 36 * TileAnimPhase;
 
-                // richtigen Ausschnitt für das aktuelle Tile setzen
+                // Set the right cutout for the current tile
                 RECT_struct const Rect = TileRects[Type];
 
-                // Screen-Koordinaten der Vertices
-                float const l = xScreen;               // Links
-                float const o = yScreen;               // Oben
-                float const r = xScreen + TILESIZE_X;  // Rechts
-                float const u = yScreen + TILESIZE_Y;  // Unten
+                // Vertex positions on screen
+                float const l = xScreen;               // Left
+                float const o = yScreen;               // Top
+                float const r = xScreen + TILESIZE_X;  // Right
+                float const u = yScreen + TILESIZE_Y;  // Bottom
 
-                // Textur-Koordinaten
+                // Texture coordinates
                 const auto [tl, tr, to, tu] = TileGfx[ActualTexture].FrameUV(Rect);
 
-                // Licht setzen (prüfen auf Overlay light, wegen hellen Kanten)
+                // Setting light (check for overlay light, due to bright edges)
                 if (tile.Block & BLOCKWERT_OVERLAY_LIGHT) {
                     v1.color = tile.Color[0];
                     v2.color = tile.Color[1];
@@ -1632,27 +1628,27 @@ void TileEngineClass::DrawFrontLevel() {
                         D3DCOLOR_RGBA(255, 255, 255, tile.Alpha);
                 }
 
-                v1.x = l;  // Links oben
+                v1.x = l;  // Top left
                 v1.y = o;
                 v1.tu = tl;
                 v1.tv = to;
 
-                v2.x = r;  // Rechts oben
+                v2.x = r;  // Top right
                 v2.y = o;
                 v2.tu = tr;
                 v2.tv = to;
 
-                v3.x = l;  // Links unten
+                v3.x = l;  // Bottom left
                 v3.y = u;
                 v3.tu = tl;
                 v3.tv = tu;
 
-                v4.x = r;  // Rechts unten
+                v4.x = r;  // Bottom right
                 v4.y = u;
                 v4.tu = tr;
                 v4.tv = tu;
 
-                // Hintergrund des Wasser schwabbeln lassen
+                // Let the background of the water wander
 
                 // DKS - WaterList lookup table has been replaced with WaterSinTableClass,
                 //      see comments for it in Tileengine.h
@@ -1701,19 +1697,19 @@ void TileEngineClass::DrawFrontLevel() {
                         v4.x += x_offs[1];
                 }
 
-                // Zu rendernde Vertices ins Array schreiben
-                TilesToRender[NumToRender * 6 + 0] = v1;  // Jeweils 2 Dreicke als
-                TilesToRender[NumToRender * 6 + 1] = v2;  // als ein viereckiges
-                TilesToRender[NumToRender * 6 + 2] = v3;  // Tile ins Array kopieren
+                // Write the vertices to the render buffer
+                TilesToRender[NumToRender * 6 + 0] = v1;  // Use two triangles per
+                TilesToRender[NumToRender * 6 + 1] = v2;  // as a quad
+                TilesToRender[NumToRender * 6 + 2] = v3;  // Copy the tile into the array
                 TilesToRender[NumToRender * 6 + 3] = v3;
                 TilesToRender[NumToRender * 6 + 4] = v2;
                 TilesToRender[NumToRender * 6 + 5] = v4;
 
-                NumToRender++;  // Weiter im Vertex Array
+                NumToRender++;  // Advance the vertex index
             }
-            xScreen += TILESIZE_X;  // Am Screen weiter
+            xScreen += TILESIZE_X;  // Advance the screen position
         }
-        yScreen += TILESIZE_Y;  // Am Screen weiter
+        yScreen += TILESIZE_Y;  // Advance the screen position
     }
 
     if (NumToRender > 0)
@@ -1722,7 +1718,7 @@ void TileEngineClass::DrawFrontLevel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Level Ausschnitt scrollen
+// Level Scrolling
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::ScrollLevel(float x, float y, TileStateEnum neu, float sx, float sy) {
@@ -1742,21 +1738,21 @@ void TileEngineClass::ScrollLevel(float x, float y, TileStateEnum neu, float sx,
 }
 
 // --------------------------------------------------------------------------------------
-// Wandstücke, die den Spieler vedecken, erneut zeichnen
+// Redraw wall pieces that cover the player
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::DrawBackLevelOverlay() {
 
-    // Am Anfang noch keine Textur gewählt
+    // At the beginning no texture was chosen
     int ActualTexture = -1;
 
-    // x und ypos am screen errechnen
+    // Compute the position on screen
     xScreen = static_cast<float>(-xTileOffs + RenderPosX * TILESIZE_X);
     yScreen = static_cast<float>(-yTileOffs + RenderPosY * TILESIZE_Y);
 
     DirectGraphics.SetColorKeyMode();
 
-    // Noch keine Tiles zum rendern
+    // No tiles queued yet
     int NumToRender = 0;
     // int al;
     // DKS - Variable was unused in original source, disabled:
@@ -1768,41 +1764,41 @@ void TileEngineClass::DrawBackLevelOverlay() {
         for (int i = RenderPosX; i < RenderPosXTo; i++) {
             const LevelTileStruct& tile = TileAt(xLevel + i, yLevel + j);
 
-            // Hintergrundtile nochmal neu setzen?
+            // Reset the background styles again?
             //
             if (tile.BackArt > 0 && BackTileOccludesActors(tile)) {
-                // Neue Textur ?
+                // New texture?
                 if (tile.TileSetBack != ActualTexture) {
-                    // Aktuelle Textur sichern
+                    // Secure current texture
                     ActualTexture = tile.TileSetBack;
 
-                    // Tiles zeichnen
+                    // Drawing Tiles
                     if (NumToRender > 0)
                         DirectGraphics.RendertoBuffer(GL_TRIANGLES, NumToRender * 2, &TilesToRender[0]);
 
-                    // Neue aktuelle Textur setzen
+                    // Setting new current texture
                     DirectGraphics.SetTexture(TileGfx[ActualTexture].itsTexIdx);
 
-                    // Und beim rendern wieder von vorne anfangen
+                    // And start over again when rendering.
                     NumToRender = 0;
                 }
 
                 unsigned int Type = tile.BackArt - INCLUDE_ZEROTILE;
 
-                // Animiertes Tile ?
+                // Animated Tile?
                 if (tile.Block & BLOCKWERT_ANIMIERT_BACK)
                     Type += 36 * TileAnimPhase;
 
-                // richtigen Ausschnitt für das aktuelle Tile setzen
+                // Set the right cutout for the current tile
                 RECT_struct const Rect = TileRects[Type];
 
-                // Screen-Koordinaten der Vertices
-                float const l = xScreen;               // Links
-                float const o = yScreen;               // Oben
-                float const r = xScreen + TILESIZE_X;  // Rechts
-                float const u = yScreen + TILESIZE_Y;  // Unten
+                // Vertex positions on screen
+                float const l = xScreen;               // Left
+                float const o = yScreen;               // Top
+                float const r = xScreen + TILESIZE_X;  // Right
+                float const u = yScreen + TILESIZE_Y;  // Bottom
 
-                // Textur-Koordinaten
+                // Texture coordinates
                 const auto [tl, tr, to, tu] = TileGfx[ActualTexture].FrameUV(Rect);
 
                 // al = tile.Alpha;
@@ -1815,39 +1811,39 @@ void TileEngineClass::DrawBackLevelOverlay() {
                 v3.color = tile.Color[2];
                 v4.color = tile.Color[3];
 
-                v1.x = l;  // Links oben
+                v1.x = l;  // Top left
                 v1.y = o;
                 v1.tu = tl;
                 v1.tv = to;
 
-                v2.x = r;  // Rechts oben
+                v2.x = r;  // Top right
                 v2.y = o;
                 v2.tu = tr;
                 v2.tv = to;
 
-                v3.x = l;  // Links unten
+                v3.x = l;  // Bottom left
                 v3.y = u;
                 v3.tu = tl;
                 v3.tv = tu;
 
-                v4.x = r;  // Rechts unten
+                v4.x = r;  // Bottom right
                 v4.y = u;
                 v4.tu = tr;
                 v4.tv = tu;
 
-                // Zu rendernde Vertices ins Array schreiben
-                TilesToRender[NumToRender * 6 + 0] = v1;  // Jeweils 2 Dreicke als
-                TilesToRender[NumToRender * 6 + 1] = v2;  // als ein viereckiges
-                TilesToRender[NumToRender * 6 + 2] = v3;  // Tile ins Array kopieren
+                // Write the vertices to the render buffer
+                TilesToRender[NumToRender * 6 + 0] = v1;  // Use two triangles per
+                TilesToRender[NumToRender * 6 + 1] = v2;  // as a quad
+                TilesToRender[NumToRender * 6 + 2] = v3;  // Copy the tile into the array
                 TilesToRender[NumToRender * 6 + 3] = v3;
                 TilesToRender[NumToRender * 6 + 4] = v2;
                 TilesToRender[NumToRender * 6 + 5] = v4;
 
-                NumToRender++;  // Weiter im Vertex Array
+                NumToRender++;  // Advance the vertex index
             }
-            xScreen += TILESIZE_X;  // Am Screen weiter
+            xScreen += TILESIZE_X;  // Advance the screen position
         }
-        yScreen += TILESIZE_Y;  // Am Screen weiter
+        yScreen += TILESIZE_Y;  // Advance the screen position
     }
 
     if (NumToRender > 0)
@@ -1855,22 +1851,22 @@ void TileEngineClass::DrawBackLevelOverlay() {
 }
 
 // --------------------------------------------------------------------------------------
-// Die Levelstücke zeigen, die den Spieler verdecken
+// Showing the level pieces that hide the player
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::DrawOverlayLevel() {
 
-    // Am Anfang noch keine Textur gewählt
+    // At the beginning no texture was chosen
     int ActualTexture = -1;
     const float movement = 60.0f / 256.0f * std::fmod(WasserfallOffset, 120.0f) / 120.0f;
 
-    // x und ypos am screen errechnen
+    // Compute the position on screen
     xScreen = static_cast<float>(-xTileOffs + RenderPosX * TILESIZE_X);
     yScreen = static_cast<float>(-yTileOffs + RenderPosY * TILESIZE_Y);
 
     DirectGraphics.SetColorKeyMode();
 
-    // Noch keine Tiles zum rendern
+    // No tiles queued yet
     int NumToRender = 0;
     // int al;
     // DKS - Variable was unused in original source, disabled:
@@ -1885,48 +1881,48 @@ void TileEngineClass::DrawOverlayLevel() {
             if (tile.FrontArt > 0 && FrontTileOccludesActors(tile)) {
                 const float l = xScreen, r = l + TILESIZE_X;
                 const float o = yScreen, u = o + TILESIZE_Y;
-                // Neue Textur ?
+                // New texture?
                 if (tile.TileSetFront != ActualTexture) {
-                    // Aktuelle Textur sichern
+                    // Secure current texture
                     ActualTexture = tile.TileSetFront;
 
-                    // Tiles zeichnen
+                    // Drawing Tiles
                     if (NumToRender > 0)
                         DirectGraphics.RendertoBuffer(GL_TRIANGLES, NumToRender * 2, &TilesToRender[0]);
 
-                    // Neue aktuelle Textur setzen
+                    // Setting new current texture
                     DirectGraphics.SetTexture(TileGfx[ActualTexture].itsTexIdx);
 
-                    // Und beim rendern wieder von vorne anfangen
+                    // And start over again when rendering.
                     NumToRender = 0;
                 }
 
-                // "normales" Overlay Tile setzen
+                // Setting "normal" overlay tile
                 unsigned int Type = tile.FrontArt - INCLUDE_ZEROTILE;
 
-                // Animiertes Tile ?
+                // Animated Tile?
                 if (tile.Block & BLOCKWERT_ANIMIERT_FRONT)
                     Type += 36 * TileAnimPhase;
 
-                // richtigen Ausschnitt für das aktuelle Tile setzen
+                // Set the right cutout for the current tile
                 RECT_struct const Rect = TileRects[Type];
 
-                // Textur-Koordinaten
+                // Texture coordinates
                 auto [tl, tr, to, tu] = TileGfx[ActualTexture].FrameUV(Rect);
 
-                // bewegtes Tile vertikal
+                // Tile moved vertically
                 if (tile.Block & BLOCKWERT_MOVEVERTICAL) {
                     to -= movement;
                     tu -= movement;
                 }
 
-                // bewegtes Tile links
+                // Moving Tile on the Left
                 if (tile.Block & BLOCKWERT_MOVELINKS) {
                     tl += movement;
                     tr += movement;
                 }
 
-                // bewegtes Tile rechts
+                // moving tile on the right
                 if (tile.Block & BLOCKWERT_MOVERECHTS) {
                     tl -= movement;
                     tr -= movement;
@@ -1947,41 +1943,41 @@ void TileEngineClass::DrawOverlayLevel() {
                 // DKS - Variable was unused in original source, disabled:
                 // off = (static_cast<int>(SinPos2) + (yLevel * 2) % 40 + j*2) % 1024;
 
-                v1.x = l;  // Links oben
+                v1.x = l;  // Top left
                 v1.y = o;
                 v1.tu = tl;
                 v1.tv = to;
 
-                v2.x = r;  // Rechts oben
+                v2.x = r;  // Top right
                 v2.y = o;
                 v2.tu = tr;
                 v2.tv = to;
 
-                v3.x = l;  // Links unten
+                v3.x = l;  // Bottom left
                 v3.y = u;
                 v3.tu = tl;
                 v3.tv = tu;
 
-                v4.x = r;  // Rechts unten
+                v4.x = r;  // Bottom right
                 v4.y = u;
                 v4.tu = tr;
                 v4.tv = tu;
 
-                // Zu rendernde Vertices ins Array schreiben
-                TilesToRender[NumToRender * 6 + 0] = v1;  // Jeweils 2 Dreicke als
-                TilesToRender[NumToRender * 6 + 1] = v2;  // als ein viereckiges
-                TilesToRender[NumToRender * 6 + 2] = v3;  // Tile ins Array kopieren
+                // Write the vertices to the render buffer
+                TilesToRender[NumToRender * 6 + 0] = v1;  // Use two triangles per
+                TilesToRender[NumToRender * 6 + 1] = v2;  // as a quad
+                TilesToRender[NumToRender * 6 + 2] = v3;  // Copy the tile into the array
                 TilesToRender[NumToRender * 6 + 3] = v3;
                 TilesToRender[NumToRender * 6 + 4] = v2;
                 TilesToRender[NumToRender * 6 + 5] = v4;
 
-                NumToRender++;  // Weiter im Vertex Array
+                NumToRender++;  // Advance the vertex index
             }
 
-            xScreen += TILESIZE_X;  // Am Screen weiter
+            xScreen += TILESIZE_X;  // Advance the screen position
         }
 
-        yScreen += TILESIZE_Y;  // Am Screen weiter
+        yScreen += TILESIZE_Y;  // Advance the screen position
     }
 
     if (NumToRender > 0)
@@ -1989,16 +1985,16 @@ void TileEngineClass::DrawOverlayLevel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Die Levelstücke zeigen, die den Spieler verdecken
+// Showing the level pieces that hide the player
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::DrawWater() {
 
-    // x und ypos am screen errechnen
+    // Compute the position on screen
     xScreen = static_cast<float>(-xTileOffs + RenderPosX * TILESIZE_X);
     yScreen = static_cast<float>(-yTileOffs + RenderPosY * TILESIZE_Y);
 
-    // Noch keine Tiles zum rendern
+    // No tiles queued yet
     int NumToRender = 0;
 
     // DKS - WaterList lookup table has been replaced with WaterSinTableClass,
@@ -2008,7 +2004,7 @@ void TileEngineClass::DrawWater() {
     DirectGraphics.SetFilterMode(true);
     DirectGraphics.SetColorKeyMode();
 
-    // billiges Wasser?
+    // Cheap water?
     //
     if (options_Detail < DETAIL_MEDIUM) {
         DirectGraphics.SetTexture(-1);
@@ -2017,18 +2013,18 @@ void TileEngineClass::DrawWater() {
             xScreen = static_cast<float>(-xTileOffs + RenderPosX * TILESIZE_X);
 
             for (int i = RenderPosX; i < RenderPosXTo; i++) {
-                // Vordergrund Tiles setzen um Spieler zu verdecken
+                // Set foreground tiles to cover up players
                 if (TileAt(i + xLevel, j + yLevel).Block & BLOCKWERT_LIQUID) {
-                    // Screen-Koordinaten der Vertices
-                    float const l = xScreen;               // Links
-                    float const o = yScreen;               // Oben
-                    float const r = xScreen + TILESIZE_X;  // Rechts
-                    float const u = yScreen + TILESIZE_Y;  // Unten
+                    // Vertex positions on screen
+                    float const l = xScreen;               // Left
+                    float const o = yScreen;               // Top
+                    float const r = xScreen + TILESIZE_X;  // Right
+                    float const u = yScreen + TILESIZE_Y;  // Bottom
 
                     // DKS - Original code was setting texture coordinates when no texture
                     //      is bound.. disabled the code:
                     /* DISABLED BLOCK
-                    // Textur Koordinaten setzen
+                    // Setting up texture coordinates
                     //
                     xo = (i + xLevel) % 8;
                     yo = (j + yLevel) % 8;
@@ -2043,45 +2039,45 @@ void TileEngineClass::DrawWater() {
                     v4.tv = WasserV [yo+1];
                     END DISABLED BLOCK */
 
-                    v1.x = l;  // Links oben
+                    v1.x = l;  // Top left
                     v1.y = o;
-                    v2.x = r;  // Rechts oben
+                    v2.x = r;  // Top right
                     v2.y = o;
-                    v3.x = l;  // Links unten
+                    v3.x = l;  // Bottom left
                     v3.y = u;
-                    v4.x = r;  // Rechts unten
+                    v4.x = r;  // Bottom right
                     v4.y = u;
 
-                    // Farbe festlegen
+                    // Setting the colour
                     //
                     v1.color = v2.color = v3.color = v4.color = Col1;
 
-                    // Zu rendernde Vertices ins Array schreiben
-                    TilesToRender[NumToRender * 6 + 0] = v1;  // Jeweils 2 Dreicke als
-                    TilesToRender[NumToRender * 6 + 1] = v2;  // als ein viereckiges
-                    TilesToRender[NumToRender * 6 + 2] = v3;  // Tile ins Array kopieren
+                    // Write the vertices to the render buffer
+                    TilesToRender[NumToRender * 6 + 0] = v1;  // Use two triangles per
+                    TilesToRender[NumToRender * 6 + 1] = v2;  // as a quad
+                    TilesToRender[NumToRender * 6 + 2] = v3;  // Copy the tile into the array
                     TilesToRender[NumToRender * 6 + 3] = v3;
                     TilesToRender[NumToRender * 6 + 4] = v2;
                     TilesToRender[NumToRender * 6 + 5] = v4;
 
-                    NumToRender++;  // Weiter im Vertex Array
+                    NumToRender++;  // Advance the vertex index
                 }
 
-                xScreen += TILESIZE_X;  // Am Screen weiter
+                xScreen += TILESIZE_X;  // Advance the screen position
             }
 
-            yScreen += TILESIZE_Y;  // Am Screen weiter
+            yScreen += TILESIZE_Y;  // Advance the screen position
         }
 
         if (NumToRender > 0)
             DirectGraphics.RendertoBuffer(GL_TRIANGLES, NumToRender * 2, &TilesToRender[0]);
     }
 
-    // oder geiles, animiertes Wasser?
+    // Use animated water at higher detail levels.
     else {
-        // zwei Schichten Wasser rendern
+        // Two layers of water rendering
         for (int schicht = 0; schicht < 2; schicht++) {
-            // ypos am screen errechnen
+            // calculating ypos on screen
             yScreen = static_cast<float>(-yTileOffs + RenderPosY * TILESIZE_Y);
 
             for (int j = RenderPosY; j < RenderPosYTo; j++) {
@@ -2090,22 +2086,22 @@ void TileEngineClass::DrawWater() {
                 for (int i = RenderPosX; i < RenderPosXTo; i++) {
                     const LevelTileStruct& tile = TileAt(xLevel + i, yLevel + j);
 
-                    // Vordergrund Tiles setzen um Spieler zu verdecken
+                    // Set foreground tiles to cover up players
                     if (tile.Block & BLOCKWERT_LIQUID) {
-                        // Screen-Koordinaten der Vertices
-                        float const l = xScreen;               // Links
-                        float const o = yScreen;               // Oben
-                        float const r = xScreen + TILESIZE_X;  // Rechts
-                        float const u = yScreen + TILESIZE_Y;  // Unten
+                        // Vertex positions on screen
+                        float const l = xScreen;               // Left
+                        float const o = yScreen;               // Top
+                        float const r = xScreen + TILESIZE_X;  // Right
+                        float const u = yScreen + TILESIZE_Y;  // Bottom
 
-                        // Vertices definieren
-                        v1.x = l;  // Links oben
+                        // Defining Vertices
+                        v1.x = l;  // Top left
                         v1.y = o;
-                        v2.x = r;  // Rechts oben
+                        v2.x = r;  // Top right
                         v2.y = o;
-                        v3.x = l;  // Links unten
+                        v3.x = l;  // Bottom left
                         v3.y = u;
-                        v4.x = r;  // Rechts unten
+                        v4.x = r;  // Bottom right
                         v4.y = u;
 
                         if (schicht == 0) {
@@ -2114,18 +2110,18 @@ void TileEngineClass::DrawWater() {
                             v1.color = v2.color = v3.color = v4.color = Col2;
                         }
 
-                        // Oberfläche des Wassers aufhellen
+                        // Lighten the surface of the water
                         // DKS - Fixed potential out of bounds access to Tiles[][] array here
                         //      by adding check for yLevel+j-1 >= 0:
                         // if (!(TileAt(xLevel+i, yLevel+j-1).Block & BLOCKWERT_LIQUID) &&           (ORIGINAL TWO
                         // LINES)
-                        //        !(TileAt(xLevel+i, yLevel+j-1).Block & BLOCKWERT_WASSERFALL))
+                        //        !(TileAt(xLevel+i, yLevel+j-1).Block & BLOCKWERT_WATERFALL))
                         if (yLevel + j - 1 >= 0 && !(TileAt(xLevel + i, yLevel + j - 1).Block & BLOCKWERT_LIQUID) &&
                             !(TileAt(xLevel + i, yLevel + j - 1).Block & BLOCKWERT_WASSERFALL)) {
                             // DKS - Fixed potential out of bounds access to Tiles[][] array here
                             //      by adding check for xLevel+i-1 >= 0:
                             // if (!(TileAt(xLevel+i-1, yLevel+j-1).Block & BLOCKWERT_LIQUID) &&
-                            //        !(TileAt(xLevel+i-1, yLevel+j-1).Block & BLOCKWERT_WASSERFALL))
+                            //        !(TileAt(xLevel+i-1, yLevel+j-1).Block & BLOCKWERT_WATERFALL))
                             if (xLevel + i - 1 >= 0 &&
                                 !(TileAt(xLevel + i - 1, yLevel + j - 1).Block & BLOCKWERT_LIQUID) &&
                                 !(TileAt(xLevel + i - 1, yLevel + j - 1).Block & BLOCKWERT_WASSERFALL))
@@ -2134,7 +2130,7 @@ void TileEngineClass::DrawWater() {
                             // DKS - Fixed potential out of bounds access to Tiles[][] array here
                             //      by adding check for xLevel+i+1 < LEVELSIZE_X
                             // if (!(TileAt(xLevel+i+1, yLevel+j-1).Block & BLOCKWERT_LIQUID) &&
-                            //        !(TileAt(xLevel+i+1, yLevel+j-1).Block & BLOCKWERT_WASSERFALL))
+                            //        !(TileAt(xLevel+i+1, yLevel+j-1).Block & BLOCKWERT_WATERFALL))
                             if (xLevel + i + 1 < LEVELSIZE_X &&
                                 !(TileAt(xLevel + i + 1, yLevel + j - 1).Block & BLOCKWERT_LIQUID) &&
                                 !(TileAt(xLevel + i + 1, yLevel + j - 1).Block & BLOCKWERT_WASSERFALL))
@@ -2144,7 +2140,7 @@ void TileEngineClass::DrawWater() {
                         int const xo = (i + xLevel) % 8;
                         int const yo = (j + yLevel) % 8;
 
-                        // Schicht 0 == langsam, gespiegelt
+                        // Layer 0 ==Slow, mirrored
                         if (schicht == 0) {
                             v1.tu = WasserU[8 - xo];
                             v1.tv = WasserV[8 - yo];
@@ -2156,7 +2152,7 @@ void TileEngineClass::DrawWater() {
                             v4.tv = WasserV[8 - yo - 1];
                         }
 
-                        // Schicht 0 == schnell
+                        // Layer 0 == Fast
                         else {
                             v1.tu = WasserU[xo];
                             v1.tv = WasserV[yo];
@@ -2195,21 +2191,21 @@ void TileEngineClass::DrawWater() {
                                 v4.y += right[1];
                         }
 
-                        // Zu rendernde Vertices ins Array schreiben
-                        TilesToRender[NumToRender * 6 + 0] = v1;  // Jeweils 2 Dreicke als
-                        TilesToRender[NumToRender * 6 + 1] = v2;  // als ein viereckiges
-                        TilesToRender[NumToRender * 6 + 2] = v3;  // Tile ins Array kopieren
+                        // Write the vertices to the render buffer
+                        TilesToRender[NumToRender * 6 + 0] = v1;  // Use two triangles per
+                        TilesToRender[NumToRender * 6 + 1] = v2;  // as a quad
+                        TilesToRender[NumToRender * 6 + 2] = v3;  // Copy the tile into the array
                         TilesToRender[NumToRender * 6 + 3] = v3;
                         TilesToRender[NumToRender * 6 + 4] = v2;
                         TilesToRender[NumToRender * 6 + 5] = v4;
 
-                        NumToRender++;  // Weiter im Vertex Array
+                        NumToRender++;  // Advance the vertex index
                     }
 
-                    xScreen += TILESIZE_X;  // Am Screen weiter
+                    xScreen += TILESIZE_X;  // Advance the screen position
                 }
 
-                yScreen += TILESIZE_Y;  // Am Screen weiter
+                yScreen += TILESIZE_Y;  // Advance the screen position
             }
 
             if (NumToRender > 0) {
@@ -2289,7 +2285,7 @@ void TileEngineClass::DrawWaterfalls(bool behindCover) {
 }
 
 // --------------------------------------------------------------------------------------
-// Grenzen checken
+// Checking borders
 // --------------------------------------------------------------------------------------
 
 glm::vec2 TileEngineClass::ClampCameraOrigin(glm::vec2 origin) const {
@@ -2326,7 +2322,7 @@ void TileEngineClass::WertAngleichen(float &nachx, float &nachy, float vonx, flo
         (FlugsackFliesFree == false ||
          Player[0].Riding() == false)
         &&
-        (Player[0].Aktion[AKTION_OBEN] ||
+        (Player[0].Action[ACTION_OB] ||
          Player[0].Aktion[AKTION_UNTEN]))
     {
         int a;
@@ -2338,7 +2334,7 @@ void TileEngineClass::WertAngleichen(float &nachx, float &nachy, float vonx, flo
 }
 
 // --------------------------------------------------------------------------------------
-// Level scrollen und Tiles animieren usw
+// Level scrolling and animating tiles, etc.
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::UpdateLevel() {
@@ -2370,18 +2366,18 @@ void TileEngineClass::UpdateLevel() {
     XOffset += ScrollSpeedX * Timer.getSpeedFactor();
     YOffset += ScrollSpeedY * Timer.getSpeedFactor();
 
-    // Tiles animieren
-    TileAnimCount += Timer.getSpeedFactor();        // Counter erhöhen
-    if (TileAnimCount > TILEANIM_SPEED)  // auf Maximum prüfen
-                                         // if (TileAnimCount > 0.5f)			// auf Maximum prüfen
+    // Tiles animate
+    TileAnimCount += Timer.getSpeedFactor();        // Increase the Counter
+    if (TileAnimCount > TILEANIM_SPEED)  // Check for maximum
+                                         // if (TileAnimCount > 0.5f)			// Check for maximum
     {
-        TileAnimCount = 0.0f;    // Counter wieder auf 0 setzen
-        TileAnimPhase++;         // und nächste Animphase setzen
-        if (TileAnimPhase >= 4)  // Animation wieer von vorne ?
+        TileAnimCount = 0.0f;    // Setting Counter to 0 again
+        TileAnimPhase++;         // Setting up the next animation phase
+        if (TileAnimPhase >= 4)  // Animation from the front?
             TileAnimPhase = 0;
     }
 
-    // Sichtbaren Level-Ausschnitt scrollen
+    // Visible level section scroll
     if (Zustand == TileStateEnum::SCROLLTO || Zustand == TileStateEnum::SCROLLTOLOCK) {
         if (XOffset < ScrolltoX) {
             XOffset += Timer.sync(SpeedX);
@@ -2419,7 +2415,7 @@ void TileEngineClass::UpdateLevel() {
         }
     }
 
-    // Level-Ausschnitt zum Spieler Scrollen
+    // Level section to scroll player
     if (Zustand == TileStateEnum::SCROLLTOPLAYER) {
         if (CoopNeedsPartner()) {
             ScrolltoX = (Player[0].xpos + Player[1].xpos) * 0.5f;
@@ -2458,7 +2454,7 @@ void TileEngineClass::UpdateLevel() {
             Zustand = TileStateEnum::SCROLLBAR;
     }
 
-    // Scrollbar und 2-Spieler Modus? Dann Kamera entsprechend setzen
+    // Scrollable and 2-player mode? then set camera accordingly
     if (Zustand == TileStateEnum::SCROLLBAR) {
         float newx, newy;
 
@@ -2492,7 +2488,7 @@ void TileEngineClass::UpdateLevel() {
         float angleichx = XOffset;
         float angleichy = YOffset;
 
-        // Nach Boss wieder auf Spieler zentrieren?
+        // After Boss re-center on players?
         //		if (MustCenterPlayer == true)
         {
             bool CenterDone = true;
@@ -2519,7 +2515,7 @@ void TileEngineClass::UpdateLevel() {
                 MustCenterPlayer = false;
         }
         /*
-                // oder einfach Kanten checken?
+                // Or just checking out the edges?
                 else
                 {
                     if (newx < XOffset + 320.0f - SCROLL_BORDER_HORIZ)	 XOffset = newx - 320.0f + SCROLL_BORDER_HORIZ;
@@ -2530,7 +2526,7 @@ void TileEngineClass::UpdateLevel() {
                 */
     }
 
-    // Wasserfall animieren
+    // Animate waterfall
     WasserfallOffset += Timer.sync(16.0f);
 
     // The slower flow runs at half speed, so wrap once both layers repeat.
@@ -2541,7 +2537,7 @@ void TileEngineClass::UpdateLevel() {
              class WaterSinTableClass.  See comments in Tileengine.h */
     WaterSinTable.AdvancePosition(Timer.getSpeedFactor());
 #if 0
-    // Schwabbeln des Levels animieren
+    // Animate the dizziness of the level
     //SinPos   += Timer.sync(3.0f);    //DKS - unused; disabled
     SinPos2  += Timer.sync(2.0f);
     WaterPos += Timer.sync(2.0f);
@@ -2551,8 +2547,7 @@ void TileEngineClass::UpdateLevel() {
     while (WaterPos >= 40.0f) WaterPos -= 40.0f;
 #endif  // 0
 
-    // Level an vorgegebene Position anpassen
-    // weil z.B. der Fahrstuhl selber scrollt?
+    // Adapt the level to a given position because, for example, the elevator itself scrolls?
     if (NewXOffset != -1.0f)
         XOffset = NewXOffset;
 
@@ -2586,9 +2581,8 @@ void TileEngineClass::UpdateLevel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Die Ränder bei den Overlay Tiles der zerstörbaren Wände
-// ausfransen, indem die Alphawerte der angrenzenden Tiles auf 0 gesetzt werden
-// damit die Tiles nicht so abgeschnitten aussehen
+// Fray the edges on the overlay tiles of the destructible walls by setting the alpha values of the
+// adjacent tiles to 0 so that the tiles do not look cut off like this
 // --------------------------------------------------------------------------------------
 #if 0 // unused
 void TileEngineClass::MakeBordersLookCool(int x, int y) {
@@ -2643,17 +2637,17 @@ void TileEngineClass::MakeBordersLookCool(int x, int y) {
 //      and I've commented it out and made no replacement.
 #if 0   // BEGIN COPY OF ORIGINAL VERSIONS THAT HAVE BEEN REWRITTEN
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche BlockArt sich Rechts vom übergebenen Rect befindet
+// Return which BlockArt is on the right of the transferred rect
 // --------------------------------------------------------------------------------------
 
 int	TileEngineClass::BlockRechts(float &x, float &y, float  &xo, float &yo, RECT_struct rect, bool resolve)
 {
-    // Nach rechts muss nicht gecheckt werden ?
+    // Do you need to check to the right?
     if (xo > x)
         return 0;
 
 
-    // Ausserhalb des Arrays ?
+    // Index out of bounds?
     if (x < 0 ||
             x > LEVELPIXELSIZE_X ||
             y < 0 ||
@@ -2695,12 +2689,12 @@ int	TileEngineClass::BlockRechts(float &x, float &y, float  &xo, float &yo, RECT
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, ob sich rechts eine zerstörbare Wand befindet
+// Return if there is a destructible wall on the right
 // --------------------------------------------------------------------------------------
 
 bool TileEngineClass::BlockDestroyRechts(float &x, float &y, float  &xo, float &yo, RECT_struct rect)
 {
-    // Nach rechts muss nicht gecheckt werden ?
+    // Do you need to check to the right?
     if (xo > x)
         return 0;
 
@@ -2762,18 +2756,18 @@ void TileEngineClass::ResolveLinks (float &x, float &y, float &xo, float &yo, RE
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche BlockArt sich Links vom übergebenen Rect befindet
+// Return which BlockArt is located to the left of the transferred rect
 // --------------------------------------------------------------------------------------
 
 int	TileEngineClass::BlockLinks(float &x, float &y, float &xo, float &yo, RECT_struct rect, bool resolve)
 {
-    // Nach links muss nicht gecheckt werden ?
+    // Do you need to check left?
     if (xo < x ||
             x  < 0 ||
             y  < 0)
         return 0;
 
-    // Ausserhalb des Arrays ?
+    // Index out of bounds?
     if (x < 0 ||
             x > LEVELPIXELSIZE_X ||
             y < 0 ||
@@ -2814,18 +2808,18 @@ int	TileEngineClass::BlockLinks(float &x, float &y, float &xo, float &yo, RECT_s
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, ob sich links eine zerstörbare Wand befindet
+// Return if there is a destructible wall on the left
 // --------------------------------------------------------------------------------------
 
 bool TileEngineClass::BlockDestroyLinks(float &x, float &y, float &xo, float &yo, RECT_struct rect)
 {
-    // Nach links muss nicht gecheckt werden ?
+    // Do you need to check left?
     if (xo < x ||
             x  < 0 ||
             y  < 0)
         return 0;
 
-    // Ausserhalb des Arrays ?
+    // Index out of bounds?
     if (x < 0 ||
             x > LEVELPIXELSIZE_X ||
             y < 0 ||
@@ -2858,18 +2852,18 @@ bool TileEngineClass::BlockDestroyLinks(float &x, float &y, float &xo, float &yo
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche BlockArt sich oberhalb vom übergebenen Rect befindet
+// Return which BlockArt is located above the transferred rect
 // --------------------------------------------------------------------------------------
 
 int	TileEngineClass::BlockOben(float &x, float &y, float &xo, float &yo, RECT_struct rect, bool resolve)
 {
-    // Nach oben muss nicht gecheckt werden ?
+    // Doesn't need to be checked up?
     if (yo < y ||
             x  < 0 ||
             y  < 0)
         return 0;
 
-    // Ausserhalb des Arrays ?
+    // Index out of bounds?
     if (x < 0 ||
             x > LEVELPIXELSIZE_X ||
             y < 0 ||
@@ -2911,12 +2905,12 @@ int	TileEngineClass::BlockOben(float &x, float &y, float &xo, float &yo, RECT_st
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, ob sich oben eine zerstörbare Wand befindet
+// Return if there is a destructible wall at the top
 // --------------------------------------------------------------------------------------
 
 bool TileEngineClass::BlockDestroyOben(float &x, float &y, float &xo, float &yo, RECT_struct rect)
 {
-    // Nach oben muss nicht gecheckt werden ?
+    // Doesn't need to be checked up?
     if (yo < y ||
             x  < 0 ||
             y  < 0)
@@ -2953,19 +2947,19 @@ bool TileEngineClass::BlockDestroyOben(float &x, float &y, float &xo, float &yo,
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche BlockArt sich unterhalb vom übergebenen Rect befindet
-// und dabei nicht "begradigen" sprich die y-Position an das Tile angleichen
+// Return which BlockArt is located below the transferred rect and does not "straighten" i.e. adjust the y
+// position to the tile
 // --------------------------------------------------------------------------------------
 
 int	TileEngineClass::BlockUntenNormal(float &x, float &y, float &xo, float &yo, RECT_struct rect)
 {
-    // Nach unten muss nicht gecheckt werden ?
+    // Can we skip the floor check?
     if (yo > y ||
             x  < 0 ||
             y  < 0)
         return 0;
 
-    // Ausserhalb des Arrays ?
+    // Index out of bounds?
     if (x < 0 ||
             x > LEVELPIXELSIZE_X ||
             y < 0 ||
@@ -3000,19 +2994,19 @@ int	TileEngineClass::BlockUntenNormal(float &x, float &y, float &xo, float &yo, 
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche BlockArt sich unterhalb vom übergebenen Rect befindet
+// Return which BlockArt is below the transferred rect
 // --------------------------------------------------------------------------------------
 
 int	TileEngineClass::BlockUnten(float &x, float &y, float &xo, float &yo, RECT_struct rect, bool resolve)
 {
-    // Nach unten muss nicht gecheckt werden ?
-    // Nach unten muss nicht gecheckt werden ?
+    // Can we skip the floor check?
+    // Can we skip the floor check?
     if (yo > y ||
             x  < 0 ||
             y  < 0)
         return 0;
 
-    // Ausserhalb des Arrays ?
+    // Index out of bounds?
     if (x < 0 ||
             x > LEVELPIXELSIZE_X ||
             y < 0 ||
@@ -3064,13 +3058,13 @@ int	TileEngineClass::BlockUnten(float &x, float &y, float &xo, float &yo, RECT_s
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche BlockArt sich unterhalb vom übergebenen Rect befindet
+// Return which BlockArt is below the transferred rect
 // --------------------------------------------------------------------------------------
 
 bool TileEngineClass::BlockDestroyUnten(float &x, float &y, float &xo, float &yo, RECT_struct rect)
 {
-    // Nach unten muss nicht gecheckt werden ?
-    // Nach unten muss nicht gecheckt werden ?
+    // Can we skip the floor check?
+    // Can we skip the floor check?
     if (yo > y ||
             x  < 0 ||
             y  < 0)
@@ -3089,7 +3083,7 @@ bool TileEngineClass::BlockDestroyUnten(float &x, float &y, float &xo, float &yo
     //laenge = static_cast<int>(y - yo)+1;
     laenge = 5;
 
-    // so lange ausführen, bis kein Block mehr unter den Füßen ist
+    // Continue until there is no more block under your feet.
     //do
     for (int l=0; l<laenge; l++)
     {
@@ -3219,11 +3213,11 @@ uint32_t TileEngineClass::GroundContact(float x, float y, const RECT_struct &rec
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche BlockArt sich Rechts vom übergebenen Rect befindet
+// Return which BlockArt is on the right of the transferred rect
 // --------------------------------------------------------------------------------------
 
 uint32_t TileEngineClass::BlockRechts(float &x, float y, float &xo, float yo, RECT_struct rect, bool resolve) {
-    // Nach rechts muss nicht gecheckt werden ?
+    // Do you need to check to the right?
     if (xo > x)
         return 0;
 
@@ -3259,11 +3253,11 @@ uint32_t TileEngineClass::BlockRechts(float &x, float y, float &xo, float yo, RE
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, ob sich rechts eine zerstörbare Wand befindet
+// Return if there is a destructible wall on the right
 // --------------------------------------------------------------------------------------
 
 bool TileEngineClass::BlockDestroyRechts(float x, float y, float xo, float yo, RECT_struct rect) {
-    // Nach rechts muss nicht gecheckt werden ?
+    // Do you need to check to the right?
     if (xo > x)
         return false;
 
@@ -3289,11 +3283,11 @@ bool TileEngineClass::BlockDestroyRechts(float x, float y, float xo, float yo, R
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche BlockArt sich Links vom übergebenen Rect befindet
+// Return which BlockArt is located to the left of the transferred rect
 // --------------------------------------------------------------------------------------
 
 uint32_t TileEngineClass::BlockLinks(float &x, float y, float &xo, float yo, RECT_struct rect, bool resolve) {
-    // Nach links muss nicht gecheckt werden ?
+    // Do you need to check left?
     if (xo < x)
         return 0;
 
@@ -3328,11 +3322,11 @@ uint32_t TileEngineClass::BlockLinks(float &x, float y, float &xo, float yo, REC
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, ob sich links eine zerstörbare Wand befindet
+// Return if there is a destructible wall on the left
 // --------------------------------------------------------------------------------------
 
 bool TileEngineClass::BlockDestroyLinks(float x, float y, float xo, float yo, RECT_struct rect) {
-    // Nach links muss nicht gecheckt werden ?
+    // Do you need to check left?
     if (xo < x)
         return false;
 
@@ -3358,11 +3352,11 @@ bool TileEngineClass::BlockDestroyLinks(float x, float y, float xo, float yo, RE
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche Blockblock sich oberhalb vom übergebenen Rect befindet
+// Return which block is located above the transferred rect
 // --------------------------------------------------------------------------------------
 
 uint32_t TileEngineClass::BlockOben(float x, float &y, float xo, float &yo, RECT_struct rect, bool resolve) {
-    // Nach oben muss nicht gecheckt werden ?
+    // Doesn't need to be checked up?
     if (yo < y)
         return 0;
 
@@ -3398,11 +3392,11 @@ uint32_t TileEngineClass::BlockOben(float x, float &y, float xo, float &yo, RECT
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, ob sich oben eine zerstörbare Wand befindet
+// Return if there is a destructible wall at the top
 // --------------------------------------------------------------------------------------
 
 bool TileEngineClass::BlockDestroyOben(float x, float y, float xo, float yo, RECT_struct rect) {
-    // Nach oben muss nicht gecheckt werden ?
+    // Doesn't need to be checked up?
     if (yo < y)
         return false;
 
@@ -3428,12 +3422,12 @@ bool TileEngineClass::BlockDestroyOben(float x, float y, float xo, float yo, REC
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche Blockblock sich unterhalb vom übergebenen Rect befindet
-// und dabei nicht "begradigen" sprich die y-Position an das Tile angleichen
+// Return which block block is located below the transferred rect and does not "straighten" i.e. adjust the
+// y position to the tile
 // --------------------------------------------------------------------------------------
 
 uint32_t TileEngineClass::BlockUntenNormal(float x, float y, float xo, float yo, RECT_struct rect) {
-    // Nach unten muss nicht gecheckt werden ?
+    // Can we skip the floor check?
     if (yo > y)
         return false;
 
@@ -3470,11 +3464,11 @@ uint32_t TileEngineClass::BlockUntenNormal(float x, float y, float xo, float yo,
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche Blockblock sich unterhalb vom übergebenen Rect befindet
+// Return which block is located below the transferred rect
 // --------------------------------------------------------------------------------------
 
 uint32_t TileEngineClass::BlockUnten(float x, float &y, float xo, float &yo, RECT_struct rect, bool resolve) {
-    // Nach unten muss nicht gecheckt werden ?
+    // Can we skip the floor check?
     if (yo > y)
         return 0;
 
@@ -3520,11 +3514,11 @@ uint32_t TileEngineClass::BlockUnten(float x, float &y, float xo, float &yo, REC
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welche Blockblock sich unterhalb vom übergebenen Rect befindet
+// Return which block is located below the transferred rect
 // --------------------------------------------------------------------------------------
 
 bool TileEngineClass::BlockDestroyUnten(float x, float y, float xo, float yo, RECT_struct rect) {
-    // Nach unten muss nicht gecheckt werden ?
+    // Can we skip the floor check?
     if (yo > y)
         return 0;
 
@@ -3551,7 +3545,7 @@ bool TileEngineClass::BlockDestroyUnten(float x, float y, float xo, float yo, RE
 // DKS - END BLOCK OF NEW FUNCTIONS
 
 // --------------------------------------------------------------------------------------
-// Auf Schrägen prüfen
+// Check for slopes
 // --------------------------------------------------------------------------------------
 // DKS - Rewrote this function to not access Tiles[][] array out of bounds, and to be
 //      a bit more efficient and clean. It also now only take parameters that it actually
@@ -3571,8 +3565,7 @@ int	TileEngineClass::BlockSlopes(float &x, float &y, float &xo, float &yo, RECT_
 
     for(int j = rect.bottom; j<rect.bottom+TILESIZE_Y; j++)
     {
-        // Schräge links
-        // von links anfangen mit der Block-Prüdung
+        // Oblique left from left start with block spraying
         //
         for(int i = rect.left; i<rect.right; i+=1)
         {
@@ -3596,8 +3589,7 @@ int	TileEngineClass::BlockSlopes(float &x, float &y, float &xo, float &yo, RECT_
             }
         }
 
-        // Schräge rechts
-        // von rechts anfangen mit der Block-Prüdung
+        // Incline to the right of the right start with the block exertion
         //
         for(int i = rect.right; i>rect.left; i-=1)
         {
@@ -3637,8 +3629,7 @@ uint32_t TileEngineClass::BlockSlopes(const float x, float &y, const RECT_struct
         else if (ylev >= LEVELSIZE_Y)
             break;
 
-        // Schräge links
-        // von links anfangen mit der Block-Prüdung
+        // Oblique left from left start with block spraying
 
         // DKS - TODO see if you can get this to increment faster, by tile:
         for (int i = rect.left; i < rect.right; i++) {
@@ -3661,8 +3652,7 @@ uint32_t TileEngineClass::BlockSlopes(const float x, float &y, const RECT_struct
             }
         }
 
-        // Schräge rechts
-        // von rechts anfangen mit der Block-Prüdung
+        // Incline to the right of the right start with the block exertion
 
         // DKS TODO: try to get this to decrement faster, by tile:
         for (int i = rect.right; i > rect.left; i--) {
@@ -3690,12 +3680,12 @@ uint32_t TileEngineClass::BlockSlopes(const float x, float &y, const RECT_struct
 }
 
 // --------------------------------------------------------------------------------------
-// Checken ob ein Schuss eine zerstörbare Wand getroffen hat und wenn ja, diese
-// zerstören und true zurückliefern, damit der Schuss ebenfalls gelöscht wird
+// Check if a projectile has hit a destructible wall and, if so, destroy it and return it true so that the
+// projectile is also erased
 // --------------------------------------------------------------------------------------
 bool TileEngineClass::CheckDestroyableWalls(float x, float y, float xs, float ys, RECT_struct rect)
 {
-    // Ausserhalb vom Level?
+    // Outside of the level?
     //
     if (x < 0 || x > LEVELPIXELSIZE_X ||
             y < 0 || y > LEVELPIXELSIZE_Y)
@@ -3726,35 +3716,35 @@ bool TileEngineClass::CheckDestroyableWalls(float x, float y, float xs, float ys
 }
 
 // --------------------------------------------------------------------------------------
-// Zurückliefern, welcher Farbwert sich in der Mitte des RECTs an x/y im Level befindet
-// damit die Gegner entsprechend dem Licht im Editor "beleuchtet" werden
+// Return which color value is in the middle of the RECT at x/y in the level so that the enemies are "lit"
+// according to the light in the editor
 // --------------------------------------------------------------------------------------
 
 D3DCOLOR TileEngineClass::LightValue(float x, float y, RECT_struct rect, bool forced) {
 
-    int const x_level = static_cast<int>((x + (rect.right - rect.left) / 2) / TILESIZE_X);  // xPosition im Level
-    int const y_level = static_cast<int>((y + (rect.bottom - rect.top) / 2) / TILESIZE_Y);  // yPosition im Level
+    int const x_level = static_cast<int>((x + (rect.right - rect.left) / 2) / TILESIZE_X);  // xPosition in the level
+    int const y_level = static_cast<int>((y + (rect.bottom - rect.top) / 2) / TILESIZE_Y);  // yPosition in the level
 
     // DKS - Added check for x_level,y_level being in bounds of levels' dimensions, also,
     //      check forced==false before blindly looking up block value:
-    // if (!(TileAt(x_level, y_level).Block & BLOCKWERT_LIGHT) &&		// Soll das Leveltile garnicht
+    // if (!(TileAt(x_level, y_level).Block & BLOCKWERT_LIGHT) &&		// Do not want the leveltile at all
     //        forced == false)
-    //    return 0xFFFFFFFF;										// das Licht des Objektes ändern
+    //    return 0xFFFFFFFF;										// Change the light of the object
     if ((x_level >= LEVELSIZE_X || y_level >= LEVELSIZE_Y) ||
-        (!forced && !(TileAt(x_level, y_level).Block & BLOCKWERT_LIGHT)))  // Soll das Leveltile garnicht
-        return 0xFFFFFFFF;                                               // das Licht des Objektes ändern
+        (!forced && !(TileAt(x_level, y_level).Block & BLOCKWERT_LIGHT)))  // Do not want the leveltile at all
+        return 0xFFFFFFFF;                                               // Change the light of the object
 
     const LevelTileStruct& tile = TileAt(x_level, y_level);
     unsigned int r = tile.Red;
     unsigned int g = tile.Green;
     unsigned int b = tile.Blue;
 
-    r += 48;  // Farbewerte ein wenig erhöhen, damit man selbst bei 0,0,0
-    g += 48;  // noch ein wenig was sehen kann und das Sprite nicht
-    b += 48;  // KOMPLETT schwarz wird ... minimum ist 48, 48, 48
+    r += 48;  // Increase color values a little so that you can get even at 0.0
+    g += 48;  // Something else that can see and the sprite does not
+    b += 48;  // Complete black becomes ... minimum is 48, 48, 48
 
     if (r > 255)
-        r = 255;  // Grenzen überschritten ? Dann angleichen
+        r = 255;  // Crossed borders? then level
     if (g > 255)
         g = 255;
     if (b > 255)
@@ -3764,9 +3754,9 @@ D3DCOLOR TileEngineClass::LightValue(float x, float y, RECT_struct rect, bool fo
 }
 
 // --------------------------------------------------------------------------------------
-// Neue Lichtberechnung
-// Jedes Tile hat an allen vier Ecken eine interpolierte Farbe
-// entsprechend der umliegenden Tiles -> smoothe Übergänge -> Geilomat!
+// New light calculation
+// Each tile has an interpolated color at all four corners corresponding to the surrounding tiles -> smooth
+// transitions -> Geilomat!
 // --------------------------------------------------------------------------------------
 
 inline void interpolateColor(const LevelTileStruct& centralTile, const LevelTileStruct& otherTile, int& r, int& g, int& b) {
@@ -3782,11 +3772,11 @@ inline void interpolateColor(const LevelTileStruct& centralTile, const LevelTile
 }
 
 void TileEngineClass::ComputeCoolLight() {
-    // Lichter im Level interpolieren
-    // Dabei werden die Leveltiles in 2er Schritten durchgegangen
-    // Dann werden die 4 Ecken des aktuellen Tiles auf die Farben der Nachbarfelder gesetzt
-    // Farben der Nachbarfelder werden allerdings nur mit verrechnet, wenn es sich nicht um eine massive Wand handelt.
-    // In diesem Falle wird die Standard-Tilefarbe verwendet
+    // Interpolate lights in the level
+    // The level tiles are passed through in steps of 2
+    // Then the 4 corners of the current tile are placed on the colors of the neighboring fields
+    // However, colors of the neighboring fields are only charged if it is not a massive wall.
+    // In this case, the standard tile color is used
     //
     for (int i = 1; i < LEVELSIZE_X - 1; i += 1)
         for (int j = 1; j < LEVELSIZE_Y - 1; j += 1) {
@@ -3800,7 +3790,7 @@ void TileEngineClass::ComputeCoolLight() {
 
             int rn, gn, bn, r1, r2, r3, g1, g2, g3, b1, b2, b3;
 
-            // Ecke links oben
+            // Corner on the left
             //
             interpolateColor(tile, TileAt(i - 1, j - 1), r1, g1, b1);
             interpolateColor(tile, TileAt(i + 0, j - 1), r2, g2, b2);
@@ -3812,7 +3802,7 @@ void TileEngineClass::ComputeCoolLight() {
 
             tile.Color[0] = D3DCOLOR_RGBA(rn, gn, bn, al);
 
-            // Ecke rechts oben
+            // Corner to the right
             //
             interpolateColor(tile, TileAt(i - 0, j - 1), r1, g1, b1);
             interpolateColor(tile, TileAt(i + 1, j - 1), r2, g2, b2);
@@ -3824,7 +3814,7 @@ void TileEngineClass::ComputeCoolLight() {
 
             tile.Color[1] = D3DCOLOR_RGBA(rn, gn, bn, al);
 
-            // Ecke links unten
+            // Corner on the left
             //
             interpolateColor(tile, TileAt(i - 1, j - 0), r1, g1, b1);
             interpolateColor(tile, TileAt(i - 1, j + 1), r2, g2, b2);
@@ -3836,7 +3826,7 @@ void TileEngineClass::ComputeCoolLight() {
 
             tile.Color[2] = D3DCOLOR_RGBA(rn, gn, bn, al);
 
-            // Ecke rechts unten
+            // Corner to the right
             //
             interpolateColor(tile, TileAt(i + 1, j - 0), r1, g1, b1);
             interpolateColor(tile, TileAt(i - 0, j + 0), r2, g2, b2);
@@ -3852,7 +3842,7 @@ void TileEngineClass::ComputeCoolLight() {
 }  // ComputeCoolLight
 
 // --------------------------------------------------------------------------------------
-// "Taschenlampen" Ausschnitt im Alien Level rendern
+// Rendering "flashlights" clipping at the alien level
 // --------------------------------------------------------------------------------------
 
 uint8_t TileEngineClass::LampDarkness(float worldX, float worldY) const {
@@ -3919,17 +3909,17 @@ bool TileEngineClass::DrawShadow() {
 }
 
 // --------------------------------------------------------------------------------------
-// Wand an x/y explodieren lassen
+// Explode wall on x/y
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::ExplodeWall(int x, int y) {
-    // ausserhalb des Levels nicht testen ;)
+    // Do not test outside the level ;
     if (x < 1 || y < 1 || x > (LEVELSIZE_X - 1) || y > (LEVELSIZE_Y - 1))
         return;
 
     LevelTileStruct& tile = TileAt(x, y);
 
-    // keine zerstörbare Wand?
+    // Not a destructible wall?
     //
     if (!(tile.Block & BLOCKWERT_DESTRUCTIBLE))
         return;
@@ -3947,20 +3937,15 @@ void TileEngineClass::ExplodeWall(int x, int y) {
     PartikelSystem.PushPartikel(static_cast<float>(x * TILESIZE_X - TILESIZE_X),
                                 static_cast<float>(y * TILESIZE_Y - TILESIZE_Y), SMOKEBIG);
 
-    SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::EXPLOSION1);
 }
 
 // --------------------------------------------------------------------------------------
-// Wand an x/y und angrenzende Wände explodieren lassen
+// Explode wall on x/y and adjacent walls
 // --------------------------------------------------------------------------------------
 
 void TileEngineClass::ExplodeWalls(int x, int y) {
-    // Rundes Loch erzeugen
-    //  xxx
-    // xxxxx
-    // xxxxx
-    // xxxxx
-    //  xxx
+    // Create a round hole xxx xxxxx xxxxx xxxxx
 
     ExplodeWall(x - 1, y - 2);
     ExplodeWall(x + 0, y - 2);

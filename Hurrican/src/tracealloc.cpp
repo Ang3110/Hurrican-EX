@@ -13,7 +13,7 @@ Author:
 
   Erik Rydgren, erik@rydgrens.net.
 
-Usage:
+Usage
   1/ Define DETECT_LEAKS in the project settings under
      C++/preprocessor.
 
@@ -305,7 +305,7 @@ void GetStackTrace(HANDLE hThread, ULONG ranOffsets[][2], ULONG nMaxStack) {
     // If it's not this thread, let's suspend it, and resume it at the end
     if (hThread != GetCurrentThread())
         if (SuspendThread(hThread) == -1) {
-            // whaaat ?!
+            // Whaaat?!
             OutputDebugStringFormat(_T("Call stack info(thread=0x%X) failed.\n"));
             return;
         }

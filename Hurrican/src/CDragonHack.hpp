@@ -1,8 +1,8 @@
-// Datei : CDragonHack.hpp
+// File : CDragonHack.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Klasse für den Drache, der im Hintergrund beim Turmlevel rumfliegt
+// Class for the dragon flying around in the background at the tower level
 //
 // --------------------------------------------------------------------------------------
 
@@ -27,7 +27,7 @@ enum class DragonState {
 };
 
 // --------------------------------------------------------------------------------------
-// Dragon-Klasse
+// Dragon class
 // --------------------------------------------------------------------------------------
 
 class CDragonHack {
@@ -41,13 +41,13 @@ class CDragonHack {
     DragonState m_State;
 
   public:
-    CDragonHack();   // CutScene initialisieren
-    ~CDragonHack();  // CutScene freigeben
+    CDragonHack();   // Initialize the cutscene
+    ~CDragonHack();  // Release cutscene resources
 
-    void Run();  // laufen, pardon: "fliegen" lassen
+    void Run();  // Advance the flight sequence
     void Draw();
-    // abgebrochen wurde
 
+    // Current state of the background dragon
     inline DragonState GetState() const { return m_State; }
 };  // CDragonHack
 

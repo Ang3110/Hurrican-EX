@@ -1,16 +1,15 @@
-// Datei : DX8Font.h
+// File : DX8Font.h
 
 // --------------------------------------------------------------------------------------
 //
-// Font Klasse
-// zum Anzeigen von Schriften
+// Font class for displaying fonts
 //
 // (c) 2002 Jörg M. Winterstein
 //
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Include-Dateien
+// Include files
 // --------------------------------------------------------------------------------------
 
 #include <stdio.h>
@@ -35,7 +34,7 @@
 //#include <sstream>
 
 // --------------------------------------------------------------------------------------
-// Konstruktor (leer)
+// Default constructor
 // --------------------------------------------------------------------------------------
 uint8_t demofont_charwidths[256] = {
     10, 10, 12, 14, 14, 12, 2,  8,  6,  10, 10, 4,  6,  2,  12, 14, 8,  14, 14, 14, 14, 14, 16, 14, 14, 1,  1,  1,  1,
@@ -125,27 +124,25 @@ DirectGraphicsFont::DirectGraphicsFont() {
     mTexture = nullptr;
 
     // DKS - Character widths are now hard-coded arrays we merely point to:
-    //// alle mit 0 initialiseren, falls ein fehlerhaftest Zeichen verwendet wird
+    //// All initialize with 0 if a most erroneous character is used
     // for (int i = 0; i < 256; i++)
     //    mCharLength[i] = 1;
     mCharLength = nullptr;
 }
 
 // --------------------------------------------------------------------------------------
-// Desktruktor gibt die Textur des Fonts wieder frei
+// Desktruktor releases the texture of the font
 // --------------------------------------------------------------------------------------
 
 DirectGraphicsFont::~DirectGraphicsFont() {
-    // Font Textur freigeben
+    // Release Font Texture
     delete (mTexture);
     mTexture = nullptr;
 }
 
 // --------------------------------------------------------------------------------------
-// Laden des Bildes "Filename" mit
-// x-Grösse eines Zeichens und
-// y-Grösse eines Zeichens und
-// Anzahl der Zeichen pro Zeile
+// loading the image "Filename" with x-size of a character and y-size of a character, and
+// Number of characters per line
 // --------------------------------------------------------------------------------------
 
 bool DirectGraphicsFont::LoadFont(const char *Filename,
@@ -170,7 +167,7 @@ bool DirectGraphicsFont::LoadFont(const char *Filename,
         Protokoll << "Loading font: " << Filename << std::endl;
     }
 
-    // Grösse setzen
+    // Set size
     //
     mXCharSize = xCharsize;
     mYCharSize = yCharsize;
@@ -186,10 +183,10 @@ bool DirectGraphicsFont::LoadFont(const char *Filename,
     }
 
 #if 0
-    // Länge der einzelnen Zeichen aus der Grafik bestimmen
+    // Determine the length of each character from the graphic
     //
 
-    // Geladene Font Textur locken
+    // Loaded Font Texture Curls
     //
     image_t image;
     std::string fullpath;
@@ -231,7 +228,7 @@ bool DirectGraphicsFont::LoadFont(const char *Filename,
         return false;
     }
 
-    // Colorkey feststellen
+    // Finding Colorkey
     //std::uint32_t key = ((std::uint32_t*)d3dlr.pBits)[0];
 #if 1
     /* menufont.png: pixel at (0,0) (upper left corner) is part of a char/glyph,
@@ -261,7 +258,7 @@ bool DirectGraphicsFont::LoadFont(const char *Filename,
     */
     //key = 0;
 
-    // Einzelne Zeichen durchgehen
+    // Individual signs go through
     for (int i=0; i < xChars; i++)
         for (int j=0; j < yChars; j++) {
             int last  = 0;
@@ -307,7 +304,7 @@ bool DirectGraphicsFont::LoadFont(const char *Filename,
 
 #if 0
 // --------------------------------------------------------------------------------------
-// Zahlenwert an xPos,yPos mit Farbe Color ausgeben
+// Output numerical value to xPos,yPos with color color
 // --------------------------------------------------------------------------------------
 
 // DKS - Note: This function does not appear to actually be used anywhere:
@@ -320,7 +317,7 @@ bool DirectGraphicsFont::DrawValue(float x, float y, float Value, D3DCOLOR Color
 #endif
 
 // --------------------------------------------------------------------------------------
-// Text an xPos,yPos mit Farbe Color ausgeben
+// output text to xPos,yPos with color color
 // --------------------------------------------------------------------------------------
 
 bool DirectGraphicsFont::DrawGlyph(float x, float y, int glyph, D3DCOLOR color, int scale) {
@@ -357,19 +354,19 @@ bool DirectGraphicsFont::DrawText(float x, float y, const char Text[], D3DCOLOR 
 
     float const oldx = x;
     for (unsigned int i = 0; i < len; i++) {
-        unsigned char const ch = Text[i];  // Aktuell zu bearbeitendes Zeichen holen
-        unsigned char const z = ch - 33;   // "!" als erstes Zeichen setzen, das heisst,
+        unsigned char const ch = Text[i];  // Get the current character
+        unsigned char const z = ch - 33;   // "!" as the first sign, that is,
         if (ch >= '!')
             DrawGlyph(x, y, z, Color, mScaleFactor);
 
         if (ch == 32)
             // DKS - Added support for font scaling
             if (mScaleFactor == 1) {
-                x += static_cast<float>(mXCharSize - 3);  // Bei Space frei lassen
+                x += static_cast<float>(mXCharSize - 3);  // Leave a gap for a space
             } else {
-                x += static_cast<float>((mXCharSize - 3) * mScaleFactor);  // Bei Space frei lassen
+                x += static_cast<float>((mXCharSize - 3) * mScaleFactor);  // Leave a gap for a space
             }
-        else if (ch == '\n')  // Zeilenumbruch
+        else if (ch == '\n')  // Line breakdown
         {
             x = oldx;
             // DKS - Added support for font scaling
@@ -381,9 +378,9 @@ bool DirectGraphicsFont::DrawText(float x, float y, const char Text[], D3DCOLOR 
         } else {
             // DKS - Added support for font scaling
             if (mScaleFactor == 1) {
-                x += static_cast<float>(mCharLength[z] - 1);  // Ansonsten Breite des Zeichens weiter
+                x += static_cast<float>(mCharLength[z] - 1);  // Otherwise advance by the glyph width
             } else {
-                x += static_cast<float>((mCharLength[z] - 1) * mScaleFactor);  // Ansonsten Breite des Zeichens weiter
+                x += static_cast<float>((mCharLength[z] - 1) * mScaleFactor);  // Otherwise advance by the glyph width
             }
         }
     }
@@ -400,7 +397,7 @@ void DirectGraphicsFont::DrawTextCenterAlign(float x, float y, const char Text[]
 }
 
 // --------------------------------------------------------------------------------------
-// Zeichen an xPos,yPos mit Farbe Color ausgeben (Demo Font, mit mehr Platz zwischen Zeichen)
+// Output characters to xPos,yPos with color color (demo font, with more space between characters)
 // --------------------------------------------------------------------------------------
 
 bool DirectGraphicsFont::DrawDemoChar(float x, float y, const char Text, D3DCOLOR Color) {
@@ -408,7 +405,7 @@ bool DirectGraphicsFont::DrawDemoChar(float x, float y, const char Text, D3DCOLO
 }
 
 // --------------------------------------------------------------------------------------
-// Text an xPos,yPos mit Farbe Color ausgeben (Demo Font, mit mehr Platz zwischen Zeichen)
+// output text to xPos,yPos with color colour (demo font, with more space between characters)
 // --------------------------------------------------------------------------------------
 
 bool DirectGraphicsFont::DrawDemoText(float x, float y, const char Text[], D3DCOLOR Color) {
@@ -416,26 +413,26 @@ bool DirectGraphicsFont::DrawDemoText(float x, float y, const char Text[], D3DCO
     unsigned int const len = strlen(Text);
 
     for (unsigned int i = 0; i < len; i++) {
-        unsigned char const ch = Text[i];  // Aktuell zu bearbeitendes Zeichen holen
-        unsigned char const z = ch - 33;   // "!" als erstes Zeichen setzen, das heisst,
+        unsigned char const ch = Text[i];  // Get the current character
+        unsigned char const z = ch - 33;   // "!" as the first sign, that is,
         if (ch >= '!')
             DrawGlyph(x, y, z, Color, 1);
 
         if (ch == 32)
-            x += mXCharSize;       // Bei Space frei lassen
-        else if (ch == '\n')  // Zeilenumbruch
+            x += mXCharSize;       // Leave a gap for a space
+        else if (ch == '\n')  // Line breakdown
         {
             x = oldx;
             y += mYCharSize + 6;
         } else
-            x += mCharLength[z] + 1;  // Ansonsten Breite des Zeichens weiter
+            x += mCharLength[z] + 1;  // Otherwise advance by the glyph width
     }
 
     return true;
 }
 
 // --------------------------------------------------------------------------------------
-// Text an xPos,yPos mit Farbe Color ausgeben, aber "Spacing" Pixel Platz dazwischen lassen
+// output text to xPos,yPos with color color, but leave "Spacing" pixel space in between
 // --------------------------------------------------------------------------------------
 
 bool DirectGraphicsFont::DrawText(float x, float y, const char Text[], D3DCOLOR Color, int Spacing) {
@@ -443,19 +440,19 @@ bool DirectGraphicsFont::DrawText(float x, float y, const char Text[], D3DCOLOR 
     unsigned int const len = strlen(Text);
 
     for (unsigned int i = 0; i < len; i++) {
-        unsigned char const ch = Text[i];  // Aktuell zu bearbeitendes Zeichen holen
-        unsigned char const z = ch - 33;   // "!" als erstes Zeichen setzen, das heisst,
+        unsigned char const ch = Text[i];  // Get the current character
+        unsigned char const z = ch - 33;   // "!" as the first sign, that is,
         if (ch >= '!')
             DrawGlyph(x, y, z, Color, mScaleFactor);
 
         if (ch == 32)
             // DKS - Added support for font scaling
             if (mScaleFactor == 1) {
-                x += static_cast<float>(mXCharSize - 3 - Spacing * 2);  // Bei Space frei lassen
+                x += static_cast<float>(mXCharSize - 3 - Spacing * 2);  // Leave a gap for a space
             } else {
-                x += static_cast<float>(((mXCharSize - 3) - Spacing * 2) * mScaleFactor);  // Bei Space frei lassen
+                x += static_cast<float>(((mXCharSize - 3) - Spacing * 2) * mScaleFactor);  // Leave a gap for a space
             }
-        else if (ch == '\n')  // Zeilenumbruch
+        else if (ch == '\n')  // Line breakdown
         {
             x = oldx;
             // DKS - Added support for font scaling
@@ -467,9 +464,9 @@ bool DirectGraphicsFont::DrawText(float x, float y, const char Text[], D3DCOLOR 
         } else
             // DKS - Added support for font scaling
             if (mScaleFactor == 1) {
-            x += static_cast<float>(mCharLength[z] - 1 + Spacing);  // Ansonsten Breite des Zeichens weiter
+            x += static_cast<float>(mCharLength[z] - 1 + Spacing);  // Otherwise advance by the glyph width
         } else {
-            x += static_cast<float>(((mCharLength[z] - 1) + Spacing) * mScaleFactor);  // Ansonsten Breite des Zeichens weiter
+            x += static_cast<float>(((mCharLength[z] - 1) + Spacing) * mScaleFactor);  // Otherwise advance by the glyph width
         }
     }
 
@@ -477,7 +474,7 @@ bool DirectGraphicsFont::DrawText(float x, float y, const char Text[], D3DCOLOR 
 }
 
 // --------------------------------------------------------------------------------------
-// Länge eines Strings in Pixeln zurückliefern
+// Return the width of the string in pixels
 // --------------------------------------------------------------------------------------
 
 int DirectGraphicsFont::DemoStringLength(const char Text[]) {
@@ -488,20 +485,20 @@ int DirectGraphicsFont::DemoStringLength(const char Text[]) {
 
     int l = 0;
     for (unsigned int i = 0; i < len - 1; i++) {
-        unsigned char const ch = Text[i];  // Aktuell zu bearbeitendes Zeichen holen
-        unsigned char const z = ch - 33;   // "!" als erstes Zeichen setzen, das heisst,
-        // Fontgrafik muss mit "!" beginnen
+        unsigned char const ch = Text[i];  // Get the current character
+        unsigned char const z = ch - 33;   // "!" as the first sign, that is,
+        // Font graphics must start with "!"
         if (ch == 32)
-            l += mXCharSize - 3;  // Bei Space frei lassen
+            l += mXCharSize - 3;  // Leave a gap for a space
         else
-            l += mCharLength[z];  // Ansonsten Breite des Zeichens weiter
+            l += mCharLength[z];  // Otherwise advance by the glyph width
     }
 
     return l;
 }
 
 // --------------------------------------------------------------------------------------
-// Länge eines Strings in Pixeln zurückliefern
+// Return the width of the string in pixels
 // --------------------------------------------------------------------------------------
 
 int DirectGraphicsFont::StringLength(const char Text[]) {
@@ -512,20 +509,20 @@ int DirectGraphicsFont::StringLength(const char Text[]) {
 
     int l = 0;
     for (unsigned int i = 0; i < len; i++) {
-        unsigned char const ch = Text[i];  // Aktuell zu bearbeitendes Zeichen holen
-        unsigned char const z = ch - 33;   // "!" als erstes Zeichen setzen, das heisst,
-        // Fontgrafik muss mit "!" beginnen
+        unsigned char const ch = Text[i];  // Get the current character
+        unsigned char const z = ch - 33;   // "!" as the first sign, that is,
+        // Font graphics must start with "!"
         // DKS - Added support for font scaling
         if (mScaleFactor == 1) {
             if (ch == 32)
-                l += mXCharSize - 3;  // Bei Space frei lassen
+                l += mXCharSize - 3;  // Leave a gap for a space
             else
-                l += mCharLength[z] - 1;  // Ansonsten Breite des Zeichens weiter
+                l += mCharLength[z] - 1;  // Otherwise advance by the glyph width
         } else {
             if (ch == 32)
-                l += (mXCharSize - 3) * mScaleFactor;  // Bei Space frei lassen
+                l += (mXCharSize - 3) * mScaleFactor;  // Leave a gap for a space
             else
-                l += (mCharLength[z] - 1) * mScaleFactor;  // Ansonsten Breite des Zeichens weiter
+                l += (mCharLength[z] - 1) * mScaleFactor;  // Otherwise advance by the glyph width
         }
     }
 
@@ -533,7 +530,7 @@ int DirectGraphicsFont::StringLength(const char Text[]) {
 }
 
 // --------------------------------------------------------------------------------------
-// Länge eines Strings in Pixeln mit "Spacing" Pixeln freiraum zwischen den Zeichen zurückliefern
+// Length of a string in pixels with "spacing" pixels return free space between the characters
 // --------------------------------------------------------------------------------------
 
 int DirectGraphicsFont::StringLength(const char Text[], int Spacing) {
@@ -544,20 +541,20 @@ int DirectGraphicsFont::StringLength(const char Text[], int Spacing) {
 
     int l = 0;
     for (unsigned int i = 0; i < len; i++) {
-        unsigned char const ch = Text[i];  // Aktuell zu bearbeitendes Zeichen holen
-        unsigned char const z = ch - 33;   // "!" als erstes Zeichen setzen, das heisst,
-        // Fontgrafik muss mit "!" beginnen
+        unsigned char const ch = Text[i];  // Get the current character
+        unsigned char const z = ch - 33;   // "!" as the first sign, that is,
+        // Font graphics must start with "!"
         // DKS - Added support for font scaling
         if (mScaleFactor == 1) {
             if (ch == 32)
-                l += mXCharSize - 3 - Spacing * 2;  // Bei Space frei lassen
+                l += mXCharSize - 3 - Spacing * 2;  // Leave a gap for a space
             else
-                l += mCharLength[z] - 1 + Spacing;  // Ansonsten Breite des Zeichens weiter
+                l += mCharLength[z] - 1 + Spacing;  // Otherwise advance by the glyph width
         } else {
             if (ch == 32)
-                l += ((mXCharSize - 3) - Spacing * 2) * mScaleFactor;  // Bei Space frei lassen
+                l += ((mXCharSize - 3) - Spacing * 2) * mScaleFactor;  // Leave a gap for a space
             else
-                l += ((mCharLength[z] - 1) + Spacing) * mScaleFactor;  // Ansonsten Breite des Zeichens weiter
+                l += ((mCharLength[z] - 1) + Spacing) * mScaleFactor;  // Otherwise advance by the glyph width
         }
     }
 

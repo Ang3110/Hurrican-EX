@@ -1,16 +1,15 @@
-// Datei : DX8Input.cpp
+// File : DX8Input.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// DirectInput Klasse
-// zum Erfassen von Eingaben durch Tastaur, Maus und Joystick/Joypad
+// Handle keyboard, mouse and controller input
 //
 // (c) 2002 Jörg M. Winterstein
 //
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include "DX8Input.hpp"
@@ -22,21 +21,21 @@
 #include "Main.hpp"
 
 // --------------------------------------------------------------------------------------
-// Variablen
+// Variables
 // --------------------------------------------------------------------------------------
 
-const Uint8 *TastaturPuffer;
+const bool *TastaturPuffer;
 
 #if 0
 // --------------------------------------------------------------------------------------
-// Joystick mit ForceFeedback Enumeration Callback-Funktion
+// Joystick with ForceFeedback Enumeration Callback function
 // --------------------------------------------------------------------------------------
 
 bool EnumForceFeedbackDevices(int lpddi, void *pv) {
     return true;
 }
 // --------------------------------------------------------------------------------------
-// Joystick Enumeration Callback-Funktion
+// Joystick enumeration callback function
 // --------------------------------------------------------------------------------------
 
 bool EnumJoystickDevices(int lpddi, void *pv) {
@@ -46,20 +45,20 @@ bool EnumJoystickDevices(int lpddi, void *pv) {
 
 
 // --------------------------------------------------------------------------------------
-// Klassenfunktionen
+// Class functions
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// DirectInput Klasse
+// DirectInput Class
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 DirectInputClass::DirectInputClass() {
 #if 0
-    // Zu Beginn alle Eingabegeräte zurücksetzen
+    // Reset all input devices at start
     MausX = 0;
     MausY = 0;
     MausButtons.reset();
@@ -72,79 +71,72 @@ DirectInputClass::DirectInputClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Destruktor
+// Destructor
 // --------------------------------------------------------------------------------------
 
 DirectInputClass::~DirectInputClass() = default;
 
 // --------------------------------------------------------------------------------------
-// DirectInput initialisieren
-// Keyboard und Maus initialisieren und Joystick, falls vorhanden
+// Initialize DirectInput
+// initialize keyboard and mouse, and joystick if present
 // --------------------------------------------------------------------------------------
 bool DirectInputClass::Init() {
-#if SDL_VERSION_ATLEAST(2,0,0)
-    if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) < 0)
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD))
         Protokoll << "SDL game controller initialization: " << SDL_GetError() << std::endl;
 
     // Poll input state while keeping the device-change events enabled.
-    SDL_EventState(SDL_JOYAXISMOTION, SDL_IGNORE);
-    SDL_EventState(SDL_JOYBALLMOTION, SDL_IGNORE);
-    SDL_EventState(SDL_JOYHATMOTION, SDL_IGNORE);
-    SDL_EventState(SDL_JOYBUTTONDOWN, SDL_IGNORE);
-    SDL_EventState(SDL_JOYBUTTONUP, SDL_IGNORE);
-    SDL_EventState(SDL_CONTROLLERAXISMOTION, SDL_IGNORE);
-    SDL_EventState(SDL_CONTROLLERBUTTONDOWN, SDL_IGNORE);
-    SDL_EventState(SDL_CONTROLLERBUTTONUP, SDL_IGNORE);
-#endif
+    SDL_SetEventEnabled(SDL_EVENT_JOYSTICK_AXIS_MOTION, false);
+    SDL_SetEventEnabled(SDL_EVENT_JOYSTICK_BALL_MOTION, false);
+    SDL_SetEventEnabled(SDL_EVENT_JOYSTICK_HAT_MOTION, false);
+    SDL_SetEventEnabled(SDL_EVENT_JOYSTICK_BUTTON_DOWN, false);
+    SDL_SetEventEnabled(SDL_EVENT_JOYSTICK_BUTTON_UP, false);
+    SDL_SetEventEnabled(SDL_EVENT_GAMEPAD_AXIS_MOTION, false);
+    SDL_SetEventEnabled(SDL_EVENT_GAMEPAD_BUTTON_DOWN, false);
+    SDL_SetEventEnabled(SDL_EVENT_GAMEPAD_BUTTON_UP, false);
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     TastaturPuffer = SDL_GetKeyboardState(&NumberOfKeys);
-#else
-    TastaturPuffer = SDL_GetKeyState(&NumberOfKeys);
-#endif
-    Protokoll << "DirectInput8 polling for " << NumberOfKeys << " keys!" << std::endl;
+    Protokoll << "SDL3 polling for " << NumberOfKeys << " keys!" << std::endl;
 
-#  if SDL_VERSION_ATLEAST(2,0,2)
     std::string gcdb(g_storage_ext);
     gcdb.append("/data/gamecontrollerdb.txt");
-    int res = SDL_GameControllerAddMappingsFromFile(gcdb.c_str());
+    int res = SDL_AddGamepadMappingsFromFile(gcdb.c_str());
     if (res > 0) {
         Protokoll << "Loaded " << res << " mappings from game controller db" << std::endl;
     }
-#  endif
     RefreshJoysticks();
     return true;
 }
 
 void DirectInputClass::RefreshJoysticks() {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     for (int slot = 0; slot < MAX_JOYSTICKS; ++slot)
         if (Joysticks[slot].Active && !Joysticks[slot].IsAttached())
             Joysticks[slot].Exit(slot);
-#endif
 
     // Retain assigned slots when a gamepad is disconnected or a new pad appears.
-    const int devices = SDL_NumJoysticks();
-    for (int device = 0; device < devices; ++device) {
-#if SDL_VERSION_ATLEAST(2, 0, 6)
-        const SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(device);
-        if (id < 0 || std::any_of(std::begin(Joysticks), std::end(Joysticks), [id](const auto &joystick) {
+    int count = 0;
+    SDL_JoystickID *devices = SDL_GetJoysticks(&count);
+    for (int device = 0; devices && device < count; ++device) {
+        const SDL_JoystickID id = devices[device];
+        auto existing = std::find_if(std::begin(Joysticks), std::end(Joysticks), [id](const auto &joystick) {
             return joystick.Instance() == id;
-        }))
+        });
+        if (existing != std::end(Joysticks)) {
+            // A mapping may be installed after the raw joystick was opened.
+            if (existing->HasControllerMapping() != SDL_IsGamepad(id)) {
+                const int slot = static_cast<int>(existing - std::begin(Joysticks));
+                existing->Exit(slot);
+                existing->Init(id);
+            } else {
+                existing->RefreshBindings();
+            }
             continue;
-#elif SDL_VERSION_ATLEAST(2, 0, 0)
-        if (JoystickFound)
-            break;
-#else
-        if (JoysticksFound > 0)
-            break;
-#endif
+        }
         auto slot = std::find_if(std::begin(Joysticks), std::end(Joysticks), [](const auto &joystick) {
             return !joystick.Active;
         });
         if (slot == std::end(Joysticks))
             break;
-        if (!slot->Init(device))
+        if (!slot->Init(id))
             continue;
 #if defined(GCW)
         if (slot->JoystickName == "linkdev device (Analog 2-axis 8-button 2-hat)") {
@@ -154,6 +146,7 @@ void DirectInputClass::RefreshJoysticks() {
 #endif
     }
 
+    SDL_free(devices);
     JoysticksFound = MAX_JOYSTICKS;
     while (JoysticksFound > 0 && !Joysticks[JoysticksFound - 1].Active)
         --JoysticksFound;
@@ -248,7 +241,7 @@ const DirectJoystickClass &DirectInputClass::MenuJoystick() const {
 }
 
 // --------------------------------------------------------------------------------------
-// DirectInput beenden
+// Ending DirectInput
 // --------------------------------------------------------------------------------------
 
 void DirectInputClass::Exit() {
@@ -263,7 +256,7 @@ void DirectInputClass::Exit() {
 }
 
 // --------------------------------------------------------------------------------------
-// Tasten abfragen und im Puffer speichern
+// Retrieve keys and store them in the buffer
 // --------------------------------------------------------------------------------------
 
 bool DirectInputClass::UpdateTastatur() {
@@ -273,19 +266,20 @@ bool DirectInputClass::UpdateTastatur() {
 
 #if 0
 // --------------------------------------------------------------------------------------
-// Maus abfragen
-// true  = gepuffert
-// false = ungepuffert
+// Mouse query true = buffered false = unbuffered
 // --------------------------------------------------------------------------------------
 
 bool DirectInputClass::UpdateMaus(bool gepuffert) {
     // Position
-    uint8_t buttons = SDL_GetMouseState(&MausX, &MausY);
+    float x, y;
+    const SDL_MouseButtonFlags buttons = SDL_GetMouseState(&x, &y);
+    MausX = static_cast<int>(x);
+    MausY = static_cast<int>(y);
 
     // Buttons
-    MausButtons[0] = ((buttons & SDL_BUTTON(1)) == SDL_BUTTON(1));
-    MausButtons[1] = ((buttons & SDL_BUTTON(2)) == SDL_BUTTON(2));
-    MausButtons[2] = ((buttons & SDL_BUTTON(3)) == SDL_BUTTON(3));
+    MausButtons[0] = ((buttons & SDL_BUTTON_MASK(1)) == SDL_BUTTON_MASK(1));
+    MausButtons[1] = ((buttons & SDL_BUTTON_MASK(2)) == SDL_BUTTON_MASK(2));
+    MausButtons[2] = ((buttons & SDL_BUTTON_MASK(3)) == SDL_BUTTON_MASK(3));
 
     MausX = std::clamp(MausX, 0, RENDERWIDTH);
     MausY = std::clamp(MausY, 0, RENDERHEIGHT);
@@ -294,19 +288,19 @@ bool DirectInputClass::UpdateMaus(bool gepuffert) {
 }
 
 // --------------------------------------------------------------------------------------
-// Keyboard wieder akquirieren (wenn Fenster gewechselt zB)
+// Reacquire Keyboard (if window changed eg)
 // --------------------------------------------------------------------------------------
 
 void DirectInputClass::AcquireKeyboard() {}
 #endif
 
 // --------------------------------------------------------------------------------------
-// Alle Joysticks updaten
+// Update all joysticks
 // --------------------------------------------------------------------------------------
 
 void DirectInputClass::UpdateJoysticks() {
     SDL_PumpEvents();
-    SDL_JoystickUpdate();
+    SDL_UpdateJoysticks();
     for (int i = 0; i < JoysticksFound; ++i) {
         auto &pad = Joysticks[i];
         if (!pad.Active)
@@ -323,7 +317,7 @@ void DirectInputClass::UpdateJoysticks() {
 }
 
 // --------------------------------------------------------------------------------------
-// Checken ob keine Taste mehr gedrückt ist
+// Check if no button is pressed anymore
 // --------------------------------------------------------------------------------------
 
 bool DirectInputClass::AreAllKeysReleased() const {
@@ -335,7 +329,7 @@ bool DirectInputClass::AreAllKeysReleased() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Checken ob irgendeine Taste gedrückt ist
+// Check if any button is pressed
 // --------------------------------------------------------------------------------------
 
 bool DirectInputClass::AnyKeyDown() const {
@@ -343,7 +337,7 @@ bool DirectInputClass::AnyKeyDown() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Checken ob irgendein Button gedrückt ist
+// Check if any button is pressed
 // --------------------------------------------------------------------------------------
 
 bool DirectInputClass::AnyButtonDown() const {

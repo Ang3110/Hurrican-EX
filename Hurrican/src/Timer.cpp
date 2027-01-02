@@ -1,10 +1,8 @@
-// Datei : Timer.cpp
+// File : Timer.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Timer Klasse
-// zum Auslesen/Berechnen der Framerate
-// und zur Synchronisierung der Bewegungen mit der Framerate
+// Timer class for reading/calculating the frame rate and synchronizing the movements with the frame rate
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -21,23 +19,24 @@
 #include "Logdatei.hpp"
 
 // --------------------------------------------------------------------------------------
-// Klassen Funktionen
+// Timer functions
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Konstruktor, setzt diverse Werte auf den Startwert
+// Initialize the frame timer
 // --------------------------------------------------------------------------------------
 
 TimerClass::TimerClass() {
-    aktuelleZeit = 0;  // Aktuelle Zeit auf 0 setzen
-    letzterFrame = 0;  // die des letzten Frames auch
-    maxFPS = 0;        // best mögliche Peformance fordern
+    aktuelleZeit = 0;  // Set current time to 0
+    letzterFrame = 0;  // The last frame also
+    maxFPS = 0;        // Start with no frame rate limit
     vergangeneZeit = 1.0f;
-    vergangeneFrames = 0;       // Gesamtzahl der Frames
-    FPSMinimum = 10000.0f;      // kleinste Framerate setzen
-    FPSMaximum = 0.0f;          // grösste Framerate setzen
-    DurchschnittFramerate = 0;  // durchscnittliche Framerate
-    MoveSpeed = 10.0f;          // so moven wie bei 60 fps
+    vergangeneFrames = 0;
+    aktuelleFramerate = 0.0;
+    FPSMinimum = 10000.0f;
+    FPSMaximum = 0.0f;
+    DurchschnittFramerate = 0;
+    MoveSpeed = 10.0f;          // Move like 60 fps
     SpeedFaktor = 1.0f;
 
     letzterFrame = SDL_GetTicks();
@@ -45,37 +44,38 @@ TimerClass::TimerClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Timer updaten und Zeiten berechnen
+// Update timers and calculate times
 // --------------------------------------------------------------------------------------
 
 void TimerClass::update() {
-    vergangeneFrames++;             // für die Schnittberechnung
-    aktuelleZeit = SDL_GetTicks();  // wir SDL_GetTicks
+    aktuelleZeit = SDL_GetTicks();
+    vergangeneZeit = std::max<std::int64_t>(0, aktuelleZeit - letzterFrame) * ZeitFaktor;
+    letzterFrame = aktuelleZeit;
 
-    vergangeneZeit =
-        (std::max<std::int64_t>(0, aktuelleZeit - letzterFrame)) * ZeitFaktor;  // vergangene Zeit neu setzen
-    letzterFrame = aktuelleZeit;                                                // letzten Frame aktualisieren
+    // Consecutive loading and menu updates can share the same millisecond.
+    // Keep the previous FPS sample and do not advance movement twice.
+    if (vergangeneZeit == 0.0) {
+        SpeedFaktor = 0.0f;
+        return;
+    }
 
-    aktuelleFramerate = 1 / vergangeneZeit;  // Framerate berechnen
-    if (aktuelleFramerate > FPSMaximum)      // neue Maximale Framerate ?
-        FPSMaximum = aktuelleFramerate;
-    if (aktuelleFramerate < FPSMinimum)  // neue Minimale Framerate ?
-        FPSMinimum = aktuelleFramerate;
+    aktuelleFramerate = 1.0 / vergangeneZeit;
+    FPSMaximum = std::max(FPSMaximum, aktuelleFramerate);
+    FPSMinimum = std::min(FPSMinimum, aktuelleFramerate);
+    ++vergangeneFrames;
+    DurchschnittFramerate += (aktuelleFramerate - DurchschnittFramerate) / vergangeneFrames;
 
-    // Durschnitt der Framerates berechnen
-    DurchschnittFramerate = (vergangeneFrames * DurchschnittFramerate + aktuelleFramerate) / (vergangeneFrames + 1);
-
-    // Speedfaktor errechnen
+    // Calculate the speed factor
     SpeedFaktor = static_cast<float>(static_cast<double>(MoveSpeed) * vergangeneZeit);
 
-    // begrenzen
+    // Limitations
     constexpr float MAX_FACTOR = 2.0f;
     if (SpeedFaktor > MAX_FACTOR)
         SpeedFaktor = MAX_FACTOR;
 }
 
 // --------------------------------------------------------------------------------------
-// Warten bis die maximal gesetzte Framerate erreicht ist
+// Wait until the maximum set framerate is reached
 // --------------------------------------------------------------------------------------
 
 void TimerClass::wait() {
@@ -86,13 +86,13 @@ void TimerClass::wait() {
 void TimerClass::wait(int milliseconds) {
     if (milliseconds <= 0)
         return;
-    const auto elapsed = SDL_GetTicks() - static_cast<Uint32>(letzterFrame);
+    const auto elapsed = SDL_GetTicks() - static_cast<Uint64>(letzterFrame);
     if (elapsed < static_cast<Uint32>(milliseconds))
         SDL_Delay(static_cast<Uint32>(milliseconds) - elapsed);
 }
 
 // --------------------------------------------------------------------------------------
-// Neue Movespeed setzen, die durch die FPS geteilt wird
+// Set the base movement speed per second
 // --------------------------------------------------------------------------------------
 
 void TimerClass::SetMoveSpeed(float Wert) {
@@ -100,7 +100,7 @@ void TimerClass::SetMoveSpeed(float Wert) {
 }
 
 // --------------------------------------------------------------------------------------
-// Movespeed zurückliefern
+// Read the base movement speed
 // --------------------------------------------------------------------------------------
 
 float TimerClass::GetMoveSpeed() const {
@@ -108,11 +108,11 @@ float TimerClass::GetMoveSpeed() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Maximum Framerate setzen
+// Set the frame rate limit
 // --------------------------------------------------------------------------------------
 
 void TimerClass::SetMaxFPS(int Wert) {
-    maxFPS = Wert;  // Wert setzen
+    maxFPS = Wert;  // Setting value
 }
 
 int TimerClass::GetMaxFPS() const {
@@ -120,23 +120,23 @@ int TimerClass::GetMaxFPS() const {
 }
 
 // --------------------------------------------------------------------------------------
-// vergangene Zeit in Milli-Sekunden holen
+// Return the time since the previous frame, in seconds
 // --------------------------------------------------------------------------------------
 
 double TimerClass::getElapsed() const {
-    return vergangeneZeit;  // Den Bahnhof in die Luft jagen, was sonst ?
+    return vergangeneZeit;
 }
 
 // --------------------------------------------------------------------------------------
-// Framerate auslesen
+// Read the current frame rate
 // --------------------------------------------------------------------------------------
 
 double TimerClass::getFrameRate() const {
-    return (aktuelleFramerate);  // Framerate berechnen und zurückgeben
+    return (aktuelleFramerate);  // Calculate Framerate and Return
 }
 
 // --------------------------------------------------------------------------------------
-// Minimale Framerate auslesen
+// Read the minimum frame rate
 // --------------------------------------------------------------------------------------
 
 double TimerClass::getMinFrameRate() const {
@@ -144,7 +144,7 @@ double TimerClass::getMinFrameRate() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Maximale Framerate auslesen
+// Read the maximum frame rate
 // --------------------------------------------------------------------------------------
 
 double TimerClass::getMaxFrameRate() const {
@@ -152,7 +152,7 @@ double TimerClass::getMaxFrameRate() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Durchschnittliche FPS auslesen
+// Read average FPS
 // --------------------------------------------------------------------------------------
 
 double TimerClass::getAverageFPS() const {
@@ -160,7 +160,7 @@ double TimerClass::getAverageFPS() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Wert holen, mit dem die Bewegungen verrechnet werden
+// Get value with which the movements are calculated
 // --------------------------------------------------------------------------------------
 float TimerClass::getSpeedFactor() const {
     return SpeedFaktor;
@@ -174,17 +174,18 @@ void TimerClass::setSpeedFactor(float Wert) {
 }
 
 // --------------------------------------------------------------------------------------
-// Max und Min FPS resetten
+// Max and Min FPS reset
 // --------------------------------------------------------------------------------------
 
 void TimerClass::resetMaxMinFPS() {
     FPSMaximum = 0.0f;
     FPSMinimum = 10000.0f;
+    vergangeneFrames = 0;
     DurchschnittFramerate = aktuelleFramerate;
 }
 
 // --------------------------------------------------------------------------------------
-// Max und Min und Durchschnitts FPS in Logdatei sichern
+// Save Max and Min and average FPS in log file
 // --------------------------------------------------------------------------------------
 
 void TimerClass::WriteLogValues() {

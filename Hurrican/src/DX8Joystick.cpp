@@ -9,7 +9,6 @@
 
 namespace {
 constexpr Uint16 rumble[] = {20000, 40000, 60000, 30000};
-constexpr int RAW_START = 7;
 constexpr int RAW_ENTER = 0;
 constexpr int RAW_BACK = 1;
 constexpr int RAW_DELETE = 4;
@@ -54,31 +53,23 @@ DirectJoystickClass::DirectJoystickClass()
 DirectJoystickClass::~DirectJoystickClass() = default;
 
 void DirectJoystickClass::ForceFeedbackEffect(int nr, RumbleStrength strength, float intensity) const {
-#if SDL_VERSION_ATLEAST(2, 0, 9)
     const int level = static_cast<int>(strength);
     if (IsAttached() && CanForceFeedback && level > 0 && level < static_cast<int>(RumbleStrength::Count) &&
         nr >= 0 && nr < static_cast<int>(std::size(rumble))) {
         const auto amplitude = static_cast<Uint16>(rumble[nr] * std::clamp(intensity, 0.0f, 1.0f) * level / static_cast<int>(RumbleStrength::High));
-        SDL_JoystickRumble(lpDIJoystick, amplitude, amplitude, 100 * (nr + 1));
+        SDL_RumbleJoystick(lpDIJoystick, amplitude, amplitude, 100 * (nr + 1));
     }
-#endif
 }
 
 void DirectJoystickClass::StopForceFeedbackEffect(int) const {
-#if SDL_VERSION_ATLEAST(2, 0, 9)
     if (IsAttached() && CanForceFeedback)
-        SDL_JoystickRumble(lpDIJoystick, 0, 0, 0);
-#endif
+        SDL_RumbleJoystick(lpDIJoystick, 0, 0, 0);
 }
 
-bool DirectJoystickClass::Init(int joy) {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    if (SDL_IsGameController(joy))
-        controller = SDL_GameControllerOpen(joy);
-    lpDIJoystick = controller ? SDL_GameControllerGetJoystick(controller) : SDL_JoystickOpen(joy);
-#else
-    lpDIJoystick = SDL_JoystickOpen(joy);
-#endif
+bool DirectJoystickClass::Init(SDL_JoystickID joy) {
+    if (SDL_IsGamepad(joy))
+        controller = SDL_OpenGamepad(joy);
+    lpDIJoystick = controller ? SDL_GetGamepadJoystick(controller) : SDL_OpenJoystick(joy);
 
     if (!lpDIJoystick) {
         Protokoll << "Cannot open joystick " << joy << ": " << SDL_GetError() << std::endl;
@@ -86,40 +77,78 @@ bool DirectJoystickClass::Init(int joy) {
     }
 
     Active = true;
-    NumButtons = std::clamp(SDL_JoystickNumButtons(lpDIJoystick), 0, MAX_RAW_JOYSTICKBUTTONS);
-    NumAxis = SDL_JoystickNumAxes(lpDIJoystick);
-    NumHats = SDL_JoystickNumHats(lpDIJoystick);
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    instance = SDL_JoystickInstanceID(lpDIJoystick);
-    const char *name = controller ? SDL_GameControllerName(controller) : SDL_JoystickName(lpDIJoystick);
-#else
-    const char *name = SDL_JoystickName(joy);
-#endif
+    NumButtons = std::clamp(SDL_GetNumJoystickButtons(lpDIJoystick), 0, MAX_RAW_JOYSTICKBUTTONS);
+    NumAxis = SDL_GetNumJoystickAxes(lpDIJoystick);
+    NumHats = SDL_GetNumJoystickHats(lpDIJoystick);
+    instance = SDL_GetJoystickID(lpDIJoystick);
+    const char *name = controller ? SDL_GetGamepadName(controller) : SDL_GetJoystickName(lpDIJoystick);
     JoystickName = name ? name : "Joystick";
 
-#if SDL_VERSION_ATLEAST(2, 0, 18)
-    CanForceFeedback = SDL_JoystickHasRumble(lpDIJoystick) == SDL_TRUE;
-#elif SDL_VERSION_ATLEAST(2, 0, 9)
-    CanForceFeedback = SDL_JoystickRumble(lpDIJoystick, 0, 0, 0) == 0;
-#endif
+    CanForceFeedback = SDL_GetBooleanProperty(SDL_GetJoystickProperties(lpDIJoystick),
+                                              SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false);
+    RefreshBindings();
     Protokoll << "Joystick " << joy << ": " << JoystickName
               << (HasControllerMapping() ? " (SDL game controller)" : " (raw joystick)") << std::endl;
     return true;
 }
 
-void DirectJoystickClass::Exit(int) {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    if (controller) {
-        SDL_GameControllerClose(controller);
-        controller = nullptr;
-    } else
+// Older profiles store raw button numbers. Cache the mapping on open/remap
+// so polling and rendering controller prompts never allocate per frame.
+void DirectJoystickClass::RefreshBindings() {
+    rawButtons.fill(-1);
+    rawAxes.reset();
+    pauseButton = -1;
+    pausePair = {-1, -1};
+    pairReady = pairHeld = false;
+    if (!controller) {
+#if defined(GCW)
+        if (JoystickName == "GCW Zero") {
+            pauseButton = 5;
+            return;
+        }
 #endif
-    if (lpDIJoystick) {
-        SDL_JoystickClose(lpDIJoystick);
+        // Raw button 8 is a trigger on some Linux pads. Keep it bindable.
+        if (NumButtons >= 6) pausePair = {4, 5};
+        else if (NumButtons >= 2) pausePair = {0, 1};
+        return;
     }
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    instance = -1;
-#endif
+
+    if (SDL_GamepadHasButton(controller, SDL_GAMEPAD_BUTTON_START)) {
+        pauseButton = ControllerButton(SDL_GAMEPAD_BUTTON_START);
+    } else if (SDL_GamepadHasButton(controller, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) &&
+               SDL_GamepadHasButton(controller, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
+        pausePair = {ControllerButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER),
+                     ControllerButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)};
+    } else if (SDL_GamepadHasButton(controller, SDL_GAMEPAD_BUTTON_SOUTH) &&
+               SDL_GamepadHasButton(controller, SDL_GAMEPAD_BUTTON_EAST)) {
+        pausePair = {ControllerButton(SDL_GAMEPAD_BUTTON_SOUTH), ControllerButton(SDL_GAMEPAD_BUTTON_EAST)};
+    } else if (NumButtons >= 2) {
+        pausePair = {0, 1};
+    }
+
+    int count = 0;
+    auto **bindings = SDL_GetGamepadBindings(controller, &count);
+    for (int i = 0; bindings && i < count; ++i) {
+        const auto &entry = *bindings[i];
+        if (entry.input_type == SDL_GAMEPAD_BINDTYPE_BUTTON && entry.output_type == SDL_GAMEPAD_BINDTYPE_BUTTON)
+            rawButtons[entry.output.button] = entry.input.button;
+        if (entry.input_type == SDL_GAMEPAD_BINDTYPE_AXIS && entry.output_type == SDL_GAMEPAD_BINDTYPE_AXIS)
+            rawAxes.set(entry.output.axis.axis);
+    }
+    SDL_free(bindings);
+}
+
+void DirectJoystickClass::Exit(int) {
+    if (controller) {
+        SDL_CloseGamepad(controller);
+        controller = nullptr;
+    } else if (lpDIJoystick) {
+        SDL_CloseJoystick(lpDIJoystick);
+    }
+    instance = 0;
+    pauseButton = -1;
+    pausePair = {-1, -1};
+    pairHeld = pairReady = false;
     lpDIJoystick = nullptr;
     Active = false;
     CanForceFeedback = false;
@@ -134,19 +163,11 @@ void DirectJoystickClass::Exit(int) {
 }
 
 bool DirectJoystickClass::HasControllerMapping() const {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     return controller != nullptr;
-#else
-    return false;
-#endif
 }
 
 bool DirectJoystickClass::IsAttached() const {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    return Active && SDL_JoystickGetAttached(lpDIJoystick);
-#else
-    return Active;
-#endif
+    return Active && SDL_JoystickConnected(lpDIJoystick);
 }
 
 bool DirectJoystickClass::Update(float deadzone) {
@@ -156,67 +177,81 @@ bool DirectJoystickClass::Update(float deadzone) {
     directions.fill(SDL_HAT_CENTERED);
 
     if (!IsAttached()) {
+        pairHeld = pairReady = false;
         JoystickX = JoystickY = 0;
         JoystickPOV = -1;
         return false;
     }
 
     for (int i = 0; i < NumButtons; ++i)
-        buttons[i] = SDL_JoystickGetButton(lpDIJoystick, i) != 0;
+        buttons[i] = SDL_GetJoystickButton(lpDIJoystick, i) != 0;
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     if (controller) {
-        static_assert(SDL_CONTROLLER_BUTTON_MAX <= CONTROLLER_LT - CONTROLLER_BUTTON_BASE);
-        for (int i = 0; i < SDL_CONTROLLER_BUTTON_MAX; ++i) {
-            auto button = static_cast<SDL_GameControllerButton>(i);
-            buttons[ControllerButton(button)] = SDL_GameControllerGetButton(controller, button) != 0;
+        static_assert(SDL_GAMEPAD_BUTTON_COUNT <= CONTROLLER_LT - CONTROLLER_BUTTON_BASE);
+        for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i) {
+            auto button = static_cast<SDL_GamepadButton>(i);
+            buttons[ControllerButton(button)] = SDL_GetGamepadButton(controller, button) != 0;
         }
-        buttons[CONTROLLER_LT] = TriggerPressed(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERLEFT), wasLT);
-        buttons[CONTROLLER_RT] = TriggerPressed(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT), wasRT);
+        buttons[CONTROLLER_LT] = TriggerPressed(SDL_GetGamepadAxis(controller, SDL_GAMEPAD_AXIS_LEFT_TRIGGER), wasLT);
+        buttons[CONTROLLER_RT] = TriggerPressed(SDL_GetGamepadAxis(controller, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER), wasRT);
 
         // Old configuration files store trigger axes as buttons appended after the physical ones.
         int legacy = NumButtons;
-        if (legacy < MAX_RAW_JOYSTICKBUTTONS &&
-            SDL_GameControllerGetBindForAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERLEFT).bindType == SDL_CONTROLLER_BINDTYPE_AXIS)
+        if (legacy < MAX_RAW_JOYSTICKBUTTONS && rawAxes[SDL_GAMEPAD_AXIS_LEFT_TRIGGER])
             buttons[legacy++] = buttons[CONTROLLER_LT];
-        if (legacy < MAX_RAW_JOYSTICKBUTTONS &&
-            SDL_GameControllerGetBindForAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT).bindType == SDL_CONTROLLER_BINDTYPE_AXIS)
+        if (legacy < MAX_RAW_JOYSTICKBUTTONS && rawAxes[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER])
             buttons[legacy] = buttons[CONTROLLER_RT];
 
-        JoystickX = StickAxis(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTX), deadzone);
-        JoystickY = StickAxis(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTY), deadzone);
+        JoystickX = StickAxis(SDL_GetGamepadAxis(controller, SDL_GAMEPAD_AXIS_LEFTX), deadzone);
+        JoystickY = StickAxis(SDL_GetGamepadAxis(controller, SDL_GAMEPAD_AXIS_LEFTY), deadzone);
 
         Uint8 dpad = SDL_HAT_CENTERED;
-        if (buttons[ControllerButton(SDL_CONTROLLER_BUTTON_DPAD_UP)])    dpad |= SDL_HAT_UP;
-        if (buttons[ControllerButton(SDL_CONTROLLER_BUTTON_DPAD_DOWN)])  dpad |= SDL_HAT_DOWN;
-        if (buttons[ControllerButton(SDL_CONTROLLER_BUTTON_DPAD_LEFT)])  dpad |= SDL_HAT_LEFT;
-        if (buttons[ControllerButton(SDL_CONTROLLER_BUTTON_DPAD_RIGHT)]) dpad |= SDL_HAT_RIGHT;
+        if (buttons[ControllerButton(SDL_GAMEPAD_BUTTON_DPAD_UP)])    dpad |= SDL_HAT_UP;
+        if (buttons[ControllerButton(SDL_GAMEPAD_BUTTON_DPAD_DOWN)])  dpad |= SDL_HAT_DOWN;
+        if (buttons[ControllerButton(SDL_GAMEPAD_BUTTON_DPAD_LEFT)])  dpad |= SDL_HAT_LEFT;
+        if (buttons[ControllerButton(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)]) dpad |= SDL_HAT_RIGHT;
         JoystickPOV = HatAngle(dpad);
         directions[static_cast<int>(PadDirectionSource::DPad)] = dpad;
         directions[static_cast<int>(PadDirectionSource::LeftStick)] = StickDirections(JoystickX, JoystickY);
         directions[static_cast<int>(PadDirectionSource::RightStick)] = StickDirections(
-            StickAxis(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTX), deadzone),
-            StickAxis(SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTY), deadzone));
+            StickAxis(SDL_GetGamepadAxis(controller, SDL_GAMEPAD_AXIS_RIGHTX), deadzone),
+            StickAxis(SDL_GetGamepadAxis(controller, SDL_GAMEPAD_AXIS_RIGHTY), deadzone));
+        UpdatePausePair();
         return true;
     }
-#endif
 
     if (NumAxis >= 2) {
-        JoystickX = StickAxis(SDL_JoystickGetAxis(lpDIJoystick, 0), deadzone);
-        JoystickY = StickAxis(SDL_JoystickGetAxis(lpDIJoystick, 1), deadzone);
+        JoystickX = StickAxis(SDL_GetJoystickAxis(lpDIJoystick, 0), deadzone);
+        JoystickY = StickAxis(SDL_GetJoystickAxis(lpDIJoystick, 1), deadzone);
     }
     if (NumAxis >= 4)
         directions[static_cast<int>(PadDirectionSource::RightStick)] = StickDirections(
-            StickAxis(SDL_JoystickGetAxis(lpDIJoystick, 2), deadzone),
-            StickAxis(SDL_JoystickGetAxis(lpDIJoystick, 3), deadzone));
+            StickAxis(SDL_GetJoystickAxis(lpDIJoystick, 2), deadzone),
+            StickAxis(SDL_GetJoystickAxis(lpDIJoystick, 3), deadzone));
     // On unmapped six-axis pads the two triggers follow the two sticks.
-    if (NumAxis >= 6)
-        buttons[CONTROLLER_RT] = TriggerPressed(SDL_JoystickGetAxis(lpDIJoystick, 5), wasRT);
-    const Uint8 dpad = NumHats > 0 ? SDL_JoystickGetHat(lpDIJoystick, 0) : SDL_HAT_CENTERED;
+    if (NumAxis >= 6) {
+        buttons[CONTROLLER_LT] = TriggerPressed(SDL_GetJoystickAxis(lpDIJoystick, 4), wasLT);
+        buttons[CONTROLLER_RT] = TriggerPressed(SDL_GetJoystickAxis(lpDIJoystick, 5), wasRT);
+    }
+    const Uint8 dpad = NumHats > 0 ? SDL_GetJoystickHat(lpDIJoystick, 0) : SDL_HAT_CENTERED;
     JoystickPOV = HatAngle(dpad);
     directions[static_cast<int>(PadDirectionSource::DPad)] = dpad;
     directions[static_cast<int>(PadDirectionSource::LeftStick)] = StickDirections(JoystickX, JoystickY);
+    UpdatePausePair();
     return true;
+}
+
+void DirectJoystickClass::UpdatePausePair() {
+    if (pausePair[0] < 0 || !buttons[pausePair[0]] || !buttons[pausePair[1]]) {
+        pairReady = pairHeld = false;
+        return;
+    }
+    const Uint64 now = SDL_GetTicks();
+    if (!pairHeld) {
+        pairHeld = true;
+        pairStarted = now;
+    }
+    pairReady = now - pairStarted >= 600;
 }
 
 bool DirectJoystickClass::DirectionPressed(int binding) const {
@@ -270,101 +305,84 @@ const char *DirectJoystickClass::DirectionName(int binding) {
 }
 
 bool DirectJoystickClass::ButtonPressed(int binding) const {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     if (!controller) {
         // Keep sensible out-of-the-box bindings for joysticks with no SDL controller mapping.
         switch (binding) {
-            case ControllerButton(SDL_CONTROLLER_BUTTON_A):             binding = 0; break;
-            case CONTROLLER_RT:                                         binding = 1; break;
-            case CONTROLLER_LT:                                         binding = 2; break;
-            case ControllerButton(SDL_CONTROLLER_BUTTON_Y):             binding = 3; break;
-            case ControllerButton(SDL_CONTROLLER_BUTTON_X):             binding = 4; break;
-            case ControllerButton(SDL_CONTROLLER_BUTTON_BACK):          binding = 8; break;
-            case ControllerButton(SDL_CONTROLLER_BUTTON_LEFTSHOULDER):  binding = 5; break;
-            case ControllerButton(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER): binding = 6; break;
+            case ControllerButton(SDL_GAMEPAD_BUTTON_SOUTH):             binding = 0; break;
+            case CONTROLLER_RT: if (NumAxis < 6) binding = 1; break;
+            case CONTROLLER_LT: if (NumAxis < 6) binding = 2; break;
+            case ControllerButton(SDL_GAMEPAD_BUTTON_NORTH):             binding = 3; break;
+            case ControllerButton(SDL_GAMEPAD_BUTTON_WEST):             binding = 4; break;
+            case ControllerButton(SDL_GAMEPAD_BUTTON_BACK):          binding = 8; break;
+            case ControllerButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER):  binding = 5; break;
+            case ControllerButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER): binding = 6; break;
             default: break;
         }
     }
-#endif
     return binding >= 0 && binding < MAX_JOYSTICKBUTTONS && buttons[binding];
 }
 
 int DirectJoystickClass::PressedBinding() const {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
+    if (buttons[CONTROLLER_LT]) return CONTROLLER_LT;
+    if (buttons[CONTROLLER_RT]) return CONTROLLER_RT;
     if (controller) {
-        if (buttons[CONTROLLER_LT]) return CONTROLLER_LT;
-        if (buttons[CONTROLLER_RT]) return CONTROLLER_RT;
-        for (int i = 0; i < SDL_CONTROLLER_BUTTON_MAX; ++i) {
-            if (i == SDL_CONTROLLER_BUTTON_START || i == SDL_CONTROLLER_BUTTON_GUIDE ||
-                (i >= SDL_CONTROLLER_BUTTON_DPAD_UP && i <= SDL_CONTROLLER_BUTTON_DPAD_RIGHT))
+        for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i) {
+            if (i == SDL_GAMEPAD_BUTTON_START || i == SDL_GAMEPAD_BUTTON_GUIDE ||
+                (i >= SDL_GAMEPAD_BUTTON_DPAD_UP && i <= SDL_GAMEPAD_BUTTON_DPAD_RIGHT))
                 continue;
             if (buttons[CONTROLLER_BUTTON_BASE + i])
                 return CONTROLLER_BUTTON_BASE + i;
         }
         return -1;
     }
-#endif
     for (int i = 0; i < NumButtons; ++i)
-        if (i != RAW_START && buttons[i])
+        if (i != pauseButton && buttons[i])
             return i;
     return -1;
 }
 
 bool DirectJoystickClass::HasNintendoLayout() const {
-#if SDL_VERSION_ATLEAST(2, 0, 12)
     if (controller) {
-        const auto type = SDL_GameControllerGetType(controller);
-        if (type == SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO) return true;
-#if SDL_VERSION_ATLEAST(2, 24, 0)
-        return type == SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT ||
-               type == SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT || type == SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR;
-#endif
+        const auto type = SDL_GetGamepadType(controller);
+        if (type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO) return true;
+        return type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT ||
+               type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT || type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR;
     }
-#endif
     return false;
 }
 
 bool DirectJoystickClass::HasPlayStationLayout() const {
-#if SDL_VERSION_ATLEAST(2, 0, 14)
     if (controller) {
-        const auto type = SDL_GameControllerGetType(controller);
-        return type == SDL_CONTROLLER_TYPE_PS3 || type == SDL_CONTROLLER_TYPE_PS4 || type == SDL_CONTROLLER_TYPE_PS5;
+        const auto type = SDL_GetGamepadType(controller);
+        return type == SDL_GAMEPAD_TYPE_PS3 || type == SDL_GAMEPAD_TYPE_PS4 || type == SDL_GAMEPAD_TYPE_PS5;
     }
-#endif
     return false;
 }
 
 PlayStationSymbol DirectJoystickClass::FaceButtonSymbol(int binding) const {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     if (binding < 0 || !HasPlayStationLayout())
         return PlayStationSymbol::None;
 
-    constexpr std::pair<SDL_GameControllerButton, PlayStationSymbol> faceButtons[] = {
-        {SDL_CONTROLLER_BUTTON_A, PlayStationSymbol::Cross},
-        {SDL_CONTROLLER_BUTTON_B, PlayStationSymbol::Circle},
-        {SDL_CONTROLLER_BUTTON_X, PlayStationSymbol::Square},
-        {SDL_CONTROLLER_BUTTON_Y, PlayStationSymbol::Triangle},
+    constexpr std::pair<SDL_GamepadButton, PlayStationSymbol> faceButtons[] = {
+        {SDL_GAMEPAD_BUTTON_SOUTH, PlayStationSymbol::Cross},
+        {SDL_GAMEPAD_BUTTON_EAST, PlayStationSymbol::Circle},
+        {SDL_GAMEPAD_BUTTON_WEST, PlayStationSymbol::Square},
+        {SDL_GAMEPAD_BUTTON_NORTH, PlayStationSymbol::Triangle},
     };
     for (const auto &[button, symbol] : faceButtons) {
         if (binding == ControllerButton(button))
             return symbol;
-        if (binding < MAX_RAW_JOYSTICKBUTTONS) {
-            const auto raw = SDL_GameControllerGetBindForButton(controller, button);
-            if (raw.bindType == SDL_CONTROLLER_BINDTYPE_BUTTON && raw.value.button == binding)
-                return symbol;
-        }
+        if (binding < MAX_RAW_JOYSTICKBUTTONS && rawButtons[button] == binding)
+            return symbol;
     }
-#endif
     return PlayStationSymbol::None;
 }
 
 const char *DirectJoystickClass::BindingName(int binding) const {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     if (controller && binding >= 0 && binding < MAX_RAW_JOYSTICKBUTTONS) {
-        for (int i = 0; i < SDL_CONTROLLER_BUTTON_MAX; ++i) {
-            const auto btn = static_cast<SDL_GameControllerButton>(i);
-            const auto raw = SDL_GameControllerGetBindForButton(controller, btn);
-            if (raw.bindType == SDL_CONTROLLER_BINDTYPE_BUTTON && raw.value.button == binding) {
+        for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i) {
+            const auto btn = static_cast<SDL_GamepadButton>(i);
+            if (rawButtons[btn] == binding) {
                 binding = ControllerButton(btn);
                 break;
             }
@@ -372,14 +390,14 @@ const char *DirectJoystickClass::BindingName(int binding) const {
     }
     if (HasNintendoLayout()) {
         switch (binding) {
-            case ControllerButton(SDL_CONTROLLER_BUTTON_A): return "B";
-            case ControllerButton(SDL_CONTROLLER_BUTTON_B): return "A";
-            case ControllerButton(SDL_CONTROLLER_BUTTON_X): return "Y";
-            case ControllerButton(SDL_CONTROLLER_BUTTON_Y): return "X";
-            case ControllerButton(SDL_CONTROLLER_BUTTON_START): return "+";
-            case ControllerButton(SDL_CONTROLLER_BUTTON_BACK): return "-";
-            case ControllerButton(SDL_CONTROLLER_BUTTON_LEFTSHOULDER): return "L";
-            case ControllerButton(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER): return "R";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_SOUTH): return "B";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_EAST): return "A";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_WEST): return "Y";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_NORTH): return "X";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_START): return "+";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_BACK): return "-";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER): return "L";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER): return "R";
             case CONTROLLER_LT: return "ZL";
             case CONTROLLER_RT: return "ZR";
             default: break;
@@ -394,84 +412,69 @@ const char *DirectJoystickClass::BindingName(int binding) const {
     }
     if (HasPlayStationLayout()) {
         switch (binding) {
-            case ControllerButton(SDL_CONTROLLER_BUTTON_START):
-#if SDL_VERSION_ATLEAST(2, 0, 14)
-                return SDL_GameControllerGetType(controller) == SDL_CONTROLLER_TYPE_PS3 ? "Start" : "Options";
-#else
-                return "Start";
-#endif
-            case ControllerButton(SDL_CONTROLLER_BUTTON_BACK):
-#if SDL_VERSION_ATLEAST(2, 0, 14)
-                return SDL_GameControllerGetType(controller) == SDL_CONTROLLER_TYPE_PS3 ? "Select" :
-                       SDL_GameControllerGetType(controller) == SDL_CONTROLLER_TYPE_PS5 ? "Create" : "Share";
-#else
-                return "Select";
-#endif
-            case ControllerButton(SDL_CONTROLLER_BUTTON_LEFTSTICK):    return "L3";
-            case ControllerButton(SDL_CONTROLLER_BUTTON_RIGHTSTICK):   return "R3";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_START):
+                return SDL_GetGamepadType(controller) == SDL_GAMEPAD_TYPE_PS3 ? "Start" : "Options";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_BACK):
+                return SDL_GetGamepadType(controller) == SDL_GAMEPAD_TYPE_PS3 ? "Select" :
+                       SDL_GetGamepadType(controller) == SDL_GAMEPAD_TYPE_PS5 ? "Create" : "Share";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_LEFT_STICK):    return "L3";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_RIGHT_STICK):   return "R3";
             case CONTROLLER_LT:                                        return "L2";
             case CONTROLLER_RT:                                        return "R2";
-            case ControllerButton(SDL_CONTROLLER_BUTTON_LEFTSHOULDER): return "L1";
-            case ControllerButton(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER):return "R1";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER): return "L1";
+            case ControllerButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER):return "R1";
             default: break;
         }
     }
     switch (binding) {
         case CONTROLLER_LT:                                         return "LT";
         case CONTROLLER_RT:                                         return "RT";
-        case ControllerButton(SDL_CONTROLLER_BUTTON_A):             return "A";
-        case ControllerButton(SDL_CONTROLLER_BUTTON_B):             return "B";
-        case ControllerButton(SDL_CONTROLLER_BUTTON_X):             return "X";
-        case ControllerButton(SDL_CONTROLLER_BUTTON_Y):             return "Y";
-        case ControllerButton(SDL_CONTROLLER_BUTTON_START):
-#if SDL_VERSION_ATLEAST(2, 0, 12)
-            if (controller && SDL_GameControllerGetType(controller) == SDL_CONTROLLER_TYPE_XBOX360)
+        case ControllerButton(SDL_GAMEPAD_BUTTON_SOUTH):             return "A";
+        case ControllerButton(SDL_GAMEPAD_BUTTON_EAST):             return "B";
+        case ControllerButton(SDL_GAMEPAD_BUTTON_WEST):             return "X";
+        case ControllerButton(SDL_GAMEPAD_BUTTON_NORTH):             return "Y";
+        case ControllerButton(SDL_GAMEPAD_BUTTON_START):
+            if (controller && SDL_GetGamepadType(controller) == SDL_GAMEPAD_TYPE_XBOX360)
                 return "Start";
-#endif
             return "Menu";
-        case ControllerButton(SDL_CONTROLLER_BUTTON_BACK):
-#if SDL_VERSION_ATLEAST(2, 0, 12)
-            if (controller && SDL_GameControllerGetType(controller) == SDL_CONTROLLER_TYPE_XBOX360)
+        case ControllerButton(SDL_GAMEPAD_BUTTON_BACK):
+            if (controller && SDL_GetGamepadType(controller) == SDL_GAMEPAD_TYPE_XBOX360)
                 return "Back";
-#endif
             return "View";
-        case ControllerButton(SDL_CONTROLLER_BUTTON_LEFTSTICK):     return "LS click";
-        case ControllerButton(SDL_CONTROLLER_BUTTON_RIGHTSTICK):    return "RS click";
-        case ControllerButton(SDL_CONTROLLER_BUTTON_LEFTSHOULDER):  return "LB";
-        case ControllerButton(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER): return "RB";
+        case ControllerButton(SDL_GAMEPAD_BUTTON_LEFT_STICK):     return "LS click";
+        case ControllerButton(SDL_GAMEPAD_BUTTON_RIGHT_STICK):    return "RS click";
+        case ControllerButton(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER):  return "LB";
+        case ControllerButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER): return "RB";
         default: break;
     }
-    if (binding >= CONTROLLER_BUTTON_BASE && binding < CONTROLLER_BUTTON_BASE + SDL_CONTROLLER_BUTTON_MAX)
-        return SDL_GameControllerGetStringForButton(static_cast<SDL_GameControllerButton>(binding - CONTROLLER_BUTTON_BASE));
-#endif
+    if (binding >= CONTROLLER_BUTTON_BASE && binding < CONTROLLER_BUTTON_BASE + SDL_GAMEPAD_BUTTON_COUNT)
+        return SDL_GetGamepadStringForButton(static_cast<SDL_GamepadButton>(binding - CONTROLLER_BUTTON_BASE));
     return nullptr;
 }
 
 int DirectJoystickClass::MenuBinding(MenuPadButton action) const {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     if (controller) {
         switch (action) {
-            case MenuPadButton::Select: return ControllerButton(HasNintendoLayout() ? SDL_CONTROLLER_BUTTON_B : SDL_CONTROLLER_BUTTON_A);
-            case MenuPadButton::Back:   return ControllerButton(HasNintendoLayout() ? SDL_CONTROLLER_BUTTON_A : SDL_CONTROLLER_BUTTON_B);
+            case MenuPadButton::Select: return ControllerButton(HasNintendoLayout() ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH);
+            case MenuPadButton::Back:   return ControllerButton(HasNintendoLayout() ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST);
             // In Credits the south button advances and the east button goes back.
-            case MenuPadButton::CreditsForward: return ControllerButton(SDL_CONTROLLER_BUTTON_A);
-            case MenuPadButton::CreditsBack:    return ControllerButton(SDL_CONTROLLER_BUTTON_B);
-            case MenuPadButton::Remove: return ControllerButton(SDL_CONTROLLER_BUTTON_Y);
-            case MenuPadButton::Pause:  return ControllerButton(SDL_CONTROLLER_BUTTON_START);
-            case MenuPadButton::View:   return ControllerButton(SDL_CONTROLLER_BUTTON_BACK);
+            case MenuPadButton::CreditsForward: return ControllerButton(SDL_GAMEPAD_BUTTON_SOUTH);
+            case MenuPadButton::CreditsBack:    return ControllerButton(SDL_GAMEPAD_BUTTON_EAST);
+            case MenuPadButton::Remove: return ControllerButton(SDL_GAMEPAD_BUTTON_NORTH);
+            case MenuPadButton::Pause:  return pauseButton;
+            case MenuPadButton::View:   return ControllerButton(SDL_GAMEPAD_BUTTON_BACK);
             // Follow the printed X and Y on Nintendo pads, as we do for A and B.
-            case MenuPadButton::Erase:  return ControllerButton(HasNintendoLayout() ? SDL_CONTROLLER_BUTTON_Y : SDL_CONTROLLER_BUTTON_X);
-            case MenuPadButton::Space:  return ControllerButton(HasNintendoLayout() ? SDL_CONTROLLER_BUTTON_X : SDL_CONTROLLER_BUTTON_Y);
+            case MenuPadButton::Erase:  return ControllerButton(HasNintendoLayout() ? SDL_GAMEPAD_BUTTON_NORTH : SDL_GAMEPAD_BUTTON_WEST);
+            case MenuPadButton::Space:  return ControllerButton(HasNintendoLayout() ? SDL_GAMEPAD_BUTTON_WEST : SDL_GAMEPAD_BUTTON_NORTH);
             case MenuPadButton::Submit:
-                if (SDL_GameControllerGetBindForAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT).bindType != SDL_CONTROLLER_BINDTYPE_NONE)
+                if (SDL_GamepadHasAxis(controller, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER))
                     return CONTROLLER_RT;
                 // A pad with no trigger can still submit using the right shoulder.
-                if (SDL_GameControllerGetBindForButton(controller, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER).bindType != SDL_CONTROLLER_BINDTYPE_NONE)
-                    return ControllerButton(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+                if (SDL_GamepadHasButton(controller, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER))
+                    return ControllerButton(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
                 return -1;
         }
     }
-#endif
     switch (action) {
         case MenuPadButton::CreditsForward:
         case MenuPadButton::Select: return RAW_ENTER;
@@ -485,11 +488,7 @@ int DirectJoystickClass::MenuBinding(MenuPadButton action) const {
             if (NumAxis >= 6) return CONTROLLER_RT;
             // Leave Start, Select, and the four face shortcuts available.
             return NumButtons >= 6 ? 5 : (NumButtons == 5 ? 2 : -1);
-        case MenuPadButton::Pause:
-#if defined(GCW)
-            if (JoystickName == "GCW Zero") return 5;
-#endif
-            return RAW_START;
+        case MenuPadButton::Pause:  return pauseButton;
     }
     return RAW_BACK;
 }
@@ -497,6 +496,8 @@ int DirectJoystickClass::MenuBinding(MenuPadButton action) const {
 bool DirectJoystickClass::MenuButtonPressed(MenuPadButton action) const {
     // Menu bindings already describe this pad. The gameplay fallback for
     // unmapped RT is raw button 1, which means Back in the console.
+    if (action == MenuPadButton::Pause)
+        return ButtonStartPressed();
     const int binding = MenuBinding(action);
     return binding >= 0 && buttons[binding];
 }
@@ -506,11 +507,9 @@ bool DirectJoystickClass::ButtonEnterPressed() const {
 }
 
 bool DirectJoystickClass::ButtonEscapePressed(MenuPadButton action) const {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    if (controller && buttons[ControllerButton(SDL_CONTROLLER_BUTTON_BACK)])
+    if (controller && buttons[ControllerButton(SDL_GAMEPAD_BUTTON_BACK)])
         return true;
-#endif
-    return buttons[MenuBinding(action)];
+    return MenuButtonPressed(action);
 }
 
 bool DirectJoystickClass::ButtonDeletePressed() const {
@@ -518,5 +517,5 @@ bool DirectJoystickClass::ButtonDeletePressed() const {
 }
 
 bool DirectJoystickClass::ButtonStartPressed() const {
-    return buttons[MenuBinding(MenuPadButton::Pause)];
+    return pauseButton >= 0 ? buttons[pauseButton] : pairReady;
 }

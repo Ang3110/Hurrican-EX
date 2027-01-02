@@ -1,8 +1,8 @@
-// Datei : GetKeyName.hpp
+// File : GetKeyName.hpp
 
 //---------------------------------------------------------------------------------------
 //
-// Erleichtert das Abfragen von Tasten-Namen mit DInput
+// Look up keyboard key names
 // von Jörg Matthias Winterstein
 //
 // (c) 2002 Poke53280
@@ -12,7 +12,7 @@
 //---------------------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------------------
-// Funktions-Prototypen
+// Functional prototypes
 //---------------------------------------------------------------------------------------
 
-const char *GetKeyName(int DIK_Code);  // Liefert den Namen der angegebenen Taste zurück
+const char *GetKeyName(int DIK_Code);  // Returns the name of the specified button

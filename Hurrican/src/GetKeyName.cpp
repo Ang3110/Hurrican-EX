@@ -1,8 +1,8 @@
-// Datei : GetKeyName.cpp
+// File : GetKeyName.cpp
 
 //---------------------------------------------------------------------------------------
 //
-// Erleichtert das Abfragen von Tasten-Namen mit DInput
+// Look up keyboard key names
 // von Jörg Matthias Winterstein
 //
 // (c) 2002 Poke53280
@@ -12,23 +12,19 @@
 //---------------------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------------------
-// Include-Dateien
+// Include files
 //---------------------------------------------------------------------------------------
 
-#include "GetKeyName.hpp"  // Unser Header =)
+#include "GetKeyName.hpp"  // Local header
 #include "DX8Input.hpp"
 
 //---------------------------------------------------------------------------------------
-// Funktion		: GetKeyName
-// Beschreibung : Liefert einen String mit dem Names des als Parameter übergebenen
-//				  DirectInput Keyboard Scan Codes zurück
+// Function: GetKeyName
+// Description : Delivers a string with the name of the parameter passed
+//				  DirectInput Keyboard Scan Codes Back
 //---------------------------------------------------------------------------------------
 
 const char *GetKeyName(int DIK_Code) {
 // DKS - Now, we use SDL's names - The game originally assumed a German keyboard
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     return SDL_GetKeyName(static_cast<SDL_Keycode>(DIK_Code));
-#else
-    return SDL_GetKeyName(static_cast<SDLKey>(DIK_Code));
-#endif  // SDL_VERSION_ATLEAST(2,0,0)
 }

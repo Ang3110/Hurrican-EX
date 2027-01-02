@@ -1,4 +1,4 @@
-// Datei : Main.hpp
+// File : Main.hpp
 
 // --------------------------------------------------------------------------------------
 //
@@ -50,8 +50,8 @@ struct sCommandLineParams {
 // Defines
 // --------------------------------------------------------------------------------------
 
-#define WIN_32_LEAN_AND_MEAN                    // MFC abschalten
-#define WINDOWCLASSNAME "HurricanWindowsClass"  // Name der Windows-Klasse
+#define WIN_32_LEAN_AND_MEAN                    // Turn off MFC
+#define WINDOWCLASSNAME "HurricanWindowsClass"  // Name of the Windows class
 
 constexpr int SCREENWIDTH = 640;
 constexpr int SCREENHEIGHT = 480;
@@ -70,15 +70,15 @@ constexpr int RENDERHEIGHT = 480;
 #endif
 
 // --------------------------------------------------------------------------------------
-// Prototypen von Funktionen
+// Functional prototypes
 // --------------------------------------------------------------------------------------
 
-bool GameInit();  // Spiel vor  dem Cracktro initialisieren
-bool GameInit2(bool mouseActive = true);    // Spiel nach dem Cracktro initialisieren
-bool GameExit();                            // Spiel de-initialisieren
+bool GameInit();  // Initialize the game before the cracktro
+bool GameInit2(bool mouseActive = true);    // Initialize the game after the cracktro
+bool GameExit();                            // De-initialize the game
 void ProcessEvents();
 bool SaveDisplaySettings(const DisplaySettings &settings);
-bool Heartbeat();                           // Haupt Game Loop
+bool Heartbeat();                           // Main Game Loop
 
 // DKS - I made a separate set of spritesheets with blue coloring for Player 2, so these
 //      are no longer necessary and have been disabled:
@@ -92,14 +92,14 @@ void StartIntro();
 
 extern int WINDOWWIDTH;
 extern int WINDOWHEIGHT;
-extern sCommandLineParams CommandLineParams;  // Externer Paramter?
+extern sCommandLineParams CommandLineParams;  // External parameters?
 
 extern std::string g_storage_ext;  // Where data files (levels, graphics, music, etc) for the game are stored (read)
 extern std::string g_config_ext;   // Where configuration files are written (-DKS) (write)
 extern std::string g_save_ext;     // Where high scores and save games are written (-DKS) (write)
 
 #ifndef NDEBUG
-void ShowDebugInfo();  // Allen möglichen Kram anzeigen
+void ShowDebugInfo();  // Show all kinds of stuff
 #endif
 
 // DKS - Added FPS reporting:

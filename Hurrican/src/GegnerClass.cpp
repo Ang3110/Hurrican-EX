@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------
-// Klasse für die Gegner und Klasse für die Linked List der Gegner
+// Class for enemies and class for the Linked List of enemies
 // --------------------------------------------------------------------------------------
 
 #include "GegnerClass.hpp"
@@ -11,7 +11,7 @@
 #include <memory>
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerClass::GegnerClass() :
@@ -44,12 +44,12 @@ GegnerClass::GegnerClass() :
     ForceLight(false),
     BackGround(false)
 {
-    // Ziel zufällig wählen
+    // Choose a random destination
     pAim = ChooseAim();
 }
 
 // --------------------------------------------------------------------------------------
-// Destruktor
+// Destructor
 // --------------------------------------------------------------------------------------
 
 void GegnerClass::RegisterHit(PlayerClass *source) {
@@ -70,7 +70,7 @@ GegnerClass::~GegnerClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Testen, ob der Gegner die Spieler berührt hat
+// Test whether the enemy has touched the players
 // --------------------------------------------------------------------------------------
 
 void GegnerClass::TestDamagePlayers(float dam, bool destroy) {
@@ -84,7 +84,7 @@ void GegnerClass::TestDamagePlayers(float dam, bool destroy) {
 }
 
 // --------------------------------------------------------------------------------------
-// Gegner explodiert
+// Handle the enemy explosion
 // --------------------------------------------------------------------------------------
 
 void GegnerClass::GegnerExplode() {
@@ -94,14 +94,14 @@ void GegnerClass::GegnerExplode() {
 }
 
 // --------------------------------------------------------------------------------------
-// Gegner nur rendern. Entweder per Standard oder per eigener Drawroutine
+// Only render enemies, either by standard or by their own draw routine
 // --------------------------------------------------------------------------------------
 
 void GegnerClass::Render(bool secondView) {
     if (!Active && !FollowsGameplayView())
         return;
 
-    // Nicht auf Screen? Dann nicht rendern ;)
+    // Not on screen? then not render ;
     const bool visible = IsOnScreen(TileEngine.ViewLeft(), TileEngine.ViewRight(), TileEngine.ViewHeight());
     if (!secondView)
         DrawnInFirstView = visible;
@@ -116,11 +116,11 @@ void GegnerClass::Render(bool secondView) {
     AdvanceDrawEffects = !secondView || !DrawnInFirstView;
     int Anim = AnimPhase;
 
-    // Gegner kuckt in die andere Richtung ?
+    // Your enemy is going in the other direction?
     bool mirrored = (BlickRichtung == DirectionEnum::RECHTS);
 
     D3DCOLOR Color;
-    if (GegnerArt == DIAMANT)  // Diamant
+    if (GegnerArt == DIAMANT)  // Diamonds
         Color = 0xFFFFFFFF;
     else {
         if (ChangeLight == true)
@@ -129,7 +129,7 @@ void GegnerClass::Render(bool secondView) {
             Color = 0xFFFFFFFF;
     }
 
-    // Gegner rendern (einige bekommen ne Extra Wurst)
+    // Render enemies (some get an extra sausage)
     if (Handlung != GEGNER::NOTVISIBLE) {
         // Brighten the existing draw once, keeping opaque limbs and cutouts intact.
         const bool hit = DamageTaken > 0.0f;
@@ -144,7 +144,7 @@ void GegnerClass::Render(bool secondView) {
                                                        static_cast<float>(yPos - TileEngine.YOffset), Anim, Color,
                                                        mirrored);
         }
-        // DAS ist die Extrawurst =)
+        // THIS is the extra sausage =
         else if (OwnDraw == true)
             DoDraw();
 
@@ -158,7 +158,7 @@ void GegnerClass::Render(bool secondView) {
 
 // DKS - made compilation dependent
 #ifndef NDEBUG
-    // Im Debug Mode noch den Abstand zum Spieler anzeigen
+    // In debug mode still display the distance to the player
     if (DebugMode == true) {
         std::string Buffer = std::to_string(PlayerAbstand());
         pMenuFont->DrawText(static_cast<float>(xPos - TileEngine.XOffset), static_cast<float>(yPos - TileEngine.YOffset), Buffer.c_str(), 0xFFFFFFFF);
@@ -167,7 +167,7 @@ void GegnerClass::Render(bool secondView) {
 }
 
 // --------------------------------------------------------------------------------------
-// Gegner auf Grenzen checken usw
+// Check enemies on borders, etc.
 // --------------------------------------------------------------------------------------
 
 namespace {
@@ -394,8 +394,8 @@ bool GegnerClass::Run() {
         Activate();
     }
 
-    // Ist der Gegner überhaupt schon aktiviert worden, also im Screen gewesen ?
-    // Oder ist es ein Eisstachel, der sich immer bewegt
+    // Has the enemy already been activated, i.e. in the screen?
+    // Or is it an ice sting that always moves
     if (Active == true || GegnerArt == EISSTACHEL) {
         const auto terrain = GroundMovementFor(GegnerArt);
         const bool groundMovement = terrain != GroundMovement::None;
@@ -417,32 +417,32 @@ bool GegnerClass::Run() {
             }
         }
 
-        // "KI" kann man es zwar nicht nennen, aber wir führen es trotzdem aus ;)
+        // "AI" can not be called it, but we still carry it out ;
         DoKI();
 
-        // Muss der Gegner garnicht bewegt oder angezeigt werden, weil es zB ein Trigger ist ?
+        // Does the enemy not have to be moved or displayed because it is e.g. a trigger?
         //
         if (DontMove == true)
             return false;
 
-        // Animationsphasen checken
+        // Checking Animation Phases
         if (AnimStart < 0 || AnimPhase < 0) {
             AnimStart = 0;
         }
 
-        // pAim wechseln?
+        // Change pAim?
         if (TimeToChange > 0.0f)
             TimeToChange -= Timer.sync(1.0f);
 
-        // Feststellen welche Blockarten um den Gegner herum existieren
+        // Determine which block types exist around the enemy
         if (!groundMovement)
             UpdateTileContacts();
 
-        // Geschwindigkeit anpassen
+        // Adjusting speed
         xSpeed += Timer.sync(xAcc);
         ySpeed += Timer.sync(yAcc);
 
-        // Bewegen (nur, wenn keine Wand im Weg ist)
+        // Move only if the path is clear
         //
         if (groundMovement) {
             // Resolve the actual movement before the enemy can end up inside a floor tile.
@@ -464,7 +464,7 @@ bool GegnerClass::Run() {
                 yPos += Timer.sync(ySpeed);
         }
 
-        // Level verlassen ?
+        // Leaving the level?
         //
         // The tower dragon turns beyond the visible edge, which can be
         // outside the map on ultrawide screens.
@@ -474,21 +474,21 @@ bool GegnerClass::Run() {
              yPos + rect.bottom < 0.0f || yPos > TileEngine.LEVELPIXELSIZE_Y))
             Energy = 0.0f;
 
-        // Gegner Energie abziehen, wenn der Spieler ein Rad ist
+        // Drawing off enemy energy if the player is a wheel
         for (int p = 0; p < NUMPLAYERS; p++) {
             if ((Player[p].Handlung == PlayerActionEnum::RADELN ||
                     Player[p].Handlung == PlayerActionEnum::RADELN_FALL) &&
                     Destroyable == true &&
                     SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos,
                                 Player[p].CollideRect) == true) {
-                Energy -= Timer.sync(10.0f);  // Energie abziehen
+                Energy -= Timer.sync(10.0f);  // extracting energy
 
-                // blinken lassen, wenn noch nicht blinkt
+                // Blinking if not yet blinking
                 if (DamageTaken <= 0.0f)
                     RegisterHit(&Player[p]);
 
                 if (Player[p].WheelMode == false)
-                    Player[p].Armour -= Timer.sync(3.0f);  // Spieler verliert Rad Energie
+                    Player[p].Armour -= Timer.sync(3.0f);  // Player loses wheel energy
 
                 // Hit Sound
                 // DKS - Added function WaveIsPlaying() to SoundManagerClass:
@@ -516,7 +516,7 @@ bool GegnerClass::Run() {
             Activate();
     }
 
-    // Positionen sichern
+    // Secure positions
     //
     xPosOld = xPos;
     yPosOld = yPos;
@@ -525,7 +525,7 @@ bool GegnerClass::Run() {
 }
 
 // --------------------------------------------------------------------------------------
-// Abstand zwischen Gegner und Spieler berechnen und zurückliefern
+// Calculate and return distance between enemy and player
 // --------------------------------------------------------------------------------------
 
 int GegnerClass::PlayerAbstand(bool both) const {
@@ -555,7 +555,7 @@ int GegnerClass::PlayerAbstand(bool both) const {
 }
 
 // --------------------------------------------------------------------------------------
-// Horizontaler Abstand zwischen Gegner und Spieler berechnen und zurückliefern
+// Calculate and return horizontal distance between enemy and player
 // --------------------------------------------------------------------------------------
 
 int GegnerClass::PlayerAbstandHoriz(PlayerClass *pTarget) const {
@@ -571,7 +571,7 @@ int GegnerClass::PlayerAbstandHoriz(PlayerClass *pTarget) const {
 }
 
 // --------------------------------------------------------------------------------------
-// Vertikaler Abstand zwischen Gegner und Spieler berechnen und zurückliefern
+// Calculate and return vertical distance between enemy and player
 // --------------------------------------------------------------------------------------
 
 int GegnerClass::PlayerAbstandVert(PlayerClass *pTarget) const {
@@ -587,12 +587,12 @@ int GegnerClass::PlayerAbstandVert(PlayerClass *pTarget) const {
 }
 
 // --------------------------------------------------------------------------------------
-// Feststellen ob der Spieler auf einem Gegner steht (der als Plattform in Frage kommt)
+// Determine if the player is on an enemy (who is considered a platform)
 // --------------------------------------------------------------------------------------
 
 PlayerClass *GegnerClass::PlattformTest(RECT_struct rect) {
     PlayerClass *landing = nullptr;
-    // Spieler steht auf dem Gegner
+    // The player stands on the enemy
     //
     for (int p = 0; p < NUMPLAYERS; p++) {
         if (!CoopPlayerReady(Player[p]) || Player[p].OnDrone() || (Player[p].NoClip && Player[p].FreeFlight())) {
@@ -613,7 +613,7 @@ PlayerClass *GegnerClass::PlattformTest(RECT_struct rect) {
                 rider.yspeed = 10.0f;
             }
 
-            // Runtergefallen ?
+            // Dropped?
             //
             if (Player[p].xpos + Player[p].CollideRect.left > xPos + rect.right ||
                 Player[p].xpos + Player[p].CollideRect.right < xPos + rect.left)
@@ -642,16 +642,16 @@ PlayerClass *GegnerClass::PlattformTest(RECT_struct rect) {
 }
 
 // --------------------------------------------------------------------------------------
-// Gegner schiebt Spieler beiseite
+// Enemy pushes players aside
 // --------------------------------------------------------------------------------------
 
 void GegnerClass::Wegschieben(RECT_struct rect, float dam) {
-    // Testen, ob der Spieler den Gegner berührt hat
+    // Test whether the player has touched the enemy
     //
     for (int i = 0; i < NUMPLAYERS; i++)
         if (!Player[i].NoClip && SpriteCollision(xPos, yPos, rect, Player[i].xpos, Player[i].ypos, Player[i].CollideRect) &&
             Player[i].AufPlattform != this) {
-            // Spieler als Rad ? Dann abprallen
+            // Player as a wheel? Then bounce off
             if (Player[i].Handlung == PlayerActionEnum::RADELN ||
                     Player[i].Handlung == PlayerActionEnum::RADELN_FALL) {
                 if (Player[i].xpos < xPos)
@@ -660,12 +660,12 @@ void GegnerClass::Wegschieben(RECT_struct rect, float dam) {
                     Player[i].Blickrichtung = DirectionEnum::RECHTS;
             }
 
-            // Sonst Energie abziehen
+            // Otherwise draw energy
             else {
                 if (dam > 0.0f)
                     Player[i].DamagePlayer(Timer.sync(dam));
 
-                // Spieler wegschieben
+                // Pushing players away
                 if (Player[i].xpos + 35 < xPos + rect.left + (rect.right - rect.left) / 2 &&
                     !(TileEngine.BlockLinks(Player[i].xpos, Player[i].ypos, Player[i].xpos, Player[i].ypos,
                                             Player[i].CollideRect) &
@@ -688,33 +688,33 @@ void GegnerClass::Wegschieben(RECT_struct rect, float dam) {
 }
 
 // --------------------------------------------------------------------------------------
-// Einfache Animation im Loop
+// Simple animation in the loop
 // --------------------------------------------------------------------------------------
 
 void GegnerClass::SimpleAnimation(bool backward) {
-    // Animieren
-    if (AnimEnde > 0)  // Soll überhaupt animiert werden ?
+    // Animate
+    if (AnimEnde > 0)  // Should I be animated at all?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;  // Dann wieder auf Null setzen
+            AnimCount = 0;  // Reset the counter
 
             if (backward) {
-                AnimPhase--;                 // Und nächste Animationsphase
-                if (AnimPhase <= AnimStart)  // Animation von zu Ende	?
-                    AnimPhase = AnimEnde;    // Dann wieder von vorne beginnen
+                AnimPhase--;                 // Advance to the next animation frame
+                if (AnimPhase <= AnimStart)  // Has the animation finished?
+                    AnimPhase = AnimEnde;    // Restart the animation
             } else {
-                AnimPhase++;                // Und nächste Animationsphase
-                if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                    AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+                AnimPhase++;                // Advance to the next animation frame
+                if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                    AnimPhase = AnimStart;  // Restart the animation
             }
         }
-    }  // animieren
+    }  // Animate
 }  // SimpleAnmation
 
 // --------------------------------------------------------------------------------------
-// An der Wand umdrehen
+// Turning around on the wall
 // --------------------------------------------------------------------------------------
 
 void GegnerClass::TurnonWall() {
@@ -727,7 +727,7 @@ void GegnerClass::TurnonWall() {
 }  // TurnonWall
 
 // --------------------------------------------------------------------------------------
-// Umdrehen, wenn angeschoßen
+// Turn around when shot.
 // --------------------------------------------------------------------------------------
 
 bool GegnerClass::TurnonShot() {
@@ -751,7 +751,7 @@ bool GegnerClass::TurnonShot() {
 }  // TurnonShot
 
 // --------------------------------------------------------------------------------------
-// Gegner grade sichtbar?
+// Your enemies are visible?
 // --------------------------------------------------------------------------------------
 
 bool GegnerClass::IsOnScreen() const {
@@ -780,17 +780,17 @@ bool GegnerClass::IsOnScreen(float left, float right, int height) const {
 }
 
 // --------------------------------------------------------------------------------------
-// GegnerListClass Funktionen
+// OpponentListClass functions
 // --------------------------------------------------------------------------------------
 
 void GegnerListClass::LoadSprites() {
-    // Flamme der Drone laden
+    // Flame of the Drone Loading
     DroneFlame.LoadImage("droneflame.png", 164, 46, 82, 46, 2, 1);
 
-    // Knarre der Zitrone laden
+    // Loading guns of lemon
     DroneGun.LoadImage("Zitronestiel.png", 15, 63, 15, 63, 1, 1);
 
-    // Gegner, die in jedem Level vorkommen, laden
+    // Enemies that occur in each level load
     //
     pGegnerGrafix[POWERBLOCK] = new DirectGraphicsSprite();
     pGegnerGrafix[ONEUP] = new DirectGraphicsSprite();
@@ -804,26 +804,26 @@ void GegnerListClass::LoadSprites() {
     pGegnerGrafix[EXTRAS]->LoadImage("extras.png", 312, 24, 24, 24, 13, 1);
     pGegnerGrafix[PUNISHER]->LoadImage("punisher.png", 1020, 850, 170, 170, 6, 5);
 
-    // Gegner-Rects festlegen
+    // Setting enemy rects
     // BonusBlock
     GegnerRect[POWERBLOCK].left = 0;
     GegnerRect[POWERBLOCK].right = 40;
     GegnerRect[POWERBLOCK].top = 0;
     GegnerRect[POWERBLOCK].bottom = 40;
 
-    // Extra-Leben
+    // Extra life
     GegnerRect[ONEUP].left = 0;
     GegnerRect[ONEUP].right = 40;
     GegnerRect[ONEUP].top = 0;
     GegnerRect[ONEUP].bottom = 36;
 
-    // Diamant
+    // Diamonds
     GegnerRect[DIAMANT].left = 0;
     GegnerRect[DIAMANT].right = 29;
     GegnerRect[DIAMANT].top = 0;
     GegnerRect[DIAMANT].bottom = 29;
 
-    // Extras laden
+    // Loading extras
     GegnerRect[EXTRAS].left = 0;
     GegnerRect[EXTRAS].right = 24;
     GegnerRect[EXTRAS].top = 0;
@@ -841,139 +841,139 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[WALKER].top = 10;
     GegnerRect[WALKER].bottom = 45;
 
-    // Geschützturm
+    // Gun tower
     GegnerRect[GUNTOWER].left = 0;
     GegnerRect[GUNTOWER].right = 60;
     GegnerRect[GUNTOWER].top = 0;
     GegnerRect[GUNTOWER].bottom = 40;
 
-    // Spinnenbombe
+    // Spider bomb
     GegnerRect[SPIDERBOMB].left = 0;
     GegnerRect[SPIDERBOMB].right = 50;
     GegnerRect[SPIDERBOMB].top = 0;
     GegnerRect[SPIDERBOMB].bottom = 34;
 
-    // Piranha
+    // Piranha’
     GegnerRect[PIRANHA].left = 0;
     GegnerRect[PIRANHA].right = 45;
     GegnerRect[PIRANHA].top = 0;
     GegnerRect[PIRANHA].bottom = 29;
 
-    // Stahlmuecke
+    // Steel muzzle
     GegnerRect[STAHLMUECKE].left = 0;
     GegnerRect[STAHLMUECKE].right = 34;
     GegnerRect[STAHLMUECKE].top = 0;
     GegnerRect[STAHLMUECKE].bottom = 35;
 
-    // Deckenturm
+    // ceiling tower
     GegnerRect[DECKENTURM].left = 0;
     GegnerRect[DECKENTURM].right = 38;
     GegnerRect[DECKENTURM].top = 0;
     GegnerRect[DECKENTURM].bottom = 40;
 
-    // Deckenkrabbe
+    // Ceiling crab
     GegnerRect[DECKENKRABBE].left = 20;
     GegnerRect[DECKENKRABBE].right = 50;
     GegnerRect[DECKENKRABBE].top = 5;
     GegnerRect[DECKENKRABBE].bottom = 34;
 
-    // Stampfstein
+    // Stamped stone
     GegnerRect[STAMPFSTEIN].left = 2;
     GegnerRect[STAMPFSTEIN].right = 78;
     GegnerRect[STAMPFSTEIN].top = 165;
     GegnerRect[STAMPFSTEIN].bottom = 244;
 
-    // Lavamann
+    // Lava creature
     GegnerRect[LAVAMANN].left = 5;
     GegnerRect[LAVAMANN].right = 35;
     GegnerRect[LAVAMANN].top = 5;
     GegnerRect[LAVAMANN].bottom = 50;
 
-    // Lavamann
+    // Lava creature
     GegnerRect[PUNISHER].left = 40;
     GegnerRect[PUNISHER].right = 130;
     GegnerRect[PUNISHER].top = 20;
     GegnerRect[PUNISHER].bottom = 120;
 
-    // Stachel-Kugel klein
+    // Smooth-spawned ball
     GegnerRect[KUGELKLEIN].left = 4;
     GegnerRect[KUGELKLEIN].right = 26;
     GegnerRect[KUGELKLEIN].top = 4;
     GegnerRect[KUGELKLEIN].bottom = 26;
 
-    // Stachel-Kugel medium
+    // Stinged-ball medium
     GegnerRect[KUGELMEDIUM].left = 8;
     GegnerRect[KUGELMEDIUM].right = 37;
     GegnerRect[KUGELMEDIUM].top = 8;
     GegnerRect[KUGELMEDIUM].bottom = 37;
 
-    // Stachel-Kugel groß
+    // Large spiked ball
     GegnerRect[KUGELGROSS].left = 12;
     GegnerRect[KUGELGROSS].right = 48;
     GegnerRect[KUGELGROSS].top = 12;
     GegnerRect[KUGELGROSS].bottom = 48;
 
-    // Stachel-Kugel riesig
+    // Huge-spherical sphere
     GegnerRect[KUGELRIESIG].left = 16;
     GegnerRect[KUGELRIESIG].right = 74;
     GegnerRect[KUGELRIESIG].top = 16;
     GegnerRect[KUGELRIESIG].bottom = 74;
 
-    // Deckenkrabbler
+    // Ceiling crawlers
     GegnerRect[KRABBLEROBEN].left = 0;
     GegnerRect[KRABBLEROBEN].right = 50;
     GegnerRect[KRABBLEROBEN].top = 0;
     GegnerRect[KRABBLEROBEN].bottom = 75;
 
-    // Wandkrabbler links
+    // Wall crawler left
     GegnerRect[KRABBLERLINKS].left = 0;
     GegnerRect[KRABBLERLINKS].right = 40;
     GegnerRect[KRABBLERLINKS].top = 10;
     GegnerRect[KRABBLERLINKS].bottom = 50;
 
-    // Wandkrabbler rechts
+    // Wall crawler on the right
     GegnerRect[KRABBLERRECHTS].left = 0;
     GegnerRect[KRABBLERRECHTS].right = 75;
     GegnerRect[KRABBLERRECHTS].top = 0;
     GegnerRect[KRABBLERRECHTS].bottom = 50;
 
-    // Augen Extra
+    // Eyes Extra
     GegnerRect[AUGE].left = 8;
     GegnerRect[AUGE].right = 52;
     GegnerRect[AUGE].top = 0;
     GegnerRect[AUGE].bottom = 26;
 
-    // Qualle
+    // Jellyfish
     GegnerRect[QUALLE].left = 4;
     GegnerRect[QUALLE].right = 36;
     GegnerRect[QUALLE].top = 8;
     GegnerRect[QUALLE].bottom = 52;
 
-    // Fallender Felsblock
+    // Falling boulder
     GegnerRect[FALLINGROCK].left = 0;
     GegnerRect[FALLINGROCK].right = 80;
     GegnerRect[FALLINGROCK].top = 0;
     GegnerRect[FALLINGROCK].bottom = 40;
 
-    // Bröckelnder Felsblock
+    // Rocky rock
     GegnerRect[BROCKELROCK].left = 0;
     GegnerRect[BROCKELROCK].right = 80;
     GegnerRect[BROCKELROCK].top = 0;
     GegnerRect[BROCKELROCK].bottom = 40;
 
-    // Roboraupe
+    // Robot caterpillar
     GegnerRect[ROBORAUPE].left = 20;
     GegnerRect[ROBORAUPE].right = 70;
     GegnerRect[ROBORAUPE].top = 10;
     GegnerRect[ROBORAUPE].bottom = 35;
 
-    // Stalagtit
+    // stalagtite
     GegnerRect[STALAGTIT].left = 0;
     GegnerRect[STALAGTIT].right = 40;
     GegnerRect[STALAGTIT].top = 0;
     GegnerRect[STALAGTIT].bottom = 80;
 
-    // Raketenwerfer
+    // Rocket launchers
     GegnerRect[RAKETENWERFER].left = 0;
     GegnerRect[RAKETENWERFER].right = 45;
     GegnerRect[RAKETENWERFER].top = 0;
@@ -985,37 +985,37 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[SWIMWALKER].top = 5;
     GegnerRect[SWIMWALKER].bottom = 40;
 
-    // Flugsack
+    // Flight drone
     GegnerRect[FLUGSACK].left = 5;
     GegnerRect[FLUGSACK].right = 75;
     GegnerRect[FLUGSACK].top = 5;
     GegnerRect[FLUGSACK].bottom = 65;
 
-    // ReitFlugsack
+    // Horse riding bag
     GegnerRect[REITFLUGSACK].left = 5;
     GegnerRect[REITFLUGSACK].right = 75;
     GegnerRect[REITFLUGSACK].top = 5;
     GegnerRect[REITFLUGSACK].bottom = 65;
 
-    // EisStachel
+    // Ice stings
     GegnerRect[EISSTACHEL].left = 20;
     GegnerRect[EISSTACHEL].right = 85;
     GegnerRect[EISSTACHEL].top = 10;
     GegnerRect[EISSTACHEL].bottom = 70;
 
-    // SkiWalker
+    // Skiwalkers
     GegnerRect[SKIWALKER].left = 0;
     GegnerRect[SKIWALKER].right = 65;
     GegnerRect[SKIWALKER].top = 0;
     GegnerRect[SKIWALKER].bottom = 38;
 
-    // FlugKanone
+    // Flight gun
     GegnerRect[FLUGKANONE].left = 5;
     GegnerRect[FLUGKANONE].right = 60;
     GegnerRect[FLUGKANONE].top = 4;
     GegnerRect[FLUGKANONE].bottom = 40;
 
-    // SnowBombe
+    // SnowBomb
     GegnerRect[SNOWBOMBE].left = 25;
     GegnerRect[SNOWBOMBE].right = 55;
     GegnerRect[SNOWBOMBE].top = 15;
@@ -1033,7 +1033,7 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[BOULDER].top = 5;
     GegnerRect[BOULDER].bottom = 50;
 
-    // StelzSack
+    // Stelz-Sack
     GegnerRect[STELZSACK].left = 20;
     GegnerRect[STELZSACK].right = 80;
     GegnerRect[STELZSACK].top = 5;
@@ -1069,31 +1069,31 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[LAVABALL].top = 15;
     GegnerRect[LAVABALL].bottom = 45;
 
-    // Fette Spinne
+    // large spider
     GegnerRect[FETTESPINNE].left = 4;
     GegnerRect[FETTESPINNE].right = 100;
     GegnerRect[FETTESPINNE].top = 12;
     GegnerRect[FETTESPINNE].bottom = 69;
 
-    // Eiermann
+    // Egg manure
     GegnerRect[EIERMANN].left = 10;
     GegnerRect[EIERMANN].right = 50;
     GegnerRect[EIERMANN].top = 10;
     GegnerRect[EIERMANN].bottom = 66;
 
-    // Wand Kannone
+    // Wall cannon
     GegnerRect[WANDKANNONE].left = 0;
     GegnerRect[WANDKANNONE].right = 41;
     GegnerRect[WANDKANNONE].top = 4;
     GegnerRect[WANDKANNONE].bottom = 28;
 
-    // Kleiner Stern
+    // Small star
     GegnerRect[STARSMALL].left = 2;
     GegnerRect[STARSMALL].right = 38;
     GegnerRect[STARSMALL].top = 2;
     GegnerRect[STARSMALL].bottom = 38;
 
-    // Großer Stern
+    // Great star
     GegnerRect[STARBIG].left = 10;
     GegnerRect[STARBIG].right = 70;
     GegnerRect[STARBIG].top = 10;
@@ -1111,187 +1111,187 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[DRONE].top = 5;
     GegnerRect[DRONE].bottom = 75;
 
-    // NeuFisch
+    // Newfish
     GegnerRect[NEUFISCH].left = 5;
     GegnerRect[NEUFISCH].right = 85;
     GegnerRect[NEUFISCH].top = 5;
     GegnerRect[NEUFISCH].bottom = 68;
 
-    // Feuerpflanze
+    // Fire plant
     GegnerRect[PFLANZE].left = 15;
     GegnerRect[PFLANZE].right = 95;
     GegnerRect[PFLANZE].top = 20;
     GegnerRect[PFLANZE].bottom = 90;
 
-    // Sitterbombe
+    // Sitter bomb
     GegnerRect[SPITTERBOMBE].left = 2;
     GegnerRect[SPITTERBOMBE].right = 27;
     GegnerRect[SPITTERBOMBE].top = 0;
     GegnerRect[SPITTERBOMBE].bottom = 50;
 
-    // Wespennest
+    // Wasp nest
     GegnerRect[NEST].left = 8;
     GegnerRect[NEST].right = 52;
     GegnerRect[NEST].top = 8;
     GegnerRect[NEST].bottom = 60;
 
-    // SchienenViech
+    // RailsBird
     GegnerRect[SCHIENENVIECH].left = 0;
     GegnerRect[SCHIENENVIECH].right = 49;
     GegnerRect[SCHIENENVIECH].top = 0;
     GegnerRect[SCHIENENVIECH].bottom = 40;
 
-    // WasserMine
+    // Watermine
     GegnerRect[WASSERMINE].left = 15;
     GegnerRect[WASSERMINE].right = 45;
     GegnerRect[WASSERMINE].top = 10;
     GegnerRect[WASSERMINE].bottom = 46;
 
-    // Fledermaus
+    // Bat
     GegnerRect[FLEDERMAUS].left = 4;
     GegnerRect[FLEDERMAUS].right = 46;
     GegnerRect[FLEDERMAUS].top = 5;
     GegnerRect[FLEDERMAUS].bottom = 45;
 
-    // Kletter Spinner
+    // Climbing spinners
     GegnerRect[CLIMBSPIDER].left = 5;
     GegnerRect[CLIMBSPIDER].right = 45;
     GegnerRect[CLIMBSPIDER].top = 5;
     GegnerRect[CLIMBSPIDER].bottom = 30;
 
-    // Feuerspuckende Kletter Spinner
+    // Fire-spitting climbers spinners
     GegnerRect[FIRESPIDER].left = 5;
     GegnerRect[FIRESPIDER].right = 75;
     GegnerRect[FIRESPIDER].top = 5;
     GegnerRect[FIRESPIDER].bottom = 50;
 
-    // Die fette fliegende Ballerdrone
+    // The large Flying Ballerdrone
     GegnerRect[BALLERDRONE].left = 5;
     GegnerRect[BALLERDRONE].right = 85;
     GegnerRect[BALLERDRONE].top = 10;
     GegnerRect[BALLERDRONE].bottom = 60;
 
-    // Der Madenkotzende Schwabbel
+    // The maggot-puking tail
     GegnerRect[SCHWABBEL].left = 5;
     GegnerRect[SCHWABBEL].right = 55;
     GegnerRect[SCHWABBEL].top = 20;
     GegnerRect[SCHWABBEL].bottom = 60;
 
-    // Die fette Rakete im Flugsack Level
+    // The large Rocket in the flight drone Level
     GegnerRect[BIGROCKET].left = 20;
     GegnerRect[BIGROCKET].right = 53;
     GegnerRect[BIGROCKET].top = 10;
     GegnerRect[BIGROCKET].bottom = 290;
 
-    // Der runterfallende Eiszapfen
+    // The falling icicle
     GegnerRect[EISZAPFEN].left = 0;
     GegnerRect[EISZAPFEN].right = 30;
     GegnerRect[EISZAPFEN].top = 0;
     GegnerRect[EISZAPFEN].bottom = 80;
 
-    // Die Wandkrabbe
+    // The wall crab
     GegnerRect[WANDKRABBE].left = 0;
     GegnerRect[WANDKRABBE].right = 32;
     GegnerRect[WANDKRABBE].top = 0;
     GegnerRect[WANDKRABBE].bottom = 70;
 
-    // Der Abfangjaeger
+    // The interceptor
     GegnerRect[JAEGER].left = 5;
     GegnerRect[JAEGER].right = 65;
     GegnerRect[JAEGER].top = 5;
     GegnerRect[JAEGER].bottom = 48;
 
-    // Die Rakete an der Wand
+    // The Rocket on the Wall
     GegnerRect[SIDEROCKET].left = 2;
     GegnerRect[SIDEROCKET].right = 38;
     GegnerRect[SIDEROCKET].top = 2;
     GegnerRect[SIDEROCKET].bottom = 16;
 
-    // Die kleine fiese Drone
+    // The little nasty drone
     GegnerRect[FIESEDRONE].left = 4;
     GegnerRect[FIESEDRONE].right = 46;
     GegnerRect[FIESEDRONE].top = 4;
     GegnerRect[FIESEDRONE].bottom = 46;
 
-    // Der Schleimboller
+    // The slime-bolster
     GegnerRect[SCHLEIMBOLLER].left = 15;
     GegnerRect[SCHLEIMBOLLER].right = 45;
     GegnerRect[SCHLEIMBOLLER].top = 15;
     GegnerRect[SCHLEIMBOLLER].bottom = 55;
 
-    // Der Alien Schleimboller
+    // The alien slimeboller
     GegnerRect[SCHLEIMALIEN].left = 10;
     GegnerRect[SCHLEIMALIEN].right = 50;
     GegnerRect[SCHLEIMALIEN].top = 10;
     GegnerRect[SCHLEIMALIEN].bottom = 50;
 
-    // Der Schleimboller mit Maul
+    // The slimebolter with mouth
     GegnerRect[SCHLEIMMAUL].left = 10;
     GegnerRect[SCHLEIMMAUL].right = 58;
     GegnerRect[SCHLEIMMAUL].top = 10;
     GegnerRect[SCHLEIMMAUL].bottom = 58;
 
-    // Der fiese Walker mit Laser
+    // The nasty walker with laser
     GegnerRect[FIESERWALKER].left = 5;
     GegnerRect[FIESERWALKER].right = 59;
     GegnerRect[FIESERWALKER].top = 8;
     GegnerRect[FIESERWALKER].bottom = 55;
 
-    // Der fiese Walker mit Flammenwerfer
+    // The nasty walker with flamethrower
     GegnerRect[FIESERWALKER2].left = 5;
     GegnerRect[FIESERWALKER2].right = 59;
     GegnerRect[FIESERWALKER2].top = 8;
     GegnerRect[FIESERWALKER2].bottom = 55;
 
-    // Die mittelgroße Spinne
+    // The medium-sized spider
     GegnerRect[MITTELSPINNE].left = 10;
     GegnerRect[MITTELSPINNE].right = 97;
     GegnerRect[MITTELSPINNE].top = 10;
     GegnerRect[MITTELSPINNE].bottom = 76;
 
-    // Die Wespe
+    // The wasp
     GegnerRect[SMALLWESPE].left = 0;
     GegnerRect[SMALLWESPE].right = 50;
     GegnerRect[SMALLWESPE].top = 15;
     GegnerRect[SMALLWESPE].bottom = 40;
 
-    // Riesen Piranha
+    // Giant piranha
     GegnerRect[RIESENPIRANHA].left = 24;
     GegnerRect[RIESENPIRANHA].right = 256 - 24;
     GegnerRect[RIESENPIRANHA].top = 24;
     GegnerRect[RIESENPIRANHA].bottom = 210 - 24;
 
-    // Riesen Qualle
+    // Giant jellyfish
     GegnerRect[RIESENQUALLE].left = 20;
     GegnerRect[RIESENQUALLE].right = 110;
     GegnerRect[RIESENQUALLE].top = 4;
     GegnerRect[RIESENQUALLE].bottom = 200;
 
-    // Riesen Raupe
+    // Giant caterpillar
     GegnerRect[RIESENRAUPE].left = 30;
     GegnerRect[RIESENRAUPE].right = 150;
     GegnerRect[RIESENRAUPE].top = 20;
     GegnerRect[RIESENRAUPE].bottom = 58;
 
-    // Riesen Wespe
+    // Giant wasp
     GegnerRect[RIESENWASP].left = 10;
     GegnerRect[RIESENWASP].right = 106;
     GegnerRect[RIESENWASP].top = 50;
     GegnerRect[RIESENWASP].bottom = 100;
 
-    // Stahlfaust
+    // Steel fibre
     GegnerRect[STAHLFAUST].left = 35;
     GegnerRect[STAHLFAUST].right = 235;
     GegnerRect[STAHLFAUST].top = 60;
     GegnerRect[STAHLFAUST].bottom = 256;
 
-    // Pharaokopf
+    // Pharaoh's head
     GegnerRect[PHARAOKOPF].left = 0;
     GegnerRect[PHARAOKOPF].right = 224;
     GegnerRect[PHARAOKOPF].top = 0;
     GegnerRect[PHARAOKOPF].bottom = 224;
 
-    // Riesenspinne
+    // Giant spider
     GegnerRect[RIESENSPINNE].left = 60;
     GegnerRect[RIESENSPINNE].right = 360;
     GegnerRect[RIESENSPINNE].top = 40;
@@ -1309,13 +1309,13 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[UFO].top = 32;
     GegnerRect[UFO].bottom = 96;
 
-    // Fahrstuhlboss
+    // Elevator boss
     GegnerRect[FAHRSTUHLBOSS].left = 0;
     GegnerRect[FAHRSTUHLBOSS].right = 34;
     GegnerRect[FAHRSTUHLBOSS].top = 0;
     GegnerRect[FAHRSTUHLBOSS].bottom = 34;
 
-    // FlugBoss
+    // Flying boss
     GegnerRect[FLUGBOSS].left = 175;
     GegnerRect[FLUGBOSS].right = 175 + 29;
     GegnerRect[FLUGBOSS].top = 182;
@@ -1333,49 +1333,49 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[METALHEAD].top = 20 + 113;
     GegnerRect[METALHEAD].bottom = 130 + 82;
 
-    // Endboss
+    // End boss
     GegnerRect[SKELETOR].left = 40;
     GegnerRect[SKELETOR].right = 85;
     GegnerRect[SKELETOR].top = 20;
     GegnerRect[SKELETOR].bottom = 200;
 
-    // Schädel vom Boss
+    // Skull of the Boss
     GegnerRect[SKULL].left = 4;
     GegnerRect[SKULL].right = 28;
     GegnerRect[SKULL].top = 4;
     GegnerRect[SKULL].bottom = 37;
 
-    // Eis Stahlfaust
+    // Ice steel fist
     GegnerRect[EISFAUST].left = 35;
     GegnerRect[EISFAUST].right = 235;
     GegnerRect[EISFAUST].top = 60;
     GegnerRect[EISFAUST].bottom = 256;
 
-    // PartikelSpawner Trigger
+    // ParticleSpawner Trigger
     GegnerRect[PARTIKELSPAWN].left = 0;
     GegnerRect[PARTIKELSPAWN].right = 40;
     GegnerRect[PARTIKELSPAWN].top = 0;
     GegnerRect[PARTIKELSPAWN].bottom = 40;
 
-    // T.R.Schmidts Gegner Sturm
+    // T.R. Schmidt's enemy Sturm
     GegnerRect[GEGNERSTURM].left = 0;
     GegnerRect[GEGNERSTURM].right = 40;
     GegnerRect[GEGNERSTURM].top = 0;
     GegnerRect[GEGNERSTURM].bottom = 40;
 
-    // Fahrstuhl
+    // Elevator
     GegnerRect[FAHRSTUHL].left = 0;
     GegnerRect[FAHRSTUHL].right = 400;
     GegnerRect[FAHRSTUHL].top = 0;
     GegnerRect[FAHRSTUHL].bottom = 150;
 
-    // Fass
+    // Barrel
     GegnerRect[FASS].left = 0;
     GegnerRect[FASS].right = 48;
     GegnerRect[FASS].top = 0;
     GegnerRect[FASS].bottom = 56;
 
-    // Flammenwerfer an der Wand bzw im Boden oder an der Decke
+    // Flamethrower on the wall, floor or ceiling
     GegnerRect[FEUERSPUCKER].left = 0;
     GegnerRect[FEUERSPUCKER].right = 60;
     GegnerRect[FEUERSPUCKER].top = 0;
@@ -1387,19 +1387,19 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[FADEMUSIC].top = 0;
     GegnerRect[FADEMUSIC].bottom = 40;
 
-    // Level Ende Trigger
+    // Level end trigger
     GegnerRect[ENDLEVEL].left = 0;
     GegnerRect[ENDLEVEL].right = 120;
     GegnerRect[ENDLEVEL].top = 0;
     GegnerRect[ENDLEVEL].bottom = 120;
 
-    // Plattform
+    // Platform
     GegnerRect[PLATTFORM].left = 0;
     GegnerRect[PLATTFORM].right = 128;
     GegnerRect[PLATTFORM].top = 0;
     GegnerRect[PLATTFORM].bottom = 32;
 
-    // Presse
+    // Press release
     GegnerRect[PRESSE].left = 0;
     GegnerRect[PRESSE].right = 100;
     GegnerRect[PRESSE].top = 236;
@@ -1411,7 +1411,7 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[SHRINE].top = 80;
     GegnerRect[SHRINE].bottom = 180;
 
-    // Bruecke
+    // Bruecks
     GegnerRect[BRUECKE].left = 0;
     GegnerRect[BRUECKE].right = 10;
     GegnerRect[BRUECKE].top = 0;
@@ -1435,7 +1435,7 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[FLOATING3].top = 0;
     GegnerRect[FLOATING3].bottom = 27;
 
-    // Surfbrett
+    // Surfboard
     GegnerRect[SURFBRETT].left = 0;
     GegnerRect[SURFBRETT].right = 52;
     GegnerRect[SURFBRETT].top = 12;
@@ -1447,19 +1447,19 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[SHOOTBUTTON].top = 0;
     GegnerRect[SHOOTBUTTON].bottom = 9;
 
-    // ShootPlattform
+    // Shoot platform
     GegnerRect[SHOOTPLATTFORM].left = 0;
     GegnerRect[SHOOTPLATTFORM].right = 100;
     GegnerRect[SHOOTPLATTFORM].top = 0;
     GegnerRect[SHOOTPLATTFORM].bottom = 20;
 
-    // Glubschauge
+    // Glow-eye
     GegnerRect[GLUBSCHI].left = 0;
     GegnerRect[GLUBSCHI].right = 51;
     GegnerRect[GLUBSCHI].top = 0;
     GegnerRect[GLUBSCHI].bottom = 120;
 
-    // Glubschauge von der Decke
+    // Glowing from the ceiling
     GegnerRect[GLUBSCHI2].left = 0;
     GegnerRect[GLUBSCHI2].right = 51;
     GegnerRect[GLUBSCHI2].top = 0;
@@ -1483,31 +1483,31 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[LIFT].top = 0;
     GegnerRect[LIFT].bottom = 23;
 
-    // Schleuse horizontal
+    // Lock horizontal
     GegnerRect[SCHLEUSEH].left = 0;
     GegnerRect[SCHLEUSEH].right = 200;
     GegnerRect[SCHLEUSEH].top = 0;
     GegnerRect[SCHLEUSEH].bottom = 40;
 
-    // Schleuse vertikal
+    // Lock vertical
     GegnerRect[SCHLEUSEV].left = 0;
     GegnerRect[SCHLEUSEV].right = 40;
     GegnerRect[SCHLEUSEV].top = 0;
     GegnerRect[SCHLEUSEV].bottom = 200;
 
-    // Schalter
+    // Switches
     GegnerRect[SWITCH].left = 0;
     GegnerRect[SWITCH].right = 24;
     GegnerRect[SWITCH].top = 0;
     GegnerRect[SWITCH].bottom = 32;
 
-    // Warning Schild
+    // Warning sign
     GegnerRect[WARNING].left = 0;
     GegnerRect[WARNING].right = 180;
     GegnerRect[WARNING].top = 0;
     GegnerRect[WARNING].bottom = 40;
 
-    // Luefter Groß
+    // Large fan
     GegnerRect[LUEFTER_GROSS].left = 0;
     GegnerRect[LUEFTER_GROSS].right = 224;
     GegnerRect[LUEFTER_GROSS].top = 0;
@@ -1517,13 +1517,13 @@ void GegnerListClass::LoadSprites() {
     //      the original texture didn't match these values, and not only that overall spritesheet
     //      size was wrong. See notes in Gegner_Helper.cpp for these two sprites. I've .hppanged
     //      the values here to be 0,114,0,114:
-    // Luefter Klein 1
+    // Small fan 1
     GegnerRect[LUEFTER_KLEIN].left = 0;
     GegnerRect[LUEFTER_KLEIN].right = 114;
     GegnerRect[LUEFTER_KLEIN].top = 0;
     GegnerRect[LUEFTER_KLEIN].bottom = 114;
 
-    // Luefter Klein 2
+    // Small fan 2
     GegnerRect[LUEFTER_KLEIN2].left = 0;
     GegnerRect[LUEFTER_KLEIN2].right = 114;
     GegnerRect[LUEFTER_KLEIN2].top = 0;
@@ -1541,13 +1541,13 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[SECRET].top = 0;
     GegnerRect[SECRET].bottom = 40;
 
-    // Pilzkopf zum draufhopsem
+    // Mushroom head
     GegnerRect[MUSHROOM].left = 30;
     GegnerRect[MUSHROOM].right = 110;
     GegnerRect[MUSHROOM].top = 20;
     GegnerRect[MUSHROOM].bottom = 40;
 
-    // Presswurst
+    // Pressured sausage
     GegnerRect[PRESSWURST].left = 28;
     GegnerRect[PRESSWURST].right = 185 - 28;
     GegnerRect[PRESSWURST].top = 251;
@@ -1559,7 +1559,7 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[GOLEM].top = 29;
     GegnerRect[GOLEM].bottom = 300;
 
-    // Spinnenmaschine
+    // Spinning machine
     GegnerRect[SPINNENMASCHINE].left = 0;
     GegnerRect[SPINNENMASCHINE].right = 400;
     GegnerRect[SPINNENMASCHINE].top = 0;
@@ -1577,31 +1577,31 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[LAFASS].top = 50;
     GegnerRect[LAFASS].bottom = 155;
 
-    // Geschuetz
+    // Turret
     GegnerRect[GESCHUETZ].left = 10;
     GegnerRect[GESCHUETZ].right = 50;
     GegnerRect[GESCHUETZ].top = 0;
     GegnerRect[GESCHUETZ].bottom = 40;
 
-    // Fette Rakete
+    // large rocket
     GegnerRect[FETTERAKETE].left = 0;
     GegnerRect[FETTERAKETE].right = 25;
     GegnerRect[FETTERAKETE].top = 4;
     GegnerRect[FETTERAKETE].bottom = 30;
 
-    // Minirocket
+    // Mini-rocket
     GegnerRect[MINIROCKET].left = 0;
     GegnerRect[MINIROCKET].right = 12;
     GegnerRect[MINIROCKET].top = 0;
     GegnerRect[MINIROCKET].bottom = 12;
 
-    // Fette Schabe
+    // large roach
     GegnerRect[SCHABE].left = 0;
     GegnerRect[SCHABE].right = 20;
     GegnerRect[SCHABE].top = 0;
     GegnerRect[SCHABE].bottom = 20;
 
-    // Mini Drache
+    // Mini Dragon
     GegnerRect[MINIDRAGON].left = 0;
     GegnerRect[MINIDRAGON].right = 60;
     GegnerRect[MINIDRAGON].top = 10;
@@ -1613,55 +1613,55 @@ void GegnerListClass::LoadSprites() {
     GegnerRect[SPIKELIFT].top = 40;
     GegnerRect[SPIKELIFT].bottom = 80;
 
-    // Drache
+    // Dragon
     GegnerRect[DRACHE].left = 40;
     GegnerRect[DRACHE].right = 201;
     GegnerRect[DRACHE].top = 0;
     GegnerRect[DRACHE].bottom = 135;
 
-    // Rollmops
+    // Rolling mosquitoes
     GegnerRect[ROLLMOPS].left = 20;
     GegnerRect[ROLLMOPS].right = 80;
     GegnerRect[ROLLMOPS].top = 20;
     GegnerRect[ROLLMOPS].bottom = 80;
 
-    // SchneeKönig
+    // The Snow King
     GegnerRect[SCHNEEKOENIG].left = 60;
     GegnerRect[SCHNEEKOENIG].right = 145;
     GegnerRect[SCHNEEKOENIG].top = 50;
     GegnerRect[SCHNEEKOENIG].bottom = 120;
 
-    // SchneeKoppe
+    // Snow Koppe
     GegnerRect[SCHNEEKOPPE].left = 0;
     GegnerRect[SCHNEEKOPPE].right = 9;
     GegnerRect[SCHNEEKOPPE].top = 8;
     GegnerRect[SCHNEEKOPPE].bottom = 20;
 
-    // SchneeKoppe
+    // Snow Koppe
     GegnerRect[ZITRONE].left = 10;
     GegnerRect[ZITRONE].right = 105;
     GegnerRect[ZITRONE].top = 10;
     GegnerRect[ZITRONE].bottom = 71;
 
-    // Rotzpott
+    // Red-eater
     GegnerRect[ROTZPOTT].left = 8;
     GegnerRect[ROTZPOTT].right = 47;
     GegnerRect[ROTZPOTT].top = 8;
     GegnerRect[ROTZPOTT].bottom = 41;
 
-    // RiesenPiranha
+    // Giant piranha
     GegnerRect[BIGFISH].left = 0;
     GegnerRect[BIGFISH].right = 17;
     GegnerRect[BIGFISH].top = 48;
     GegnerRect[BIGFISH].bottom = 70;
 
-    // Kettenglied
+    // Chain link
     GegnerRect[KETTENGLIED].left = 2;
     GegnerRect[KETTENGLIED].right = 16;
     GegnerRect[KETTENGLIED].top = 2;
     GegnerRect[KETTENGLIED].bottom = 16;
 
-    // Stachelbeere
+    // Gooseberry
     GegnerRect[STACHELBEERE].left = 10;
     GegnerRect[STACHELBEERE].right = 50;
     GegnerRect[STACHELBEERE].top = 5;
@@ -1681,17 +1681,17 @@ void GegnerListClass::LoadSprites() {
 }
 
 // --------------------------------------------------------------------------------------
-// Gegner "Art" hinzufügen
+// Create the object identified by the map type
 // --------------------------------------------------------------------------------------
 
 GegnerClass* GegnerListClass::PushGegner(float x, float y, int Art, int Value1, int Value2, bool Light, bool atEnd) {
 
-    if (GetNumGegner() >= MAX_GEGNER)  // Grenze überschritten ?
+    if (GetNumGegner() >= MAX_GEGNER)  // Reached the limit?
         return nullptr;
 
-    GegnerClass *pNew;  // Das wird der neue Gegner;
+    GegnerClass *pNew;  // New enemy instance
 
-    // Unterscheiden, was für ein Gegner erstellt wird
+    // Select the constructor for this object type.
     switch (Art) {
         case POWERBLOCK: {
             pNew = new GegnerPowerBlock(Value1, Value2, Light);
@@ -2296,10 +2296,11 @@ GegnerClass* GegnerListClass::PushGegner(float x, float y, int Art, int Value1, 
         } break;
 
         default:
-            break;
+            // An unknown map object has no enemy instance to initialize.
+            return nullptr;
     }
 
-    // Werte festlegen
+    // Initialize the new object before adding it to the list.
     pNew->GegnerArt = Art;
     pNew->xPos = x;
     pNew->yPos = y;
@@ -2308,20 +2309,20 @@ GegnerClass* GegnerListClass::PushGegner(float x, float y, int Art, int Value1, 
 
     std::unique_ptr<GegnerClass> uNew(pNew);
 
-    // Gegner am Ende einfügen?
+    // Insert enemies at the end?
     if (atEnd) {
         enemies.push_back(std::move(uNew));
     }
 
-    // Gegner am Anfag einfügen?
+    // Insert at the front of the list.
     else {
         enemies.push_front(std::move(uNew));
     }
 
-    // Bei der ShootPlattform noch den Button anfügen
+    // Add the button on the shoot platform
     //
     if (Art == SHOOTPLATTFORM) {
-        // Button anfügen
+        // Add a button
         Gegner.PushGegner(pNew->xPos + 41, pNew->yPos - 8, SHOOTBUTTON, 0, 0, Light);
     }
 
@@ -2329,7 +2330,7 @@ GegnerClass* GegnerListClass::PushGegner(float x, float y, int Art, int Value1, 
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Gegner der Liste löschen
+// Delete all enemies of the list
 // --------------------------------------------------------------------------------------
 
 void GegnerListClass::ClearAll() {
@@ -2338,7 +2339,7 @@ void GegnerListClass::ClearAll() {
 }
 
 // --------------------------------------------------------------------------------------
-// Zahl der Gegner zurückliefern
+// Return the number of enemies
 // --------------------------------------------------------------------------------------
 
 int GegnerListClass::GetNumGegner() const {
@@ -2347,7 +2348,7 @@ int GegnerListClass::GetNumGegner() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Gegner der Liste animieren
+// Animate all enemies of the list
 // --------------------------------------------------------------------------------------
 
 static GegnerListClass::DrawLayer ObjectDrawLayer(const GegnerClass &object) {
@@ -2382,12 +2383,12 @@ void GegnerListClass::RenderLayer(DrawLayer layer, bool secondView) {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Gegner der Liste durchgehen
+// Go through all enemies of the list
 // --------------------------------------------------------------------------------------
 
 void GegnerListClass::RunAll() {
 
-    // Alle Einträge der Gegnerliste durchgehen
+    // Go through all entries of the enemy list
     //
     auto iter = enemies.begin();
     while (iter != enemies.end())
@@ -2395,14 +2396,14 @@ void GegnerListClass::RunAll() {
         GegnerClass* enemy = iter->get();
         enemy->Run();
 
-        // ggf Gegner löschen (bei Energy <= 0)
+        // Delete enemies if necessary (for Energy <= 0)
         // Wheel damage is applied after DoKI. Give a scripted boss its
         // defeat tick before removal so a final contact hit cannot skip it.
         const bool pendingDefeat = enemy->Active && enemy->Destroyable &&
             enemy->Handlung != GEGNER::EXPLODIEREN &&
             (enemy->GegnerArt == SKELETOR || enemy->GegnerArt == THEWALL || enemy->GegnerArt == DRACHE);
         if (enemy->Energy <= 0.0f && !pendingDefeat) {
-            enemy->GegnerExplode();  // Jeder Gegner explodiert anders
+            enemy->GegnerExplode();  // Each enemy explodes differently
             iter = enemies.erase(iter);
         }
         else
@@ -2411,11 +2412,11 @@ void GegnerListClass::RunAll() {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Gegner auf dem Screen (ausser Endbosse) zerstören (Granate)
+// Destroy all enemies on the screen (except final boss) (grenade)
 // --------------------------------------------------------------------------------------
 
 void GegnerListClass::DamageEnemiesonScreen(float x, float y, int MaxDamage) {
-    // Gegner durchgehen und die auf dem Screen löschen
+    // Go through enemies and delete them on the screen
 
     for (auto& enemy: enemies)
     {
@@ -2430,7 +2431,7 @@ void GegnerListClass::DamageEnemiesonScreen(float x, float y, int MaxDamage) {
                                         enemy->xPos + rect.right, enemy->yPos + rect.bottom))
             continue;
 
-        // Stampfstein? Fällt runter bei Wackeln
+        // Stampstone? Drops down with wobble
         if (enemy->GegnerArt == STAMPFSTEIN && enemy->Handlung == GEGNER::STEHEN) {
             enemy->Handlung = GEGNER::FALLEN;
             enemy->ySpeed = 20.0f;
@@ -2438,10 +2439,10 @@ void GegnerListClass::DamageEnemiesonScreen(float x, float y, int MaxDamage) {
 
             // DKS - Added function WaveIsPlaying() to SoundManagerClass:
             if (!SoundManager.WaveIsPlaying(SOUND::STONEFALL))
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::STONEFALL);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::STONEFALL);
         }
 
-        // Gegner in der Nähe? Dann Energie abziehen
+        // Nearby enemies? Then pull off energy
         if (enemy->Destroyable &&
             enemy->GegnerArt != POWERBLOCK &&
             enemy->GegnerArt < RIESENPIRANHA) {

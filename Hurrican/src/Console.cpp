@@ -1,8 +1,8 @@
-// Datei : Console.cpp
+// File : Console.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Konsolen-Klasse für Hurrican
+// Console Class for Hurrican
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -32,11 +32,11 @@ namespace fs = std::filesystem;
 #include "Timer.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konsolen-Klasse
+// Console Class
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 ConsoleClass::ConsoleClass() {
@@ -47,34 +47,34 @@ ConsoleClass::ConsoleClass() {
     Showing = false;
     RenderBinary = false;
 
-    // Text in der Konsole leeren
+    // Text in the console empty
     for (int i = 0; i < MAX_LINES; i++)
         strcpy_s(Text[i], 1, "");
 
-    // Text in Konsole schreiben
+    // Write text in console
     for (int i = 0; i < 9; i++)
         this->print(TextArray[TEXT::CONSOLE1 + i]);
 
-    // Lock-Puffer leeren
+    // Empty lock buffer
     Pressed.reset();
 
-}  // Konstruktor
+}  // Constructor
 
 // --------------------------------------------------------------------------------------
-// Destruktor
+// Destructor
 // --------------------------------------------------------------------------------------
 
 ConsoleClass::~ConsoleClass() {
     // DKS - There is no need call this explicitly, it leads to a double-free:
-    // ConsoleGFX.~DirectGraphicsSprite();	// Grafik freigeben
-}  // Destruktor
+    // ConsoleGFX.~DirectGraphicsSprite();	// Release graphics
+}  // Destructor
 
 void ConsoleClass::LoadSprites() {
-    ConsoleGFX.LoadImage("console.png", 512, 256, 512, 256, 1, 1);  // Grafik laden
+    ConsoleGFX.LoadImage("console.png", 512, 256, 512, 256, 1, 1);  // Loading graphics
 }
 
 // --------------------------------------------------------------------------------------
-// Konsole anzeigen
+// Show console
 // --------------------------------------------------------------------------------------
 
 void ConsoleClass::ShowConsole() {
@@ -92,7 +92,7 @@ void ConsoleClass::ShowConsole() {
     ConsoleGFX.RenderSpriteScaled(0, yoffset, 640, 256, Color);
 
     // DKS- Fixed for low-res devices using scaled fonts:
-    //// Text anzeigen
+    //// Showing text
     // for (int i=MAX_LINES-ConsoleLines, line_pos=0; i<MAX_LINES; i++, line_pos++)
     //{
     //    a = int (its_Alpha * 8 / 9);
@@ -114,7 +114,7 @@ void ConsoleClass::ShowConsole() {
     std::string Temp(">");
     Temp.append(Buffer);
 
-    // Cursor animieren
+    // Cursor animation
     cursorcount += Timer.sync(0.3f);
 
     if (cursorcount >= 2.0f)
@@ -314,7 +314,7 @@ void ConsoleClass::CheckCommands() {
         strcpy_s(Buffer, "");
     } else
 
-        // Levelinfo anzeigen
+        // Show level info
         if (CONSOLE_COMMAND("levelinfo")) {
         std::string StringBuffer;
 
@@ -342,15 +342,15 @@ void ConsoleClass::CheckCommands() {
         this->print(StringBuffer);
     } else
 
-        // Spiel sofort verlassen
+        // Leaving the game immediately
         if (CONSOLE_COMMAND("quit")) {
         this->print("Shutting down ...");
         GameRunning = false;
     }
 
-    // max FPS setzen
+    // Setting max FPS
     if (CONSOLE_COMMAND_ARG("maxfps ", 7)) {
-        // Bis zu der Zahl vorgehen
+        // Proceed up to the number
         int argument = GetIntFromBuffer(7);
 
         std::string StringBuffer = "Setting maximum Framerate to ";
@@ -358,14 +358,14 @@ void ConsoleClass::CheckCommands() {
         StringBuffer += " ...";
         this->print(StringBuffer);
 
-        // und FPS Setzen
+        // and FPS Setting
         Timer.SetMaxFPS(argument);
     }
 
     //#ifndef NDEBUG
-    // Speed setzen
+    // Setting the speed
     if (CONSOLE_COMMAND_ARG("setspeed ", 9)) {
-        // Bis zu der Zahl vorgehen
+        // Proceed up to the number
         int argument = GetIntFromBuffer(9);
 
         std::string StringBuffer = "Setting Speed to ";
@@ -373,26 +373,26 @@ void ConsoleClass::CheckCommands() {
         StringBuffer += " ...";
         this->print(StringBuffer);
 
-        // und Speed Setzen
+        // and speed setting
         Timer.SetMoveSpeed(static_cast<float>(argument));
     }
     //#endif
 
-    // Stage laden
+    // Loading the stage
     if (CONSOLE_COMMAND_ARG("loadmap ", 8)) {
         std::string mapname = std::string(Buffer).substr(8);
 
-        // Meldung ausgeben
+        // Issuing declaration
         std::string msg = std::string("Loading Level ") + mapname + " ...";
         this->print(msg.c_str());
 
-        // und Level laden
+        // Loading and Level
         if (mapname.length() < 4 || mapname.substr(mapname.length() - 4) != ".map")
             mapname += ".map";
 
         std::string filename = g_storage_ext + "/data/levels/" + mapname;
 
-        // Datei gefunden? Dann laden
+        // File found? then load
         if (fs::exists(filename) && fs::is_regular_file(filename)) {
             for (int i = 0; i < NUMPLAYERS; i++)
                 Player[i].InitNewLevel();
@@ -402,21 +402,21 @@ void ConsoleClass::CheckCommands() {
             Protokoll << mapname << std::endl;
         }
 
-        // Ansonsten Fehlermeldung
+        // Otherwise, error message
         else {
             msg = std::string("Map ") + mapname + " not found!";
             this->print(msg.c_str());
         }
     }
 
-    // Minimap anzeigen und Screenshot machen
+    // Show minimap and take screenshot
     if (CONSOLE_COMMAND("minimap")) {
         DirectGraphics.ShowBackBuffer();
 
-        // Screen schwarz färben
+        // Coloring the screen black
         RenderRect(0, 0, RENDERWIDTH, RENDERHEIGHT, 0xFF000000);
 
-        // Mini Map anzeigen
+        // Showing the Mini Map
         for (int i = 0; i < TileEngine.LEVELSIZE_X; i++)
             for (int j = 0; j < TileEngine.LEVELSIZE_Y; j++) {
                 if (TileEngine.TileAt(i, j).Block & BLOCKWERT_WAND)
@@ -446,7 +446,7 @@ void ConsoleClass::CheckCommands() {
         }
     }
 
-    // Demo aufnehmen
+    // Recording demo
     if (CONSOLE_COMMAND("record demo")) {
         NewDemo("Demo.dem");
         this->print("Recording demo");
@@ -456,13 +456,13 @@ void ConsoleClass::CheckCommands() {
         this->Showing = false;
     }  // else
 
-    // Demo anhalten
+    // The demo stops
     if (CONSOLE_COMMAND("stop demo")) {
         EndDemo();
         this->print("Demo stopped");
     }  // else
 
-    // Demo laden und abspielen
+    // Download demo and play it
     if (CONSOLE_COMMAND("load demo")) {
         if (LoadDemo("Demo.dem") == false) {
             this->print("Error loading demo");
@@ -475,7 +475,7 @@ void ConsoleClass::CheckCommands() {
         }
     }  // else
 
-    // 0 und 1 Render Mode anschalten
+    // Turn on 0 and 1 Render Mode
     if (CONSOLE_COMMAND("binary")) {
         if (this->RenderBinary == false) {
             this->print("Rendering Binary");
@@ -487,12 +487,12 @@ void ConsoleClass::CheckCommands() {
     }  // else
 
 #ifndef NDEBUG
-    // In Level warpen
+    // Warp to another level
     if (CONSOLE_COMMAND_ARG("goto ", 5)) {
-        // Bis zu der Zahl vorgehen
+        // Proceed up to the number
         int argument = GetIntFromBuffer(5);
 
-        // Level > 0? Dann dorthin springen
+        // Level > 0? then jump there
         //
         if (argument > MAX_LEVELS || argument <= 0) {
             this->print("Level does not exist");
@@ -529,17 +529,17 @@ void ConsoleClass::CheckCommands() {
 }  // CheckCommands
 
 // --------------------------------------------------------------------------------------
-// Eine Zeile hochscrollen
+// Scroll up a line
 // --------------------------------------------------------------------------------------
 
 void ConsoleClass::ScrollUp() {
-    // Zeilen eins hochscrollen
+    // Scrolling up lines one
     // DKS - Fixed overwriting of the lines buffer by one line:
     /*for (int i = 0; i < MAX_LINES; i++)*/
     for (int i = 0; i < MAX_LINES - 1; i++)
         strcpy_s(Text[i], Text[i + 1]);
 
-    // Und unterste Zeile mit der letzten eingabe füllen
+    // And fill the bottom line with the last input
     /*strcpy_s(Text[MAX_LINES], Buffer);*/
     strcpy_s(Text[MAX_LINES - 1], Buffer);
     Buffer[0] = '\0';
@@ -547,7 +547,7 @@ void ConsoleClass::ScrollUp() {
 }  // ScrollUp
 
 // --------------------------------------------------------------------------------------
-// Checken ob was eingegeben wurde
+// Check if what was entered
 // --------------------------------------------------------------------------------------
 
 // DKS - Added joystick support:
@@ -720,25 +720,22 @@ void ConsoleClass::HandleEvent(const SDL_Event &event) {
 
     glm::vec2 point;
     bool press = false;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-    if (event.type == SDL_FINGERDOWN) {
-        if (event.tfinger.touchId == SDL_MOUSE_TOUCHID)
+    if (event.type == SDL_EVENT_FINGER_DOWN) {
+        if (event.tfinger.touchID == SDL_MOUSE_TOUCHID)
             return;
         point = DirectGraphics.TouchToInterface({event.tfinger.x, event.tfinger.y});
         mouseActive = false;
         press = true;
-    } else if ((event.type == SDL_MOUSEMOTION && event.motion.which == SDL_TOUCH_MOUSEID) ||
-               (event.type == SDL_MOUSEBUTTONDOWN && event.button.which == SDL_TOUCH_MOUSEID)) {
+    } else if ((event.type == SDL_EVENT_MOUSE_MOTION && event.motion.which == SDL_TOUCH_MOUSEID) ||
+               (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.which == SDL_TOUCH_MOUSEID)) {
         return;
-    } else
-#endif
-    if (event.type == SDL_MOUSEMOTION) {
+    } else if (event.type == SDL_EVENT_MOUSE_MOTION) {
         if (!event.motion.xrel && !event.motion.yrel)
             return;
-        point = DirectGraphics.WindowToInterface({event.motion.x, event.motion.y});
+        point = DirectGraphics.WindowToInterface(glm::ivec2(event.motion.x, event.motion.y));
         mouseActive = true;
-    } else if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
-        point = DirectGraphics.WindowToInterface({event.button.x, event.button.y});
+    } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT) {
+        point = DirectGraphics.WindowToInterface(glm::ivec2(event.button.x, event.button.y));
         mouseActive = true;
         press = true;
     } else {
@@ -773,17 +770,17 @@ void ConsoleClass::MoveSelection(int direction) {
     selectedKey = row * keyColumns + col;
 }
 
-bool ConsoleClass::RepeatKey::Pressed(int key, Uint32 now) {
+bool ConsoleClass::RepeatKey::Pressed(int key, Uint64 now) {
     const bool changed = key != held;
     held = key;
-    if (!key || (!changed && !SDL_TICKS_PASSED(now, repeatAt)))
+    if (!key || (!changed && now < repeatAt))
         return false;
     repeatAt = now + (changed ? 330 : 100);
     return true;
 }
 
 void ConsoleClass::CheckController() {
-    const Uint32 now = SDL_GetTicks();
+    const Uint64 now = SDL_GetTicks();
     for (int slot = 0; slot < MAX_JOYSTICKS && Active; ++slot) {
         auto &input = padInputs[slot];
         const auto *pad = DirectInput.GetJoystick(slot);
@@ -902,7 +899,7 @@ void ConsoleClass::PollToggle() {
     pauseRequested = false;
     int opener = -1;
     constexpr Uint32 openHoldMs = 250;
-    const Uint32 now = SDL_GetTicks();
+    const Uint64 now = SDL_GetTicks();
     for (int slot = 0; slot < MAX_JOYSTICKS; ++slot) {
         auto &state = startPress[slot];
         const auto *pad = DirectInput.GetJoystick(slot);
@@ -958,35 +955,35 @@ bool ConsoleClass::DoConsole() {
     if (Fade != 0.0f)
         its_Alpha += Timer.sync(2.0f * Fade);
 
-    // Überlauf verhindern
+    // Prevent overflow
     if (its_Alpha > 255.0f) {
         its_Alpha = 255.0f;
         Fade = 0.0f;
     }
 
-    // Konsole ist ausgefadet ?
+    // Is the console faded?
     if (its_Alpha < 0.0f) {
         its_Alpha = 0.0f;
         Fade = 0.0f;
     }
 
-    // Konsole ausgefadet? Dann aussteigen
+    // Console Exploited? Then Get Off
     if (!Active && its_Alpha <= 0.0f) {
         Showing = false;
         return false;
     }
 
-    // Ansonsten Eingabe checken
+    // Otherwise check input
     if (Active)
         CheckInput();
 
-    // Einheitsmatrix setzen, da Konsole nicht rotiert wird
+    // Set the unit matrix, because console is not rotated
     //
     glm::mat4x4 matView;
     matView = glm::mat4x4(1.0f);
     g_matView = matView;
 
-    // Und anzeigen
+    // and display
     ShowConsole();
 
     return true;

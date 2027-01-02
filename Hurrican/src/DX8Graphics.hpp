@@ -1,10 +1,9 @@
-// Datei : DX8Graphics.hpp
+// File : DX8Graphics.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Direct Graphics Klasse
-// zum initialisieren von DirectX8
-// beinhaltet zudem verschiedene Grafik-Funktionen zum Speichern von Screenshots usw
+// Direct Graphics class for initializing DirectX8 also includes various graphics features to save
+// screenshots, etc.
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -14,7 +13,7 @@
 #define _DX8GRAPHICS_HPP_
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include "SDL_port.hpp"
@@ -69,18 +68,18 @@ enum { PROGRAM_COLOR = 0, PROGRAM_TEXTURE, PROGRAM_RENDER, PROGRAM_TOTAL, PROGRA
 #endif
 
 // --------------------------------------------------------------------------------------
-// Strukturen
+// Structures
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Struktur für einen 2D Vertex
+// Structure for a 2D vertex
 // --------------------------------------------------------------------------------------
 
 // DKS - Removed unnecessary z-coordinate:
 struct VERTEX2D {
     float x, y;      // x,y Koordinaten
     D3DCOLOR color;  // Vertex-Color
-    float tu, tv;    // Textur-Koordinaten
+    float tu, tv;    // Texture coordinates
 };
 
 // DKS - Added
@@ -89,11 +88,11 @@ struct QUAD2D {
 };
 
 // --------------------------------------------------------------------------------------
-// Klassendeklaration
+// Class declaration
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// DirectGraphics Klasse
+// DirectGraphics Class
 // --------------------------------------------------------------------------------------
 
 class DirectGraphicsClass {
@@ -105,16 +104,14 @@ class DirectGraphicsClass {
     bool VSyncEnabled = false;
     void SetVSync(bool enabled);
     void ApplyFrameBrightness(int gainPercent);
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     bool SetWindowMode(const DisplaySettings &settings);
-#endif
     bool shadeWorldForeground = false;
     float hitBrightness = 0.0f;
     std::vector<VERTEX2D> shadedVertices;
-    bool FilterMode;    // Linearer Filter an/aus?
+    bool FilterMode;    // Linear filter on/off?
     const char *glextensions;
     shader_t use_shader;
-    BlendModeEnum BlendMode;  // Additiv, Colorkey oder White mode aktiviert?
+    BlendModeEnum BlendMode;  // Additive, Colorkey or White mode activated?
     int MaxTextureUnits;
     bool SupportedETC1;
     bool SupportedPVRTC;
@@ -129,13 +126,9 @@ class DirectGraphicsClass {
 #endif
     glm::mat4x4 matProjWindow;
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     SDL_Window *Window;
     SDL_GLContext GLcontext;
     SDL_Cursor *systemCursor = nullptr;
-#else /* SDL 1.2 */
-    SDL_Surface *Screen;
-#endif
     SDL_Rect WindowView{};
     SDL_Rect RenderView{};
     SDL_Rect RenderRect{};
@@ -153,14 +146,14 @@ class DirectGraphicsClass {
   public:
     void SetHitBrightness(float amount) { hitBrightness = amount; }
     void SetWorldForegroundLighting(bool enabled) { shadeWorldForeground = enabled; }
-    void ShowBackBuffer();  // Present aufrufen
+    void ShowBackBuffer();  // Calling for Present
     void ShowBackBuffer(int brightnessGain);
     glm::vec2 WindowToInterface(glm::ivec2 position) const;
     glm::vec2 TouchToInterface(glm::vec2 normalized) const;
     void DisplayBuffer() { ShowBackBuffer(); }
 
-    DirectGraphicsClass();   // Konstruktor
-    ~DirectGraphicsClass();  // Desktruktor
+    DirectGraphicsClass();   // Constructor
+    ~DirectGraphicsClass();  // Destructor
 
     bool Init(const DisplaySettings &settings);
     const DisplaySettings &GetDisplaySettings() const { return display; }
@@ -169,18 +162,18 @@ class DirectGraphicsClass {
     bool SupportsDisplayMenu() const;
     bool SupportsCrtFilter() const;
     std::vector<DisplayResolution> DisplayResolutions(bool fullscreen) const;
-    bool Exit();  // D3D beenden
+    bool Exit();  // D3D to be terminated
     bool SetDeviceInfo();
 
-    bool TakeScreenshot(const char *filename);   // Screenshot machen
-    void SetColorKeyMode();         // Alpha für Colorkey oder
-    void SetAdditiveMode();         // Additive-Blending nutzen
-    void SetWhiteMode();            // Komplett weiss rendern
-    void SetFilterMode(bool filteron);  // Linearer Textur Filter ein/aus
+    bool TakeScreenshot(const char *filename);   // Taking a Screenshot
+    void SetColorKeyMode();         // Alpha for Colorkey or
+    void SetAdditiveMode();         // Using additive blending
+    void SetWhiteMode();            // Fully white rendering
+    void SetFilterMode(bool filteron);  // Linear texture filter on/off
 
-    void RendertoBuffer(GLenum PrimitiveType,          // Rendert in den Buffer, der am Ende
-                        std::uint32_t PrimitiveCount,  // eines jeden Frames komplett in
-                        void *pVertexStreamZeroData);  // den Backbuffer gerendert wird
+    void RendertoBuffer(GLenum PrimitiveType,          // Draw into the buffer that is
+                        std::uint32_t PrimitiveCount,  // copied to the back buffer
+                        void *pVertexStreamZeroData);  // at the end of each frame.
 
     // DKS - SetTexture is now used for both GL and DirectX, and uses new TexturesystemClass:
     void SetTexture(int idx);
@@ -203,9 +196,7 @@ class DirectGraphicsClass {
     inline bool IsETC1Supported() const { return SupportedETC1; }
     inline bool IsPVRTCSupported() const { return SupportedPVRTC; }
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
     void FlipSurface(SDL_Surface* surface);
-#endif
 };
 
 
@@ -214,9 +205,9 @@ class DirectGraphicsClass {
 // Externals
 // --------------------------------------------------------------------------------------
 
-extern DirectGraphicsClass DirectGraphics;  // DirectGraphics Klasse
-extern glm::mat4x4 matProj;                  // Projektionsmatrix
-extern glm::mat4x4 matWorld;                 // Weltmatrix
-extern float DegreetoRad[360];              // Tabelle mit Rotationswerten
+extern DirectGraphicsClass DirectGraphics;  // DirectGraphics Class
+extern glm::mat4x4 matProj;                  // Projection matrix
+extern glm::mat4x4 matWorld;                 // World matrix
+extern float DegreetoRad[360];              // Table with rotation values
 
 #endif

@@ -1,16 +1,15 @@
-// Datei : Partikelsystem.cpp
+// File : Partikelsystem.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Partikelsystem für Hurrican
-// für Funken, Rauchwolken, Patronenhülsen usw.
+// Particle system for Hurrican's for sparks, clouds of smoke, cartridge cases, etc.
 //
 // (c) 2002 Jörg M. Winterstein
 //
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 #include "Partikelsystem.hpp"
@@ -36,7 +35,7 @@ enum class DrawModeEnum {
 };
 
 // --------------------------------------------------------------------------------------
-// externe Variablen
+// External variables
 // --------------------------------------------------------------------------------------
 
 extern Logdatei Protokoll;
@@ -45,22 +44,22 @@ extern PartikelsystemClass PartikelSystem;
 extern TileEngineClass TileEngine;
 extern ProjectileListClass Projectiles;
 extern ConsoleClass Console;
-extern LPDIRECT3DDEVICE8 lpD3DDevice;  // Direct3D Device-Objekt
+extern LPDIRECT3DDEVICE8 lpD3DDevice;  // Direct3D Device Object
 
 // --------------------------------------------------------------------------------------
-// Variablen
+// Variables
 // --------------------------------------------------------------------------------------
 
-DirectGraphicsSprite PartikelGrafix[MAX_PARTIKELGFX];  // Grafiken der Partikel
-RECT_struct PartikelRect[MAX_PARTIKELGFX];             // Rechtecke für Level Kollision
-DrawModeEnum DrawMode;                                 // normale oder rotierte Partikel?
+DirectGraphicsSprite PartikelGrafix[MAX_PARTIKELGFX];  // Graphs of the Particles
+RECT_struct PartikelRect[MAX_PARTIKELGFX];             // Rectangles for Level Collision
+DrawModeEnum DrawMode;                                 // Normal or Rotated Particles?
 
 // --------------------------------------------------------------------------------------
-// PartikelKlasse Funktionen
+// Particulate class functions
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 // DKS - Moved construction duties into CreatePartikel(), since all partikels are
@@ -71,7 +70,7 @@ DrawModeEnum DrawMode;                                 // normale oder rotierte 
 #if 0
 PartikelClass::PartikelClass()
 {
-    // Partikelwerte auf Null setzen (zur Sicherheit)
+    // Set particulate values to zero (for safety)
     red = green = blue = 255;
     AnimCount = 0.0f;
     xPos	= 0.0f;
@@ -93,13 +92,12 @@ PartikelClass::PartikelClass()
 #endif  // 0
 
 // --------------------------------------------------------------------------------------
-// Partikel vom Typ "Art" erzeugen
+// Create particles of type "Art"
 // --------------------------------------------------------------------------------------
 
 void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pParent) {
-// leucht-Partikel nur im Glow-Modus anzeigen
-// d.h., im nicht-Glow Modus gleich wieder aussteigen, sobald ein
-// solcher Partikel erzeugt werden soll
+// display light particles only in the glow mode, i.e., in the non-glow mode immediately disengage as soon
+// as such a particle is to be generated
 //
 // DKS - Moved this check to PushPartikel() to fix potential memory leak there:
 //      (CreatePartikel() function now has void return type, not bool)
@@ -141,15 +139,15 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
     PartikelArt = Art;
     AnimPhase = 0;
     AnimCount = 0.0f;
-    AnimEnde = 0;  // Standardmässig von einem nicht animierten Partikel ausgehen
+    AnimEnde = 0;  // Standardly starting from a non-animated particle
     AnimSpeed = 0.0f;
     BounceWalls = false;
 
-    // Zwei Case Anweisungen, einmal für nicht additive und einmal für additive Partikel
-    // Wird dadurch im Schnitt hoffentlich doppelt so schnell ;)
+    // Two case instructions, once for non-additive and once for additive particles
+    // This will hopefully be twice as fast on average ;
     if (Art < ADDITIV_GRENZE)
         switch (Art) {
-            case BULLET:  // Leere Patronenhülse
+            case BULLET:  // Empty cartridge case
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -169,7 +167,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case BULLET_SKELETOR:  // Leere Patronenhülse vom Skeletor
+            case BULLET_SKELETOR:  // Empty cartridge case from the skeletor
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -201,7 +199,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 Rotate = true;
             } break;
 
-            case EXPLOSION_MEDIUM:  // Mittelgrosse Explosion
+            case EXPLOSION_MEDIUM:  // Medium-sized explosion
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -219,7 +217,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case EXPLOSION_MEDIUM2:  // Mittelgrosse Explosion Nr 2
+            case EXPLOSION_MEDIUM2:  // Medium-sized explosion No. 2
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -237,7 +235,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case EXPLOSION_MEDIUM3:  // Mittelgrosse Explosion Nr 2
+            case EXPLOSION_MEDIUM3:  // Medium-sized explosion No. 2
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -255,7 +253,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case EXPLOSION_GIGA:  // Riesig fette Explosion
+            case EXPLOSION_GIGA:  // Huge large explosion
             {
                 x -= 10;
                 y -= 10;
@@ -275,7 +273,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case EXPLOSION_GREEN:  // Grüne Explosion
+            case EXPLOSION_GREEN:  // Green explosion
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -303,7 +301,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case EXPLOSION_BIG:  // Grosse Explosion
+            case EXPLOSION_BIG:  // Large explosion
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -320,7 +318,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 PartikelSystem.PushPartikel(x - 10, y - 10, EXPLOSIONFLARE);
             } break;
 
-            case EXPLOSION_GIANT:  // Riesen Explosion
+            case EXPLOSION_GIANT:  // Giant Explosion
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -331,7 +329,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case BLUE_EXPLOSION:  // Kleine blaue Explosion
+            case BLUE_EXPLOSION:  // Small blue explosion
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -345,7 +343,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case SPLITTER:  // Kleiner animierter Splitter
+            case SPLITTER:  // Small animated splitter
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -360,8 +358,8 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case PIRANHATEILE:   // Fetzen eines kaputten Piranhas
-            case PIRANHATEILE2:  // Fetzen eines kaputten Riesen Piranhas
+            case PIRANHATEILE:   // Scraps of a Broken Piranha
+            case PIRANHATEILE2:  // Scraps of a broken giant piranha
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -380,7 +378,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case PIRANHABLUT:  // Blut eines kaputten Piranhas
+            case PIRANHABLUT:  // Blood of a Broken Piranha
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -393,7 +391,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 Rotate = true;
             } break;
 
-            case MADEBLUT:  // Blut der Made
+            case MADEBLUT:  // Blood of the maggot
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -404,7 +402,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 AnimSpeed = 1.0f;
             } break;
 
-            case SPAWNDROP:  // Wassertropfen der vom Spawner ausgespuckt wird
+            case SPAWNDROP:  // Water drops spewed out by the spawner
             {
                 red = 230;
                 green = 240;
@@ -417,7 +415,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 RemoveWhenOffScreen = false;
             } break;
 
-            case BLATT:  // Blatt von kaputter Pflanze
+            case BLATT:  // Leaves of broken plant
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -433,7 +431,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case BLATT2:  // Blatt vom Spawner
+            case BLATT2:  // Leaf from the Spawner
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -452,7 +450,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case NESTLUFT:  // Wespennest nach dem Abschuss
+            case NESTLUFT:  // Wasp nest after shooting
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -470,7 +468,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case FOG:  // Nebel in der Luft
+            case FOG:  // Fog in the air
             {
                 red = 64;
                 green = 255;
@@ -490,7 +488,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 AnimCount = 0.0f;
             } break;
 
-            case HALSWIRBEL:  // Halswirbel des MetalHead Bosses
+            case HALSWIRBEL:  // Cervical vertebrae of the MetalHead Boss
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -503,7 +501,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 OwnDraw = true;
             } break;
 
-            case KAPUTTETURBINE:  // Kaputte Turbine des MetalHead Bosses
+            case KAPUTTETURBINE:  // Broken Turbine of MetalHead Boss
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -516,7 +514,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 OwnDraw = true;
             } break;
 
-            case ROCKSPLITTER:  // Splitter eines Felsblocks
+            case ROCKSPLITTER:  // Splitter of a boulder
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -531,7 +529,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 AnimSpeed = (GetRandom(10) + 5) / 12.0f;
             } break;
 
-            case ROCKSPLITTERSMALL:  // kleine Splitter eines Felsblocks
+            case ROCKSPLITTERSMALL:  // Small fragments of a boulder
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -546,7 +544,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 AnimSpeed = (GetRandom(10) + 5) / 8.0f;
             } break;
 
-            case ROCKSPLITTERSMALLBLUE:  // kleine Splitter eines Stalagtits
+            case ROCKSPLITTERSMALLBLUE:  // small fragments of a stalagtite
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -561,7 +559,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 AnimSpeed = (GetRandom(10) + 5) / 8.0f;
             } break;
 
-            case SPIDERSPLITTER:  // Splitter der Spinne
+            case SPIDERSPLITTER:  // Sliver of spider
             case SPIDERSPLITTER2: {
                 if (PartikelArt == SPIDERSPLITTER)
                     PartikelArt += GetRandom(2);
@@ -579,7 +577,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 AnimSpeed = (GetRandom(10) + 5) / 12.0f;
             } break;
 
-            case SPIDERGRENADE:  // Granate der Spinne
+            case SPIDERGRENADE:  // Spider grenade
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -593,7 +591,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 AnimSpeed = (GetRandom(10) + 5) / 12.0f;
             } break;
 
-            case EVILSMOKE:  // Schatten des EvilHurri links
+            case EVILSMOKE:  // Shadow of EvilHurrican left
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -603,7 +601,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 BounceWalls = false;
             } break;
 
-            case EVILSMOKE2:  // Schatten des EvilHurri rechts
+            case EVILSMOKE2:  // Shadow of EvilHurrican on the right
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -613,7 +611,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 BounceWalls = false;
             } break;
 
-            case STELZE:  // Stelze eines Stelzsacks
+            case STELZE:  // Steals of a stilt walker
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -626,7 +624,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 Rotate = true;
             } break;
 
-            case STELZHEAD:  // Kopf eines Stelzsacks
+            case STELZHEAD:  // Head of a stilt walker
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -638,7 +636,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 AnimCount = 1.0f;
             } break;
 
-            case SMOKE:  // Rauchwolke
+            case SMOKE:  // Smoke cloud
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -651,7 +649,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case SMOKE2:  // Rauch bei zB Lava Bällen
+            case SMOKE2:  // Smoke at eg lava balls
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -661,7 +659,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 xSpeed = (static_cast<float>(GetRandom(40) - 20) / 10.0f);
                 ySpeed = -static_cast<float>(GetRandom(40) - 20) / 6.0f;
 
-                // Grafik hat sich von 20x20 auf 24x24 pixel geändert :P
+                // Graphics has changed from 20x20 to 24x24 pixels :P
                 xPos -= 2;
                 yPos -= 2;
 
@@ -669,14 +667,14 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case SMOKE3:     // Aufsteigender Dampf
-            case SMOKE3_RO:  // rechts oben
-            case SMOKE3_R:   // rechts
-            case SMOKE3_RU:  // rechts unten
-            case SMOKE3_U:   // unten
-            case SMOKE3_LU:  // links unten
-            case SMOKE3_L:   // links
-            case SMOKE3_LO:  // links oben
+            case SMOKE3:     // Rising steam
+            case SMOKE3_RO:  // top right
+            case SMOKE3_R:   // right
+            case SMOKE3_RU:  // bottom right
+            case SMOKE3_U:   // bottom
+            case SMOKE3_LU:  // left-hand bottom
+            case SMOKE3_L:   // left
+            case SMOKE3_LO:  // top left
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -690,43 +688,43 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                         ySpeed = -static_cast<float>(GetRandom(10) + 20) / 2.0f;
                     } break;
 
-                    case SMOKE3_RO:  // rechts oben
+                    case SMOKE3_RO:  // top right
                     {
                         xSpeed = static_cast<float>(GetRandom(10) + 20) / 3.0f;
                         ySpeed = -xSpeed - (static_cast<float>(GetRandom(40) - 20) / 15.0f);
                     } break;
 
-                    case SMOKE3_R:  // rechts
+                    case SMOKE3_R:  // right
                     {
                         xSpeed = static_cast<float>(GetRandom(10) + 20) / 2.0f;
                         ySpeed = -(static_cast<float>(GetRandom(40) - 20) / 15.0f);
                     } break;
 
-                    case SMOKE3_RU:  // rechts oben
+                    case SMOKE3_RU:  // top right
                     {
                         xSpeed = static_cast<float>(GetRandom(10) + 20) / 3.0f;
                         ySpeed = xSpeed - (static_cast<float>(GetRandom(40) - 20) / 15.0f);
                     } break;
 
-                    case SMOKE3_U:  // unten
+                    case SMOKE3_U:  // bottom
                     {
                         xSpeed = (static_cast<float>(GetRandom(40) - 20) / 15.0f);
                         ySpeed = static_cast<float>(GetRandom(10) + 20) / 2.0f;
                     } break;
 
-                    case SMOKE3_LU:  // links oben
+                    case SMOKE3_LU:  // top left
                     {
                         xSpeed = -static_cast<float>(GetRandom(10) + 20) / 3.0f;
                         ySpeed = -xSpeed - (static_cast<float>(GetRandom(40) - 20) / 15.0f);
                     } break;
 
-                    case SMOKE3_L:  // links
+                    case SMOKE3_L:  // left
                     {
                         xSpeed = -static_cast<float>(GetRandom(10) + 20) / 2.0f;
                         ySpeed = -(static_cast<float>(GetRandom(40) - 20) / 15.0f);
                     } break;
 
-                    case SMOKE3_LO:  // links oben
+                    case SMOKE3_LO:  // top left
                     {
                         xSpeed = -static_cast<float>(GetRandom(10) + 20) / 3.0f;
                         ySpeed = xSpeed - (static_cast<float>(GetRandom(40) - 20) / 15.0f);
@@ -739,7 +737,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case SMOKEBIG_OUTTRO:  // Riesen Rauchwolke
+            case SMOKEBIG_OUTTRO:  // Giant smoke cloud
             {
                 red = 128;
                 green = 128;
@@ -755,7 +753,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case SMOKEBIG:  // Riesen Rauchwolke
+            case SMOKEBIG:  // Giant smoke cloud
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -770,7 +768,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case SMOKEBIG2:  // Riesen Rauchwolke
+            case SMOKEBIG2:  // Giant smoke cloud
             {
                 red = 128;
                 green = 128;
@@ -787,7 +785,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case FLOATSMOKE:  // Rauch der kleinen floating Plattform
+            case FLOATSMOKE:  // Smoke of the small floating platform
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -837,16 +835,16 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                     PartikelArt = SCHROTT2;
             } break;
 
-            case SCHNEEFLOCKE:  // Schneeflocke
+            case SCHNEEFLOCKE:  // Snowflakes
             case SCHNEEFLOCKE_END: {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
                 alpha = 60;
                 xSpeed = 0.0f;
 
-                if (GetRandom(2) == 0)  // Per Zufall nach links
+                if (GetRandom(2) == 0)  // By chance to the left
                     xAcc = 0.2f;
-                else  // oder rechts
+                else  // or right
                     xAcc = -0.2f;
 
                 AnimPhase = GetRandom(3);
@@ -862,7 +860,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 RemoveWhenOffScreen = false;
             } break;
 
-            case BOULDER_SMALL:  // kleiner blauer Boulder
+            case BOULDER_SMALL:  // Small blue boulder
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -880,7 +878,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case LAVAKRABBE_KOPF:  // Kopf der Lava Krabbe
+            case LAVAKRABBE_KOPF:  // Head of lava crab
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -896,7 +894,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case LAVAKRABBE_BEIN:  // Bein der Lava Krabbe
+            case LAVAKRABBE_BEIN:  // Leg of the lava crab
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -914,7 +912,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case SPIDERPARTS:  // Spinnenstücke auf dem Fliessband
+            case SPIDERPARTS:  // Spider-pieces on the assembly line
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -991,7 +989,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case WASSER_SPRITZER:  // Wasserspritzer, wenn der Spieler aus dem Wasser hopst
+            case WASSER_SPRITZER:  // Water splash when the player hops out of the water
             {
                 static int count = 0;
 
@@ -1017,7 +1015,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case WASSER_SPRITZER2:  // Wasserspritzer, wenn der Spieler ins Wasser hopst
+            case WASSER_SPRITZER2:  // Water splash when the player hops into the water
             {
                 static int count = 0;
 
@@ -1043,7 +1041,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case LAVA_SPRITZER:  // LavaSpritzer beim raushopsen
+            case LAVA_SPRITZER:  // Lavasprayer when jumping out
             {
                 if (GetRandom(3) == 0) {
                     red = 255;
@@ -1066,7 +1064,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case LAVA_SPRITZER2:  // LavaSpritzer beim reinhopsen
+            case LAVA_SPRITZER2:  // Lavasprayer when hopped in
             {
                 if (GetRandom(3) == 0) {
                     red = 255;
@@ -1135,7 +1133,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case REGENTROPFEN:  // Regentropfen
+            case REGENTROPFEN:  // Raindrops
             {
                 red = 220;
                 green = 240;
@@ -1150,12 +1148,12 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
             default:
                 break;
 
-        }  // switch < Additiv Grenze
+        }  // switch < Additive limit
 
     else
 
         switch (Art) {
-            case EVILROUNDSMOKE:  // Rauch des Rundumschusses des evil hurri
+            case EVILROUNDSMOKE:  // Smoke of the All-Round Shot of Evil Hurrican
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1167,7 +1165,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 BounceWalls = false;
             } break;
 
-            case BEAMSMOKE:  // Rauch des Blitzbeams
+            case BEAMSMOKE:  // Lightning beam smoke
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1179,30 +1177,30 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 Lebensdauer = 140;
                 BounceWalls = false;
 
-                OwnDraw = true;  // eigene Draw-Routine, da er die Größe ändert
+                OwnDraw = true;  // own draw routine as it changes size
                 Rotate = true;
                 RotDir = 10.0f;
                 Rot = static_cast<float>(GetRandom(360));
             } break;
 
-            case BEAMSMOKE2:  // Rauch beim Aufladen des Blitzbeams
+            case BEAMSMOKE2:  // Smoke when charging the flash beam
             {
                 // DKS - converted to float:
-                float absx, absy, speed;  // Variablen für die Geschwindigkeits-
+                float absx, absy, speed;  // Speed variables
 
                 AnimPhase = GetRandom(3);
 
                 if (m_pParent != nullptr) {
-                    // berechnung
-                    absx = m_pParent->BeamX - xPos;  // Differenz der x
-                    absy = m_pParent->BeamY - yPos;  // und y Strecke
+                    // calculation
+                    absx = m_pParent->BeamX - xPos;  // Horizontal displacement
+                    absy = m_pParent->BeamY - yPos;  // Vertical displacement
 
                     // DKS - converted to float:
-                    speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-                    speed = speed * static_cast<float>(4 + AnimPhase * 2);           // Geschwindigkeit
+                    speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+                    speed = speed * static_cast<float>(4 + AnimPhase * 2);           // Speed
 
-                    absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-                    absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+                    absx = speed * absx;  // Set both velocity components
+                    absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
                     xSpeed = absx;
                     ySpeed = absy;
@@ -1217,7 +1215,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 // Lebensdauer = 255;      //DKS - now redundant
             } break;
 
-            case BEAMSMOKE3:  // Rauch des Blitzbeams beim Explodieren
+            case BEAMSMOKE3:  // Smoke of the flash beam when exploding
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1237,7 +1235,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 Lebensdauer = static_cast<float>(GetRandom(200) + 55);
             } break;
 
-            case BEAMSMOKE4:  // Rauch des Blitzbeams
+            case BEAMSMOKE4:  // Lightning beam smoke
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1257,7 +1255,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 Lebensdauer = static_cast<float>(GetRandom(200) + 55);
             } break;
 
-            case BEAMSMOKE5:  // Druckwelle beim Beam Explodieren
+            case BEAMSMOKE5:  // Pressure wave when beam exploded
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1271,7 +1269,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 OwnDraw = true;
             } break;
 
-            case SNOWFLUSH:  // SchneeGestöber und Wasserfall Rauch
+            case SNOWFLUSH:  // Snowstorm and Waterfall Smoke
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1286,7 +1284,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case WATERFLUSH:  // Wasserfall Dampfwolken
+            case WATERFLUSH:  // Waterfall Steam Clouds
             {
                 static int count = 0;
 
@@ -1311,7 +1309,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case WATERFLUSH2:  // Surf Dampfwolken
+            case WATERFLUSH2:  // Surfing steam clouds
             {
                 static int count = 0;
 
@@ -1338,7 +1336,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case WATERFLUSH_HIGH:  // Wasserminen Dampfwolken
+            case WATERFLUSH_HIGH:  // Water mines Steam clouds
             {
                 static int count = 0;
 
@@ -1364,7 +1362,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case WATERFLUSH_HIGH2:  // Wasserspritzer Dampfwolken
+            case WATERFLUSH_HIGH2:  // Water splashing steam clouds
             {
                 static int count = 0;
 
@@ -1390,7 +1388,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case UFOLASERFLARE:  // Flare des Ufo Lasers
+            case UFOLASERFLARE:  // Flare of the UFO Laser
             {
                 red = 255;
                 green = 64;
@@ -1399,7 +1397,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 // Lebensdauer = 255;      //DKS - now redundant
             } break;
 
-            case FUNKE:  // Roter Funken
+            case FUNKE:  // Red spark
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1412,7 +1410,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case FUNKE2:  // Grüner Funken
+            case FUNKE2:  // Green spark
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1425,7 +1423,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case LASERFUNKE:  // Laser-Funken blau
+            case LASERFUNKE:  // Laser spark blue
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1438,7 +1436,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case LASERFUNKE2:  // Laser-Funken rot
+            case LASERFUNKE2:  // Laser spark red
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1455,7 +1453,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case PHARAOSMOKE:  // Roter Rauch für den Pharaokopf schuss
+            case PHARAOSMOKE:  // Red smoke shot for the pharaoh's head
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1465,9 +1463,9 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case ROCKETSMOKE:       // Rauch einer Rakete
-            case ROCKETSMOKEBLUE:   // auch in blau =)
-            case ROCKETSMOKEGREEN:  // und das selbe nochmal in grün :D
+            case ROCKETSMOKE:       // Smoke from a rocket
+            case ROCKETSMOKEBLUE:   // Also in blue =
+            case ROCKETSMOKEGREEN:  // And the same thing in green :D
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -1478,7 +1476,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case FLUGSACKSMOKE:  // Rauch des FlugSacks links
+            case FLUGSACKSMOKE:  // Smoke of the flight drones left
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -1495,7 +1493,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 BounceWalls = true;
             } break;
 
-            case FLUGSACKSMOKE2:  // Rauch des FlugSacks rechts
+            case FLUGSACKSMOKE2:  // Smoke of the flight drones right
             {
                 PartikelArt = FLUGSACKSMOKE;
                 // DKS - now redundant:
@@ -1512,7 +1510,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 BounceWalls = true;
             } break;
 
-            case ROBOMANSMOKE:  // Rauch des RoboMans
+            case ROBOMANSMOKE:  // Smoke from RoboMan
             {
                 PartikelArt = FLUGSACKSMOKE;
                 // DKS - now redundant:
@@ -1528,7 +1526,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 BounceWalls = true;
             } break;
 
-            case STELZFLARE:  // Flare des Stelzsack smokes
+            case STELZFLARE:  // Flare of the stilt-sack smoke
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1566,7 +1564,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 yPos += ySpeed;
             } break;
 
-            case KRINGELR:  // Roter Kringel
+            case KRINGELR:  // Red ring
             {
                 red = 255;
                 green = 64;
@@ -1578,22 +1576,22 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 PartikelArt = KRINGEL;
 
                 // DKS - converted to float:
-                // berechnung
-                float absx = m_pParent->xpos + 35 - (xPos + 4);  // Differenz der x
-                float absy = m_pParent->ypos + 40 - (yPos + 4);  // und y Strecke
+                // calculation
+                float absx = m_pParent->xpos + 35 - (xPos + 4);  // Horizontal displacement
+                float absy = m_pParent->ypos + 40 - (yPos + 4);  // Vertical displacement
 
                 // DKS - converted to float:
-                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-                speed = speed * static_cast<float>(8 + AnimPhase);                  // Geschwindigkeit ist 4 fach
+                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+                speed = speed * static_cast<float>(8 + AnimPhase);                  // Use four times the speed
 
-                absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-                absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+                absx = speed * absx;  // Set both velocity components
+                absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
                 xSpeed = absx;
                 ySpeed = absy;
             } break;
 
-            case KRINGELG:  // Grüner Kringel
+            case KRINGELG:  // Green ring
             {
                 red = 64;
                 green = 255;
@@ -1605,22 +1603,22 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 PartikelArt = KRINGEL;
 
                 // DKS - converted to float:
-                // berechnung
-                float absx = m_pParent->xpos + 35 - (xPos + 4);  // Differenz der x
-                float absy = m_pParent->ypos + 40 - (yPos + 4);  // und y Strecke
+                // calculation
+                float absx = m_pParent->xpos + 35 - (xPos + 4);  // Horizontal displacement
+                float absy = m_pParent->ypos + 40 - (yPos + 4);  // Vertical displacement
 
                 // DKS - converted to float:
-                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-                speed = speed * static_cast<float>(8 + AnimPhase);                  // Geschwindigkeit ist 4 fach
+                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+                speed = speed * static_cast<float>(8 + AnimPhase);                  // Use four times the speed
 
-                absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-                absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+                absx = speed * absx;  // Set both velocity components
+                absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
                 xSpeed = absx;
                 ySpeed = absy;
             } break;
 
-            case KRINGELB:  // Blauer Kringel
+            case KRINGELB:  // Blue ring
             {
                 red = 24;
                 green = 48;
@@ -1632,22 +1630,22 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 PartikelArt = KRINGEL;
 
                 // DKS - converted to float:
-                // berechnung
-                float absx = m_pParent->xpos + 35 - (xPos + 4);  // Differenz der x
-                float absy = m_pParent->ypos + 40 - (yPos + 4);  // und y Strecke
+                // calculation
+                float absx = m_pParent->xpos + 35 - (xPos + 4);  // Horizontal displacement
+                float absy = m_pParent->ypos + 40 - (yPos + 4);  // Vertical displacement
 
                 // DKS - converted to float:
-                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-                speed = speed * (8 + AnimPhase);                  // Geschwindigkeit ist 4 fach
+                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+                speed = speed * (8 + AnimPhase);                  // Use four times the speed
 
-                absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-                absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+                absx = speed * absx;  // Set both velocity components
+                absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
                 xSpeed = absx;
                 ySpeed = absy;
             } break;
 
-            case KRINGELHB:  // Hellblauer Kringel
+            case KRINGELHB:  // Light blue ring
             {
                 red = 64;
                 green = 192;
@@ -1659,22 +1657,22 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 PartikelArt = KRINGEL;
 
                 // DKS - converted to float:
-                // berechnung
-                float absx = m_pParent->xpos + 35 - (xPos + 4);  // Differenz der x
-                float absy = m_pParent->ypos + 40 - (yPos + 4);  // und y Strecke
+                // calculation
+                float absx = m_pParent->xpos + 35 - (xPos + 4);  // Horizontal displacement
+                float absy = m_pParent->ypos + 40 - (yPos + 4);  // Vertical displacement
 
                 // DKS - converted to float:
-                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-                speed = speed * (8 + AnimPhase);                  // Geschwindigkeit ist 4 fach
+                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+                speed = speed * (8 + AnimPhase);                  // Use four times the speed
 
-                absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-                absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+                absx = speed * absx;  // Set both velocity components
+                absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
                 xSpeed = absx;
                 ySpeed = absy;
             } break;
 
-            case LONGFUNKE:  // Langer Roter Funken
+            case LONGFUNKE:  // Long red spark
             {
                 red = 255;
                 green = 192;
@@ -1690,7 +1688,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case WATERFUNKE:  // Wasserspritzer
+            case WATERFUNKE:  // Water splashes
             {
                 red = 255;
                 green = 192;
@@ -1707,7 +1705,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case EVILFUNKE:  // Funke des Evil Blitzes
+            case EVILFUNKE:  // Spark of Evil Blitz
             {
                 red = 255;
                 green = 255;
@@ -1719,7 +1717,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 BounceWalls = true;
             } break;
 
-            case WASSERTROPFEN:  // Tropfen
+            case WASSERTROPFEN:  // Drops
             {
                 red = 230;
                 green = 240;
@@ -1732,7 +1730,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 yAcc = 4.0f;
             } break;
 
-            case BUBBLE:  // Luftbläschen im Wasser
+            case BUBBLE:  // Air bubbles in water
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1756,7 +1754,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 RemoveWhenOffScreen = false;
             } break;
 
-            case LASERFLAME:  // Leuchteffekt für den Krabbler
+            case LASERFLAME:  // Luminous effect for the crawler
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1764,7 +1762,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case LASERFLAMEPHARAO:  // Leuchteffekt für den Pharao
+            case LASERFLAMEPHARAO:  // The Pharaoh’s glory
             {
                 red = 255;
                 green = 64;
@@ -1775,10 +1773,10 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case SHIELD:  // Schutzschild
+            case SHIELD:  // Protective shield
             {
-                // Schild farbliche an die aktuelle Stärke anpassen
-                // Schild voll == hellblau, Schild leer == rot
+                // Sign color adjust to the current strength
+                // Sign full == light blue, sign empty == red
                 float amount = m_pParent->Shield;
 
                 if (amount > 100.0f)
@@ -1798,13 +1796,13 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 alpha = 128;
                 Lebensdauer = 128.0f;
 
-                // Offset zum Spieler merken
+                // Note offset to the player
                 xSpeed = m_pParent->xpos - xPos;
                 ySpeed = m_pParent->ypos - yPos;
 
             } break;
 
-            case TURBINESMOKE:  // Partikel für die Turbine des Metalhead Bosses
+            case TURBINESMOKE:  // Particles for the turbine of the Metalhead Boss
             {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255; alpha = 255;
@@ -1813,22 +1811,22 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 BounceWalls = false;
 
                 // DKS - converted to float:
-                // berechnung
-                float absx = PartikelSystem.xtarget - xPos;  // Differenz der x
-                float absy = PartikelSystem.ytarget - yPos;  // und y Strecke
+                // calculation
+                float absx = PartikelSystem.xtarget - xPos;  // Horizontal displacement
+                float absy = PartikelSystem.ytarget - yPos;  // Vertical displacement
 
                 // DKS - converted to float:
-                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-                speed = speed * (8 + AnimPhase);                  // Geschwindigkeit ist 4 fach
+                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+                speed = speed * (8 + AnimPhase);                  // Use four times the speed
 
-                absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-                absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+                absx = speed * absx;  // Set both velocity components
+                absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
                 xSpeed = absx;
                 ySpeed = absy;
             } break;
 
-            case MINIFLARE:  // Flare vom Lava Ball
+            case MINIFLARE:  // Flare from the Lava Ball
             {
                 red = 255;
                 green = 224;
@@ -1846,7 +1844,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                     xSpeed *= -1;
             } break;
 
-            case GRENADEFLARE:  // Aufleuchten bei Granaten Treffer
+            case GRENADEFLARE:  // Lighting up on grenades
             {
                 red = 255;
                 green = 224;
@@ -1856,7 +1854,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 Rotate = true;
             } break;
 
-            case EXPLOSIONFLARE:  // Aufleuchten bei Explosion
+            case EXPLOSIONFLARE:  // Lighting up in case of explosion
             {
                 red = 255;
                 green = 224;
@@ -1865,7 +1863,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 Lebensdauer = 192;
             } break;
 
-            case EXPLOSIONFLARE2:  // Aufleuchten bei Explosion Lila
+            case EXPLOSIONFLARE2:  // Lighting up in the Purple Explosion
             {
                 red = 255;
                 green = 128;
@@ -1874,7 +1872,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
                 Lebensdauer = 192;
             } break;
 
-            case SCHLEIM:  // kleiner Schleimbollen
+            case SCHLEIM:  // Small slime balls
             case SCHLEIM2: {
                 // DKS - now redundant:
                 // red	= 255; green = 255; blue = 255;
@@ -1928,7 +1926,7 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             } break;
 
-            case EXPLOSION_KRINGEL:  // Kringel/Druckwelle bei Explosion
+            case EXPLOSION_KRINGEL:  // Kringle/pressure wave in case of explosion
             {
                 red = 255;
                 green = 240;
@@ -2081,13 +2079,13 @@ void PartikelClass::CreatePartikel(float x, float y, int Art, PlayerClass *pPare
 
             default:
                 break;
-        }  // switch >= Additiv Grenze
+        }  // switch >= Additive limit
 
     // return true;  //DKS - Function now has void return type
 }
 
 // --------------------------------------------------------------------------------------
-// Partikel animieren und bewegen
+// Animate and move particles
 // --------------------------------------------------------------------------------------
 
 void PartikelClass::Run() {
@@ -2096,7 +2094,7 @@ void PartikelClass::Run() {
     //      a temp value and fix at the end:
     int tmp_alpha = alpha;
 
-    // Screen verlassen oder eh schon weg wegen der Lebensdauer ?
+    // Leaving screen or leaving it anyway because of the life span?
     //
     if (RemoveWhenOffScreen) {
         if (!TileEngine.IsInPlayerViews(xPos - 20.0f, yPos - 20.0f,
@@ -2105,12 +2103,12 @@ void PartikelClass::Run() {
             Lebensdauer = 0.0f;
     }
 
-    // wird diesen Frame gelöscht? Dann nicht mehr animieren und rendern
+    // And then you're going to delete that frame, and stop animating and rendering.
     //
     if (Lebensdauer <= 0.0f)
         return;
 
-    // Bewegen (nur wenn sichtbar)
+    // Move only while visible
     if (alpha > 0) {
         xSpeed += Timer.sync(xAcc);
         ySpeed += Timer.sync(yAcc);
@@ -2132,20 +2130,19 @@ void PartikelClass::Run() {
         bu = TileEngine.BlockUntenNormal(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
     }
 
-    // Auf Kollision mit dem Level Testen
+    // Collision with Level Testing
     if (BounceWalls) {
-        // Testen,ob der Partikel sich in einer Wand verfangen hat, wenn ja
-        // dann verschwinden lassen
+        // Test whether the particle has got caught in a wall, if yes then disappear
 
         if ((bo & BLOCKWERT_WAND && bu & BLOCKWERT_WAND && bl & BLOCKWERT_WAND) ||
             (bo & BLOCKWERT_WAND && bu & BLOCKWERT_WAND && br & BLOCKWERT_WAND))
             Lebensdauer = 0.0f;
 
-        // An der Decke abgeprallt?
+        // Built on the ceiling?
         if (ySpeed < 0.0f && bo & BLOCKWERT_WAND)
             ySpeed *= -1.0f;
 
-        // Am Boden abgesprungen?
+        // Jumped off on the ground?
         if (ySpeed > 0.0f && (bu & BLOCKWERT_WAND || bu & BLOCKWERT_PLATTFORM)) {
             ySpeed = -ySpeed / 2.0f;
 
@@ -2159,50 +2156,49 @@ void PartikelClass::Run() {
             xSpeed *= -1.0f;
     }
 
-    // Animieren
-    if (AnimEnde > 0)  // Soll überhaupt anmiert werden ?
+    // Animate
+    if (AnimEnde > 0)  // Is animation enabled?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;  // Dann wieder auf Null setzen
-            AnimPhase++;    // Und nächste Animationsphase
+            AnimCount = 0;  // Reset the counter
+            AnimPhase++;    // Advance to the next animation frame
         }
     }
 
-    //----- Verschiedene Partikel unterschiedlich abhandeln
-    // Zwei Case Anweisungen, einmal für nicht additive und einmal für additive Partikel
-    // Wird dadurch im Schnitt hoffentlich doppelt so schnell ;)
+    //----- Treat different particles differently
+    // Two case instructions, once for non-additive and once for additive particles
+    // This will hopefully be twice as fast on average ;
 
     if (PartikelArt < ADDITIV_GRENZE)
         switch (PartikelArt) {
             case GLASSPLITTER: {
                 Rot += Timer.sync(xSpeed * 10.0f);
 
-                Lebensdauer -= Timer.sync(20.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(20.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case BULLET_SKELETOR:
-            case BULLET:  // Patronenhülse
+            case BULLET:  // Cartridge case
             {
                 bo = TileEngine.BlockOben(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
                 bl = TileEngine.BlockLinks(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
                 br = TileEngine.BlockRechts(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
                 bu = TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
 
-                // Testen,ob der Partikel sich in einer Wand verfangen hat, wenn ja
-                // dann verschwinden lassen
+                // Test whether the particle has got caught in a wall, if yes then disappear
 
                 if ((bo & BLOCKWERT_WAND && bu & BLOCKWERT_WAND && bl & BLOCKWERT_WAND) ||
                     (bo & BLOCKWERT_WAND && bu & BLOCKWERT_WAND && br & BLOCKWERT_WAND))
                     Lebensdauer = 0.0f;
 
-                // An der Decke abgeprallt?
+                // Built on the ceiling?
                 if (ySpeed < 0.0f && bo & BLOCKWERT_WAND)
                     ySpeed *= -1.0f;
 
-                // Am Boden abgesprungen?
+                // Jumped off on the ground?
                 if (ySpeed > 0.0f && (bu & BLOCKWERT_WAND || bu & BLOCKWERT_PLATTFORM)) {
                     ySpeed = -ySpeed / 2.0f;
                     xSpeed *= 0.5f;
@@ -2219,68 +2215,68 @@ void PartikelClass::Run() {
 
                 Rot += Timer.sync(xSpeed * 10.0f);
 
-                Lebensdauer -= Timer.sync(5.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(5.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
             } break;
 
-            case EXPLOSION_GREEN:    // Mittlere Grüne Explosion
-            case EXPLOSION_ALIEN:    // Mittlere Alien Explosion
-            case EXPLOSION_MEDIUM:   // Mittlere Explosion
-            case EXPLOSION_MEDIUM2:  // Mittlere Explosion Nr 2
-            case EXPLOSION_MEDIUM3:  // Mittlere Explosion Nr 3
-            case EXPLOSION_GIGA:     // Riesen fette Explosion
-            case EXPLOSION_BIG:      // Grosse Explosion
-            case EXPLOSION_GIANT:    // Grosse Explosion
+            case EXPLOSION_GREEN:    // Medium green explosion
+            case EXPLOSION_ALIEN:    // Medium alien explosion
+            case EXPLOSION_MEDIUM:   // Medium explosion
+            case EXPLOSION_MEDIUM2:  // Mean explosion No. 2
+            case EXPLOSION_MEDIUM3:  // Mean explosion No. 3
+            case EXPLOSION_GIGA:     // Giant large explosion
+            case EXPLOSION_BIG:      // Large explosion
+            case EXPLOSION_GIANT:    // Large explosion
             {
-                Lebensdauer -= Timer.sync(5.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(5.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
-                if (AnimPhase > AnimEnde)  // Animation zu Ende	?
-                    Lebensdauer = 0;       // Dann Explosion verschwinden lassen
+                if (AnimPhase > AnimEnde)  // Has the animation finished?
+                    Lebensdauer = 0;       // Then the explosion disappears.
 
                 if (Rotate)
                     Rot += Timer.sync(RotDir * AnimSpeed * 10.0f);
 
             } break;
 
-            case BLUE_EXPLOSION:  // Kleine blaue Explosion
+            case BLUE_EXPLOSION:  // Small blue explosion
             {
-                Lebensdauer -= Timer.sync(12.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(12.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
-                if (AnimPhase > AnimEnde)  // Animation zu Ende	?
-                    Lebensdauer = 0;       // Dann Explosion verschwinden lassen
+                if (AnimPhase > AnimEnde)  // Has the animation finished?
+                    Lebensdauer = 0;       // Then the explosion disappears.
 
             } break;
 
-            case SPLITTER:  // Kleiner animierter Splitter
+            case SPLITTER:  // Small animated splitter
             {
-                Lebensdauer -= Timer.sync(7.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(7.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
-                if (AnimPhase > AnimEnde)  // Animation zu Ende	?
-                    AnimPhase = 0;         // Dann von vorne beginnen lassen
+                if (AnimPhase > AnimEnde)  // Has the animation finished?
+                    AnimPhase = 0;         // Then start from scratch.
 
                 if (AnimCount == 0.0f)
                     PartikelSystem.PushPartikel(xPos - 12, yPos - 14, SMOKE);
 
             } break;
 
-            case HURRITEILE:     // Teile des explodierten Hurris
+            case HURRITEILE:     // Parts of the exploded hurris
             case HURRITEILE_P2:  // DKS - Added blue-colored hurrican piece particles for player 2
             {
-                Lebensdauer -= Timer.sync(5.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(5.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // Partikel drehen
+                // Particles rotate
                 Rot += Timer.sync(static_cast<float>(AnimPhase + 1) * 8.0f);
 
             } break;
 
-            case LAVAKRABBE_KOPF:  // Teile der explodierten Lavakrabbe
+            case LAVAKRABBE_KOPF:  // Parts of the exploded lava crab
             {
-                Lebensdauer -= Timer.sync(10.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(10.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // Partikel drehen
+                // Particles rotate
                 Rot += Timer.sync(32.0f);
 
             } break;
@@ -2289,24 +2285,24 @@ void PartikelClass::Run() {
             case KETTENTEILE2:
             case KETTENTEILE3:
             case KETTENTEILE4: {
-                Lebensdauer -= Timer.sync(10.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(10.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // Partikel drehen
+                // Particles rotate
                 Rot += Timer.sync(40.0f);
 
             } break;
 
-            case SPIDERPARTS:  // Spinnenstücke auf dem Fliessband
+            case SPIDERPARTS:  // Spider-pieces on the assembly line
             {
                 bo = TileEngine.BlockOben(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
                 bl = TileEngine.BlockLinks(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
                 br = TileEngine.BlockRechts(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
                 bu = TileEngine.BlockUntenNormal(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
 
-                // an der Wand abprallen oder aufhören und verschwinden
+                // ricochet on the wall or stop and disappear
                 if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND) {
-                    // abprallen
+                    // Bouncing off
                     if (ySpeed > 0.0f) {
                         if (bl & BLOCKWERT_WAND)
                             xSpeed = 11.0f;
@@ -2314,19 +2310,19 @@ void PartikelClass::Run() {
                             xSpeed = -11.0f;
                     }
 
-                    // oder verschwinden
+                    // or disappear
                     else
                         Lebensdauer = 0.0f;
                 }
 
-                // auf dem Fliessband bewegen
+                // Move on the assembly line
                 if (bu & BLOCKWERT_FLIESSBANDL)
                     xSpeed = -11.0f;
 
                 if (bu & BLOCKWERT_FLIESSBANDR)
                     xSpeed = 11.0f;
 
-                // runterfallen?
+                // Falling down?
                 if (!(bu & BLOCKWERT_WAND))
                     yAcc = 5.0f;
                 else {
@@ -2334,21 +2330,21 @@ void PartikelClass::Run() {
                     ySpeed = 0.0f;
                 }
 
-                // unten aus dem Screen raus? Dann verschwinden lassen
+                // Get out of the screen at the bottom?
                 if (yPos > TileEngine.YOffset + 500)
                     Lebensdauer = 0.0f;
 
             } break;
 
-            case PIRANHATEILE:   // Teile eines kaputten Piranhas
-            case PIRANHATEILE2:  // Teile eines kaputten Riesen Piranhas
+            case PIRANHATEILE:   // Parts of a Broken Piranha
+            case PIRANHATEILE2:  // Parts of a broken giant piranha
             {
                 bo = TileEngine.BlockOben(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
 
                 if (ySpeed < -2.0f)
                     ySpeed = -2.0f;
 
-                if (ySpeed == 0.0f)  // an der Oberfläche langsam ausfaden lassen
+                if (ySpeed == 0.0f)  // Slowly spread out on the surface
                     Lebensdauer -= Timer.sync(7.0f);
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
@@ -2357,13 +2353,13 @@ void PartikelClass::Run() {
                     xSpeed = 0.0f;
                 }
 
-                // An der Wand Seitwärtsbewegung einstellen
+                // Setting on the wall sideways movement
                 if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND) {
                     xSpeed = 0.0f;
                     xAcc = 0.0f;
                 }
 
-                // An der Decke oder der Oberfläche Aufwärtsbewegung einstellen
+                // Adjust to the ceiling or surface upward movement
                 if (!(bo & BLOCKWERT_LIQUID)) {
                     xSpeed = 0.0f;
                     ySpeed = 0.0f;
@@ -2372,40 +2368,40 @@ void PartikelClass::Run() {
 
             } break;
 
-            case PIRANHABLUT:  // Blut eines kaputten Piranhas
+            case PIRANHABLUT:  // Blood of a Broken Piranha
             {
                 bo = TileEngine.BlockOben(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
 
-                Lebensdauer -= Timer.sync(5.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(5.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // Nicht mehr im Wasser ? Dann gleich verschwinden lassen
+                // No more in the water? then disappear immediately
                 if (!(bo & BLOCKWERT_LIQUID))
                     Lebensdauer = 0;
 
-                // Animation von vorne beginnen
+                // Start animation from scratch
                 if (AnimPhase > AnimEnde)
                     AnimPhase = 0;
 
                 Rot += Timer.sync(5.0f);
             } break;
 
-            case MADEBLUT:  // Blut einer kaputten Made
+            case MADEBLUT:  // Blood of a Broken Made
             {
-                Lebensdauer -= Timer.sync(15.0f);  // ausfaden lassen
+                Lebensdauer -= Timer.sync(15.0f);  // Fade out
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // Animation von vorne beginnen
+                // Start animation from scratch
                 if (AnimPhase > AnimEnde)
                     AnimPhase = 0;
             } break;
 
-            case SPAWNDROP:  // Wassertropfen aus dem Spawner
+            case SPAWNDROP:  // Water Drops from the Spawner
             {
                 if (ySpeed > 30.0f)
                     yAcc = 0.0f;
 
-                // Im Wasser oder auf dem Boden gelandet ?
+                // Landed in the water or on the ground?
                 //
                 uint32_t blocku = TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]);
 
@@ -2415,7 +2411,7 @@ void PartikelClass::Run() {
                     for (int i = 0; i < 3; i++)
                         PartikelSystem.PushPartikel(xPos, yPos, WATERFUNKE);
 
-                    // Platschen im Wasser
+                    // Platching in water
                     //
 
                     float xdiff = ((m_pParent->xpos + 45) - xPos);
@@ -2427,7 +2423,7 @@ void PartikelClass::Run() {
                     // Keep nearby drips below the volume of the player's splash.
                     const int vol = static_cast<int>(45.0f * (1.0f - Abstand / 600.0f));
                     if (vol > 0 && !SoundManager.WaveIsPlaying(SOUND::DROP))
-                        SoundManager.PlayWave(vol, 128, 6000 + GetRandom(6000), SOUND::DROP);
+                        SoundManager.PlayWave(vol, 128, 6000 + SDL_rand(6000), SOUND::DROP);
                 }
 
             } break;
@@ -2462,10 +2458,10 @@ void PartikelClass::Run() {
             } break;
 
             case NESTLUFT: {
-                Lebensdauer -= Timer.sync(5.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(5.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // drehen
+                // Turns
                 if (yAcc != 0.0f)
                     Rot += Timer.sync(RotDir);
 
@@ -2486,18 +2482,18 @@ void PartikelClass::Run() {
 
             } break;
 
-            case FOG:  // Nebel (fadet ein und aus)
+            case FOG:  // Fog fades in and out
             {
-                // Nebel faden
+                // Fog fade
                 //
                 AnimCount += Timer.sync(4.0f);
 
-                // Fadet ein ?
+                // Fading in?
                 //
                 if (AnimCount < 128.0f)
                     tmp_alpha = static_cast<int>(AnimCount);
 
-                // oder aus ?
+                // Or from?
                 else
                     tmp_alpha = 256 - static_cast<int>(AnimCount);
 
@@ -2505,45 +2501,45 @@ void PartikelClass::Run() {
                     Lebensdauer = 0;
             } break;
 
-            case ROCKSPLITTER:  // Splitter eines Felsblocks
+            case ROCKSPLITTER:  // Splitter of a boulder
             case ROCKSPLITTERSMALL:
             case ROCKSPLITTERSMALLBLUE:
             case BOULDER_SMALL: {
-                if (AnimPhase > AnimEnde)  // Animation von zu Ende	?
-                    AnimPhase = 0;         // Dann wieder von vorne beginnen
+                if (AnimPhase > AnimEnde)  // Has the animation finished?
+                    AnimPhase = 0;         // Restart the animation
 
-                Lebensdauer -= Timer.sync(6.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(6.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case WASSER_SPRITZER: {
-                Lebensdauer -= Timer.sync(AnimSpeed);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(AnimSpeed);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
                 OwnDraw = true;
             } break;
 
             case WASSER_SPRITZER2: {
-                Lebensdauer -= Timer.sync(AnimSpeed);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(AnimSpeed);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
                 OwnDraw = true;
             } break;
 
             case SPIDERSPLITTER:
             case SPIDERSPLITTER2: {
-                if (AnimPhase > AnimEnde)  // Animation von zu Ende	?
-                    AnimPhase = 0;         // Dann wieder von vorne beginnen
+                if (AnimPhase > AnimEnde)  // Has the animation finished?
+                    AnimPhase = 0;         // Restart the animation
 
-                Lebensdauer -= Timer.sync(6.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(6.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case SPIDERGRENADE: {
                 // DKS - we weren't getting our full animation
-                // if (AnimPhase == AnimEnde)		// Animation von zu Ende	?
-                if (AnimPhase > AnimEnde)  // Animation von zu Ende	?
-                    AnimPhase = 0;         // Dann wieder von vorne beginnen
+                // if (AnimPhase == AnimEnde)		// Has the animation finished?
+                if (AnimPhase > AnimEnde)  // Has the animation finished?
+                    AnimPhase = 0;         // Restart the animation
 
-                // Am Boden aufgetroffen ? Dann Feuerwalze erzeugen
+                // Then you have a fireroller.
                 if (bu & BLOCKWERT_WAND) {
                     Lebensdauer = 0;
                     //				Projectiles.PushProjectile(xPos - 30, yPos, FLAMEWALL);
@@ -2553,13 +2549,13 @@ void PartikelClass::Run() {
             case EVILSMOKE:
             case EVILSMOKE2:
             case EVILROUNDSMOKE: {
-                Lebensdauer -= Timer.sync(25.0f);  // schnell ausfaden lassen
+                Lebensdauer -= Timer.sync(25.0f);  // Fade out quickly
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
-            case STELZE:  // Stelze eines StelzSacks
+            case STELZE:  // Stelt of a stilt walker
             {
-                if (AnimPhase > AnimEnde)  // Animation von zu Ende	?
+                if (AnimPhase > AnimEnde)  // Has the animation finished?
                     AnimPhase = 0;
 
                 Rot += Timer.sync(xSpeed * 2.0f);
@@ -2574,18 +2570,18 @@ void PartikelClass::Run() {
                 }
             } break;
 
-            case SMOKEBIG:  // Riesen Rauch
+            case SMOKEBIG:  // Large smoke plume
             {
-                Lebensdauer -= Timer.sync(4.5f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(4.5f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 Rot += Timer.sync(RotDir * ySpeed * 3.0f);
 
             } break;
 
-            case SMOKEBIG2:  // Riesen Rauch
+            case SMOKEBIG2:  // Large smoke plume
             {
-                Lebensdauer -= Timer.sync(4.5f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(4.5f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 Rot += Timer.sync(RotDir * ySpeed);
@@ -2603,36 +2599,36 @@ void PartikelClass::Run() {
 
             } break;
 
-            case SMOKEBIG_OUTTRO:  // Riesen Rauch
+            case SMOKEBIG_OUTTRO:  // Large smoke plume
             {
-                Lebensdauer -= Timer.sync(1.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(1.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 Rot += Timer.sync(RotDir * ySpeed * 1.0f);
 
             } break;
 
-            case SMOKE:  // Rauchwolke
+            case SMOKE:  // Smoke cloud
             {
-                Lebensdauer -= Timer.sync(30.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(30.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 Rot += Timer.sync(RotDir * ySpeed * 5.0f);
             } break;
 
-            case SMOKE2:  // Rauchwolke bei LavaBall zb
+            case SMOKE2:  // Smoke cloud at LavaBall zb
             case SMOKE3: {
-                Lebensdauer -= Timer.sync(4.5f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(4.5f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 Rot += Timer.sync(RotDir * ySpeed * 3.0f);
 
-                // Rauch im Wasser ? Dann zur Blubberblase werden lassen
+                // Smoke in the water? Then turn it into a blubber bubble
                 // DKS - Fixed out-of-bounds access to Tiles[][] array here when particle rises to top of screen
                 //      at the top of a level (level 7, eis.map will crash when firing laser weapon at beginning)
                 // ORIGINAL LINE:
                 // if (TileEngine.TileAt(static_cast<int>((xPos + 5) / TILESIZE_X), static_cast<int>((yPos + 5) /
-                // TILESIZE_Y)).Block & BLOCKWERT_LIQUID)
+                // TILESIZE_Y).Block & BLOCKWERT_LIQUID
                 // ADDED CHECK AND CONVERTED TO float DIV-BY-RECIPROCAL:
                 int const tmp_x = static_cast<int>((xPos + 5.0f) * (1.0f / TILESIZE_X));
                 int const tmp_y = static_cast<int>((yPos + 5.0f) * (1.0f / TILESIZE_Y));
@@ -2648,18 +2644,18 @@ void PartikelClass::Run() {
                 }
             } break;
 
-            case REGENTROPFEN:  // Verschwindet wenn Wand oder Boden getroffen
+            case REGENTROPFEN:  // Disappears when wall or floor hit
             {
-                // Aus dem Level rausgeflogen ?
+                // Flying out of the level?
                 if (yPos > TileEngine.LEVELPIXELSIZE_Y)
                     Lebensdauer = 0;
 
-                // Auf den Boden gekommen oder an die Wand geklatscht ? Dann verschwinden zerplatzen
+                // Come up on the floor or clapped to the wall? Then disappear burst
                 if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND || bu & BLOCKWERT_WAND || bu & BLOCKWERT_LIQUID ||
                     bu & BLOCKWERT_PLATTFORM) {
                     Lebensdauer = 0;
 
-                    // Ein paar Spritzer erzeugen
+                    // Create a few splashes
                     if (options_Detail >= DETAIL_HIGH)
                         for (int i = 0; i < 2; i++)
                             PartikelSystem.PushPartikel(xPos + 8, yPos + 16, WASSERTROPFEN);
@@ -2669,7 +2665,7 @@ void PartikelClass::Run() {
 
             case HALSWIRBEL:
             case KAPUTTETURBINE: {
-                Lebensdauer -= Timer.sync(5.0f);  // schnell ausfaden lassen
+                Lebensdauer -= Timer.sync(5.0f);  // Fade out quickly
                 tmp_alpha = static_cast<int>(Lebensdauer);
                 AnimCount += Timer.sync(0.8f);
 
@@ -2678,10 +2674,10 @@ void PartikelClass::Run() {
             } break;
 
             case DUST: {
-                Lebensdauer -= Timer.sync(1.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(1.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // Richtung umdrehen ?
+                // Reverse direction?
                 if (ySpeed < -4.0f)
                     yAcc = 0.8f;
 
@@ -2691,7 +2687,7 @@ void PartikelClass::Run() {
 
             case SCHROTT1:
             case SCHROTT2: {
-                Lebensdauer -= Timer.sync(5.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(5.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 // DKS - we weren't getting our full animation
@@ -2700,20 +2696,20 @@ void PartikelClass::Run() {
                     AnimPhase = 0;
             } break;
 
-            case SCHNEEFLOCKE:  // Verschwindet am unteren Level-Rand
+            case SCHNEEFLOCKE:  // Disappears at the lower level edge
             {
-                // Richtung umdrehen ?
+                // Reverse direction?
                 if (xSpeed < -2.0f)
                     xAcc = 0.2f;
 
                 if (xSpeed > 2.0f)
                     xAcc = -0.2f;
 
-                // Aus dem Level rausgeflogen ?
+                // Flying out of the level?
                 if (yPos > TileEngine.LEVELPIXELSIZE_Y)
                     Lebensdauer = 0;
 
-                // Auf den Boden gekommen ? Dann langsam ausfaden
+                // Come to the ground? Then slowly sprinkle
                 if (bu & BLOCKWERT_WAND || bu & BLOCKWERT_LIQUID || bu & BLOCKWERT_PLATTFORM) {
                     xSpeed = 0.0f;
                     ySpeed = 0.0f;
@@ -2721,7 +2717,7 @@ void PartikelClass::Run() {
                     yAcc = 0.0f;
                 }
 
-                // Ausfaden am Boden
+                // Floor threads
                 if (ySpeed == 0.0f) {
                     Lebensdauer -= Timer.sync(10.0f);
                     tmp_alpha = static_cast<int>(Lebensdauer);
@@ -2729,31 +2725,31 @@ void PartikelClass::Run() {
 
             } break;
 
-            case SCHNEEFLOCKE_END:  // Verschwindet am unteren Level-Rand
+            case SCHNEEFLOCKE_END:  // Disappears at the lower level edge
             {
-                // Richtung umdrehen ?
+                // Reverse direction?
                 if (xSpeed < -2.0f)
                     xAcc = 0.1f;
 
                 if (xSpeed > 2.0f)
                     xAcc = -0.1f;
 
-                // Unten aus dem Screen raus? Dann verschwinden lassen
+                // Get out of the screen at the bottom?
                 if (yPos > RENDERHEIGHT)
                     Lebensdauer = 0.0f;
             } break;
 
             default:
                 break;
-        }  // switch < Additiv Grenze
+        }  // switch < Additive limit
 
     else
 
         switch (PartikelArt) {
-                // Rauch des Blitzbeams, wird langsam größer
+                // Smoke of the flash beam, slowly getting bigger
 
             case BEAMSMOKE: {
-                Lebensdauer -= Timer.sync(15.0f);  // langsam
+                Lebensdauer -= Timer.sync(15.0f);  // Slow
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 AnimCount += Timer.sync(3.0f);
@@ -2763,31 +2759,31 @@ void PartikelClass::Run() {
             case BEAMSMOKE3:
             case BEAMSMOKE4: {
                 Rot += Timer.sync(RotDir);
-                Lebensdauer -= Timer.sync(10.0f);  // langsam
+                Lebensdauer -= Timer.sync(10.0f);  // Slow
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case BEAMSMOKE5: {
-                Lebensdauer -= Timer.sync(AnimPhase);  // langsam
+                Lebensdauer -= Timer.sync(AnimPhase);  // Slow
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case BEAMSMOKE2: {
-                Lebensdauer -= Timer.sync(20.0f);  // langsam
+                Lebensdauer -= Timer.sync(20.0f);  // Slow
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 if (m_pParent != nullptr) {
-                    // Bewegungsrichtung anpassen
+                    // Adapting movement direction
                     // DKS - converted to float:
-                    float absx = m_pParent->BeamX - xPos;  // Differenz der x
-                    float absy = m_pParent->BeamY - yPos;  // und y Strecke
+                    float absx = m_pParent->BeamX - xPos;  // Horizontal displacement
+                    float absy = m_pParent->BeamY - yPos;  // Vertical displacement
 
                     // DKS - converted to float:
-                    float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-                    speed = speed * (4 + AnimPhase * 2);                    // Geschwindigkeit
+                    float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+                    speed = speed * (4 + AnimPhase * 2);                    // Speed
 
-                    absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-                    absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+                    absx = speed * absx;  // Set both velocity components
+                    absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
                     xSpeed = absx;
                     ySpeed = absy;
@@ -2797,7 +2793,7 @@ void PartikelClass::Run() {
             case SNOWFLUSH: {
                 Lebensdauer -= Timer.sync(8.0f);
 
-                // Im Wasser gelandet ?
+                // Landed in the water?
                 if (TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]) & BLOCKWERT_LIQUID)
                     Lebensdauer -= Timer.sync(20.0f);
 
@@ -2809,7 +2805,7 @@ void PartikelClass::Run() {
             case WATERFLUSH: {
                 Lebensdauer -= Timer.sync(1.5f);
 
-                // Im Wasser gelandet ?
+                // Landed in the water?
                 if (TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]) & BLOCKWERT_LIQUID ||
                     TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, PartikelRect[PartikelArt]) &
                         BLOCKWERT_PLATTFORM ||
@@ -2826,23 +2822,23 @@ void PartikelClass::Run() {
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
-            case FUNKE:  // RoterFunken
+            case FUNKE:  // Red spark
             {
-                Lebensdauer -= Timer.sync(14.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(14.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
-            case FUNKE2:  // Grüner Funken
+            case FUNKE2:  // Green spark
             {
-                Lebensdauer -= Timer.sync(16.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(16.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case LONGFUNKE: {
-                Lebensdauer -= Timer.sync(12.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(12.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // steckt in der Wand?
+                // Is it in the wall?
                 //
                 if (yPosOld == yPos)
                     Lebensdauer -= Timer.sync(100.0f);
@@ -2853,61 +2849,61 @@ void PartikelClass::Run() {
             } break;
 
             case WATERFUNKE: {
-                // In Flüssigkeit? Dann gleich verschwinden
+                // In liquid? Then you just disappear
                 if (bu & BLOCKWERT_LIQUID)
                     Lebensdauer = 0.0f;
 
-                // langsam ausfaden lassen
+                // Fade out gradually
                 Lebensdauer -= Timer.sync(18.0f);
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
-            case LASERFUNKE:  // Laser-Funken
+            case LASERFUNKE:  // Laser sparks
             {
-                Lebensdauer -= Timer.sync(16.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(16.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
-            case LASERFUNKE2:  // Laser-Funken
+            case LASERFUNKE2:  // Laser sparks
             {
-                Lebensdauer -= Timer.sync(16.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(16.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
                 if (AnimPhase > AnimEnde)
                     AnimPhase = 0;
             } break;
 
-            case PHARAOSMOKE:  // Rauch des Pharao-Schusses
+            case PHARAOSMOKE:  // Smoke of the Pharaoh's Projectile
             {
-                Lebensdauer -= Timer.sync(20.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(20.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
-            case ROCKETSMOKE:      // Rauch einer Rakete
-            case ROCKETSMOKEBLUE:  // in blau
+            case ROCKETSMOKE:      // Smoke from a rocket
+            case ROCKETSMOKEBLUE:  // In blue
             {
-                Lebensdauer -= Timer.sync(50.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(50.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
-            case ROCKETSMOKEGREEN:  // in grün
+            case ROCKETSMOKEGREEN:  // in green
             {
-                Lebensdauer -= Timer.sync(20.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(20.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case FLUGSACKSMOKE: {
-                Lebensdauer -= Timer.sync(30.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(30.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case EVILFUNKE: {
-                Lebensdauer -= Timer.sync(30.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(30.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
-            case WASSERTROPFEN:  // Verschindet an der Wasseroberfläche
+            case WASSERTROPFEN:  // Moving on the water surface
             {
-                Lebensdauer -= Timer.sync(16.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(16.0f);  // Fade out gradually
 
                 if (Lebensdauer > 255.0f)
                     tmp_alpha = 0;
@@ -2918,9 +2914,9 @@ void PartikelClass::Run() {
                     Lebensdauer = 0;
             } break;
 
-            case BUBBLE:  // Zerplatzt an der Wasseroberfläche
+            case BUBBLE:  // Burst at the surface of the water
             {
-                // Richtung umdrehen ?
+                // Reverse direction?
                 if ((xSpeed < -AnimCount && xAcc < 0.0f) || (xSpeed > AnimCount && xAcc > 0.0f))
                     xAcc *= -1;
 
@@ -2932,25 +2928,25 @@ void PartikelClass::Run() {
                         for (int i = 0; i < 3; i++)
                             PartikelSystem.PushPartikel(xPos, yPos, WATERFUNKE);
 
-                        // Und Luftblase verschwinden lassen
+                        // And the air bubble disappears.
                         Lebensdauer = 0;
                     }
                 }
             } break;
 
-            case LASERFLAME:  // Wird immer durchsichtiger
+            case LASERFLAME:  // Increasingly transparent
             case STELZFLARE: {
                 Lebensdauer -= Timer.sync(50.0f);
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
             } break;
 
-            case SHIELD:  // Verschwindet nach Ablauf der Animation
+            case SHIELD:  // Disappears after the animation has expired
             {
                 Lebensdauer -= Timer.sync(20.0f);
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // an Spieler anpassen
+                // Adapting to Players
                 xPos = m_pParent->xpos + xSpeed + 37;
                 yPos = m_pParent->ypos + ySpeed + 57;
 
@@ -2979,48 +2975,48 @@ void PartikelClass::Run() {
                 xPos += Timer.sync(m_pParent->xspeed);
                 yPos += Timer.sync(m_pParent->yspeed);
 
-                // Richtung neu berechnen
+                // Recalculate direction
                 //
                 // DKS - converted to float:
-                // berechnung
-                float absx = m_pParent->xpos + 35 - (xPos + 4);  // Differenz der x
-                float absy = m_pParent->ypos + 40 - (yPos + 4);  // und y Strecke
+                // calculation
+                float absx = m_pParent->xpos + 35 - (xPos + 4);  // Horizontal displacement
+                float absy = m_pParent->ypos + 40 - (yPos + 4);  // Vertical displacement
 
                 // DKS - converted to float:
-                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-                speed = speed * (8 + AnimPhase);                  // Geschwindigkeit ist 4 fach
+                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+                speed = speed * (8 + AnimPhase);                  // Use four times the speed
 
-                absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-                absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+                absx = speed * absx;  // Set both velocity components
+                absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
                 xSpeed = absx;
                 ySpeed = absy;
             } break;
 
-            case TURBINESMOKE:  // Partikel, die in die Turbine des Metalhead Bosses gesaugt werden
+            case TURBINESMOKE:  // Particles sucked into the turbine of the Metalhead Boss
             {
                 Lebensdauer -= Timer.sync(10.0f);
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // Richtung neu berechnen
+                // Recalculate direction
                 //
                 // DKS - converted to float:
-                // berechnung
-                float absx = PartikelSystem.xtarget - xPos;  // Differenz der x
-                float absy = PartikelSystem.ytarget - yPos;  // und y Strecke
+                // calculation
+                float absx = PartikelSystem.xtarget - xPos;  // Horizontal displacement
+                float absy = PartikelSystem.ytarget - yPos;  // Vertical displacement
 
                 // DKS - converted to float:
-                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-                speed = speed * (15 + AnimPhase * 2);             // Geschwindigkeit ist 4 fach
+                float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+                speed = speed * (15 + AnimPhase * 2);             // Use four times the speed
 
-                absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-                absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+                absx = speed * absx;  // Set both velocity components
+                absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
                 xSpeed = absx;
                 ySpeed = absy;
             } break;
 
-            case MINIFLARE:  // Flare beim Lava Ball
+            case MINIFLARE:  // Flare at the Lava Ball
             {
                 Lebensdauer -= Timer.sync(5.0f);
                 tmp_alpha = static_cast<int>(Lebensdauer);
@@ -3035,7 +3031,7 @@ void PartikelClass::Run() {
 
             } break;
 
-            case GRENADEFLARE:  // Flare beim Granaten Treffer
+            case GRENADEFLARE:  // Flare hit on the grenade
             {
                 Lebensdauer -= Timer.sync(20.0f);
                 tmp_alpha = static_cast<int>(Lebensdauer);
@@ -3043,89 +3039,89 @@ void PartikelClass::Run() {
 
             } break;
 
-            case EXPLOSIONFLARE:   // Flare bei Explosion
-            case EXPLOSIONFLARE2:  // Flare bei Explosion
+            case EXPLOSIONFLARE:   // Flare in case of explosion
+            case EXPLOSIONFLARE2:  // Flare in case of explosion
             {
                 Lebensdauer -= Timer.sync(50.0f);
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
-            case SCHLEIM:   // kleiner Schleimbollen
-            case SCHLEIM2:  // kleiner Alien Schleimbollen
+            case SCHLEIM:   // Small slime balls
+            case SCHLEIM2:  // Smaller alien slime balls
             {
-                Lebensdauer -= Timer.sync(18.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(18.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 if (AnimPhase > AnimEnde)
                     AnimPhase = 0;
             } break;
 
-            case SHOCKEXPLOSION:  // Schockwelle bei Spieler Explosion
+            case SHOCKEXPLOSION:  // Shock wave in player explosion
             {
-                Lebensdauer -= Timer.sync(10.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(10.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
                 AnimCount += Timer.sync(130.0f);
             } break;
 
-            case SHOTFLARE:  // Leuchten bei Schuss-Aufprall
+            case SHOTFLARE:  // Lamps in the event of projectile impact
             case SHOTFLARE2: {
-                Lebensdauer -= Timer.sync(100.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(100.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case EXTRACOLLECTED: {
-                Lebensdauer -= Timer.sync(100.0f - static_cast<float>(AnimPhase) * 20.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(100.0f - static_cast<float>(AnimPhase) * 20.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 AnimCount += Timer.sync(static_cast<float>(AnimPhase) * 40.0f);
             } break;
 
             case DIAMANTCOLLECTED: {
-                Lebensdauer -= Timer.sync(120.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(120.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 AnimCount += Timer.sync(40.0f);
             } break;
 
             case DRACHE_SMOKE: {
-                Lebensdauer -= Timer.sync(25.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(25.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 Rot += RotDir * Timer.sync(10.0f);
             } break;
 
             case FIREBALL_SMOKE: {
-                Lebensdauer -= Timer.sync(150.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(150.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
                 Rot += RotDir * Timer.sync(10.0f);
             } break;
 
             case LILA: {
-                Lebensdauer -= Timer.sync(30.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(30.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case LASERFLARE: {
-                Lebensdauer -= Timer.sync(150.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(150.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
             } break;
 
             case EXPLOSION_TRACE_END: {
-                Lebensdauer -= Timer.sync(4.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(4.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
-                if (AnimPhase > AnimEnde)  // Animation zu Ende	?
-                    Lebensdauer = 0;       // Dann Explosion verschwinden lassen
+                if (AnimPhase > AnimEnde)  // Has the animation finished?
+                    Lebensdauer = 0;       // Then the explosion disappears.
 
                 Rot += Timer.sync(RotDir * AnimSpeed * 3.0f);
 
             } break;
 
             case LAVADUST: {
-                Lebensdauer -= Timer.sync(1.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(1.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
 
-                // Richtung umdrehen ?
+                // Reverse direction?
                 if (xSpeed < -2.0f)
                     xAcc = 0.4f;
 
@@ -3136,19 +3132,19 @@ void PartikelClass::Run() {
             case EXPLOSION_MEDIUM2_ADD:
             case EXPLOSION_MEDIUM3_ADD:
             case EXPLOSION_REGULAR: {
-                Lebensdauer -= Timer.sync(5.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(5.0f);  // Fade out gradually
                 tmp_alpha = static_cast<int>(Lebensdauer);
                 // DKS - off-by-one error:
-                // if (AnimPhase >= AnimEnde)		// Animation zu Ende	?
-                if (AnimPhase > AnimEnde)  // Animation zu Ende	?
-                    Lebensdauer = 0;       // Dann Explosion verschwinden lassen
+                // if (AnimPhase >= AnimEnde)		// Has the animation finished?
+                if (AnimPhase > AnimEnde)  // Has the animation finished?
+                    Lebensdauer = 0;       // Then the explosion disappears.
 
                 Rot += Timer.sync(RotDir * AnimSpeed * 10.0f);
 
             } break;
 
             case EXPLOSION_TRACE: {
-                Lebensdauer -= Timer.sync(5.0f);  // langsam ausfaden lassen
+                Lebensdauer -= Timer.sync(5.0f);  // Fade out gradually
 
                 // Explosion spawnen
                 AnimCount -= Timer.sync(1.0f);
@@ -3158,9 +3154,9 @@ void PartikelClass::Run() {
                 }
             } break;
 
-        }  // switch >= Additiv Grenze
+        }  // switch >= Additive limit
 
-    // alte Position für Kollisionsabfrage sichern
+    // Secure old position for collision query
     xPosOld = xPos;
     yPosOld = yPos;
 
@@ -3169,13 +3165,13 @@ void PartikelClass::Run() {
 }
 
 // --------------------------------------------------------------------------------------
-// Partikel anzeigen, und dabei nur die Partikel-Textur setzen, wenn diese nicht
-// schon gesetzt ist, denn das bringt Speeeeeeeeeeed ... hoffentlich =)
+// Display particles, and only set the particle texture if it is not already set, because that brings
+// Speeeeeeeeeeed ... hopefully =
 // --------------------------------------------------------------------------------------
 
 bool PartikelClass::Render() {
 
-    // Partikel rotieren?
+    // Do particles rotate?
     if (Rotate) {
         DrawMode = DrawModeEnum::ROTATED;
 
@@ -3186,7 +3182,7 @@ bool PartikelClass::Render() {
         int width = PartikelGrafix[PartikelArt].itsXFrameSize;
         int height = PartikelGrafix[PartikelArt].itsYFrameSize;
 
-        // Rotationsmatrix
+        // Rotation matrix
         glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), DegreetoRad[static_cast<int>(Rot)], glm::vec3(0.0f, 0.0f, 1.0f));
 
         float x = static_cast<float>(xPos - TileEngine.XOffset);
@@ -3194,16 +3190,16 @@ bool PartikelClass::Render() {
 
         glm::mat4x4 matTrans, matTrans2;
 
-        // Transformation zum Ursprung
+        // Translate to the origin
         D3DXMatrixTranslation(&matTrans, -x - (width) / 2, -y - (height) / 2, 0.0f);
 
-        // Transformation wieder zurück
+        // Undo the transform
         D3DXMatrixTranslation(&matTrans2, x + (width) / 2, y + (height) / 2, 0.0f);
 
-        // Verschieben und rotieren
+        // Displacement and rotation
         matWorld = matRot * matTrans;
 
-        // und wieder zurück verschieben
+        // Translate back to the original position
         matWorld = matTrans2 * matWorld;
         g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -3211,13 +3207,13 @@ bool PartikelClass::Render() {
 #endif
     } else
 
-        // Partikel nicht rotieren?
+        // Do particles not rotate?
         if (!Rotate && DrawMode != DrawModeEnum::NORMAL) {
         DrawMode = DrawModeEnum::NORMAL;
 
         DirectGraphics.SetFilterMode(false);
 
-        // Normale Projektions-Matrix wieder herstellen
+        // Restore the projection matrix
         matWorld = glm::mat4x4(1.0f);
         g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -3225,7 +3221,7 @@ bool PartikelClass::Render() {
 #endif
     }
 
-    // Normaler Partikel (aus Grafik) zeichnen
+    // Draw normal particles (from graphic)
     // DKS - Added a check to ensure we never draw without a valid animation phase, to ensure
     //      we never step outside itsPreCalcedRects boundaries
     // if (OwnDraw == false)
@@ -3236,7 +3232,7 @@ bool PartikelClass::Render() {
         // yfs = PartikelGrafix[PartikelArt].itsYFrameSize;
         // xfc = PartikelGrafix[PartikelArt].itsXFrameCount;
         // RECT_struct Rect;
-        //// Ausschnitt berechnen
+        //// Calculate the section
         // Rect.top	= (AnimPhase/xfc) * yfs;
         // Rect.left	= (AnimPhase%xfc) * xfs;
         // Rect.right  = Rect.left + xfs;
@@ -3244,13 +3240,13 @@ bool PartikelClass::Render() {
 
         RECT_struct &Rect = PartikelGrafix[PartikelArt].itsPreCalcedRects[AnimPhase];
 
-        // Vertice Koordinaten
-        float l = -TileEngine.XOffset + xPos - 0.5f;                                 // Links
-        float r = -TileEngine.XOffset + xPos + (Rect.right - Rect.left - 1) + 0.5f;  // Rechts
-        float o = -TileEngine.YOffset + yPos - 0.5f;                                 // Oben
-        float u = -TileEngine.YOffset + yPos + (Rect.bottom - Rect.top - 1) + 0.5f;  // Unten
+        // Vertex coordinates
+        float l = -TileEngine.XOffset + xPos - 0.5f;                                 // Left
+        float r = -TileEngine.XOffset + xPos + (Rect.right - Rect.left - 1) + 0.5f;  // Right
+        float o = -TileEngine.YOffset + yPos - 0.5f;                                 // Top
+        float u = -TileEngine.YOffset + yPos + (Rect.bottom - Rect.top - 1) + 0.5f;  // Bottom
 
-        // Textur Koordinaten
+        // Texture coordinates
         const auto [tl, tr, to, tu] = PartikelGrafix[PartikelArt].FrameUV(Rect);
 
         // DKS - Altered this code to assign to TriangleStrip directly:
@@ -3258,22 +3254,22 @@ bool PartikelClass::Render() {
         TriangleStrip.v1.color = TriangleStrip.v2.color = TriangleStrip.v3.color = TriangleStrip.v4.color =
             D3DCOLOR_RGBA(red, green, blue, alpha);
 
-        TriangleStrip.v1.x = l;  // Links oben
+        TriangleStrip.v1.x = l;  // Top left
         TriangleStrip.v1.y = o;
         TriangleStrip.v1.tu = tl;
         TriangleStrip.v1.tv = to;
 
-        TriangleStrip.v2.x = r;  // Rechts oben
+        TriangleStrip.v2.x = r;  // Top right
         TriangleStrip.v2.y = o;
         TriangleStrip.v2.tu = tr;
         TriangleStrip.v2.tv = to;
 
-        TriangleStrip.v3.x = l;  // Links unten
+        TriangleStrip.v3.x = l;  // Bottom left
         TriangleStrip.v3.y = u;
         TriangleStrip.v3.tu = tl;
         TriangleStrip.v3.tv = tu;
 
-        TriangleStrip.v4.x = r;  // Rechts unten
+        TriangleStrip.v4.x = r;  // Bottom right
         TriangleStrip.v4.y = u;
         TriangleStrip.v4.tu = tr;
         TriangleStrip.v4.tv = tu;
@@ -3283,7 +3279,7 @@ bool PartikelClass::Render() {
             PartikelSystem.CurrentPartikelTexture = PartikelArt;
         }
 
-        // Sprite zeichnen
+        // Draw the sprite
         // DKS - Altered to match new QUAD2D strips:
         DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip);
 
@@ -3295,7 +3291,7 @@ bool PartikelClass::Render() {
         PartikelSystem.CurrentPartikelTexture = -1;
     }
 
-    // Langer Funke (Linie)
+    // Long spark (line)
     // DKS - Added a check to ensure we never draw without a valid animation phase, to ensure
     //      we never step outside itsPreCalcedRects boundaries
     // else if (PartikelArt == EXPLOSION_TRACE_END)
@@ -3333,7 +3329,7 @@ bool PartikelClass::Render() {
         PartikelSystem.CurrentPartikelTexture = -1;
     }
 
-    // Halswirbel oder Turbine des Metalhead Bosses (dreht sich, daher extrawurscht)
+    // Cervical vertebrae or turbine of the Metalhead boss (turns, therefore extrawurred)
     else if (PartikelArt == HALSWIRBEL || PartikelArt == KAPUTTETURBINE) {
         DirectGraphics.SetTexture(PartikelGrafix[PartikelArt].itsTexIdx);
 
@@ -3347,7 +3343,7 @@ bool PartikelClass::Render() {
         PartikelSystem.CurrentPartikelTexture = PartikelArt;
     }
 
-    // Druckwelle bei der Explosion des Beams
+    // Pressure wave at the explosion of the beam
     else if (PartikelArt == BEAMSMOKE5) {
         float a = static_cast<float>(255 - alpha + 64);
 
@@ -3358,7 +3354,7 @@ bool PartikelClass::Render() {
         PartikelSystem.CurrentPartikelTexture = PartikelArt;
     }
 
-    // Druckwelle bei der Explosion des Spieler
+    // Pressure wave at the explosion of the player
     else if (PartikelArt == SHOCKEXPLOSION) {
         // int a = 255 - alpha + 64;
 
@@ -3369,7 +3365,7 @@ bool PartikelClass::Render() {
         PartikelSystem.CurrentPartikelTexture = PartikelArt;
     }
 
-    // Leuchten beim Extra Einsammeln
+    // Lights when extra collecting
     else if (PartikelArt == EXTRACOLLECTED) {
         PartikelGrafix[PartikelArt].RenderSpriteScaled(
             xPos + 16 - AnimCount / 2.0f - TileEngine.XOffset, yPos + 16 - AnimCount / 2.0f - TileEngine.YOffset,
@@ -3378,7 +3374,7 @@ bool PartikelClass::Render() {
         PartikelSystem.CurrentPartikelTexture = PartikelArt;
     }
 
-    // Leuchten beim Diamant Einsammeln
+    // Lighting when collecting diamonds
     else if (PartikelArt == DIAMANTCOLLECTED) {
         DirectGraphics.SetAdditiveMode();
 
@@ -3389,7 +3385,7 @@ bool PartikelClass::Render() {
         PartikelSystem.CurrentPartikelTexture = PartikelArt;
     }
 
-    // Langer Funke/Wasserspritzer
+    // Long spark/water splash
     else if (PartikelArt == WASSER_SPRITZER || PartikelArt == WASSER_SPRITZER2) {
 
         int h = 100;
@@ -3416,11 +3412,11 @@ bool PartikelClass::Render() {
 }
 
 // --------------------------------------------------------------------------------------
-// PartikelsystemKlasse Funktionen
+// Particulate system class functions
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Konstruktor : laden der Partikel Grafiken
+// Constructor : loading the particle graphics
 // --------------------------------------------------------------------------------------
 
 PartikelsystemClass::PartikelsystemClass() {
@@ -3438,49 +3434,49 @@ PartikelsystemClass::PartikelsystemClass() {
 //      pointer, so moved the loading of sprites from its constructor to this new
 //      function:
 void PartikelsystemClass::LoadSprites() {
-    // Patronenhülse
+    // Cartridge case
     PartikelGrafix[BULLET].LoadImage("bullet.png", 8, 8, 8, 8, 1, 1);
     PartikelRect[BULLET].left = 2;
     PartikelRect[BULLET].right = 6;
     PartikelRect[BULLET].top = 2;
     PartikelRect[BULLET].bottom = 6;
 
-    // Patronenhülse vom Skeletor
+    // Cartridge case from the skeletor
     PartikelGrafix[BULLET_SKELETOR].LoadImage("skeletor_bullet.png", 15, 6, 15, 6, 1, 1);
     PartikelRect[BULLET_SKELETOR].left = 2;
     PartikelRect[BULLET_SKELETOR].right = 13;
     PartikelRect[BULLET_SKELETOR].top = 1;
     PartikelRect[BULLET_SKELETOR].bottom = 5;
 
-    // Glassplitter
+    // Glass fragments
     PartikelGrafix[GLASSPLITTER].LoadImage("glassplitter.png", 100, 80, 20, 20, 5, 4);
     PartikelRect[GLASSPLITTER].left = 8;
     PartikelRect[GLASSPLITTER].right = 12;
     PartikelRect[GLASSPLITTER].top = 8;
     PartikelRect[GLASSPLITTER].bottom = 12;
 
-    // Mittlere Explosion
+    // Medium explosion
     PartikelGrafix[EXPLOSION_MEDIUM].LoadImage("explosion-medium.png", 300, 240, 60, 60, 5, 4);
     PartikelRect[EXPLOSION_MEDIUM].left = 0;
     PartikelRect[EXPLOSION_MEDIUM].right = 60;
     PartikelRect[EXPLOSION_MEDIUM].top = 0;
     PartikelRect[EXPLOSION_MEDIUM].bottom = 60;
 
-    // Mittlere Explosion2
+    // Mean explosion2
     PartikelGrafix[EXPLOSION_MEDIUM2].LoadImage("explosion-medium2.png", 300, 240, 60, 60, 5, 4);
     PartikelRect[EXPLOSION_MEDIUM2].left = 0;
     PartikelRect[EXPLOSION_MEDIUM2].right = 60;
     PartikelRect[EXPLOSION_MEDIUM2].top = 0;
     PartikelRect[EXPLOSION_MEDIUM2].bottom = 60;
 
-    // Mittlere Explosion2
+    // Mean explosion2
     PartikelGrafix[EXPLOSION_MEDIUM2_ADD].LoadImage("explosion-medium2.png", 300, 240, 60, 60, 5, 4);
     PartikelRect[EXPLOSION_MEDIUM2_ADD].left = 0;
     PartikelRect[EXPLOSION_MEDIUM2_ADD].right = 60;
     PartikelRect[EXPLOSION_MEDIUM2_ADD].top = 0;
     PartikelRect[EXPLOSION_MEDIUM2_ADD].bottom = 60;
 
-    // Mittlere Explosion3
+    // Average explosion3
     // DKS - This now uses explosion-medium.png just like EXPLOSION_MEDIUM does, because their
     //      image files were 100% identical. Saves a bit of VRAM with the new intelligent
     //      TexturesystemClass I added, as it shares identical textures between sprites.
@@ -3491,7 +3487,7 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[EXPLOSION_MEDIUM3].top = 0;
     PartikelRect[EXPLOSION_MEDIUM3].bottom = 60;
 
-    // Mittlere Explosion3
+    // Average explosion3
     // DKS - See note directly above
     // PartikelGrafix[EXPLOSION_MEDIUM3_ADD].LoadImage("explosion-medium3.png", 300, 240, 60, 60, 5, 4);
     PartikelGrafix[EXPLOSION_MEDIUM3_ADD].LoadImage("explosion-medium.png", 300, 240, 60, 60, 5, 4);
@@ -3500,7 +3496,7 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[EXPLOSION_MEDIUM3_ADD].top = 0;
     PartikelRect[EXPLOSION_MEDIUM3_ADD].bottom = 60;
 
-    // Grüne Explosion
+    // Green explosion
     PartikelGrafix[EXPLOSION_GREEN].LoadImage("explosion-green.png", 300, 300, 60, 60, 5, 5);
     PartikelRect[EXPLOSION_GREEN].left = 0;
     PartikelRect[EXPLOSION_GREEN].right = 60;
@@ -3514,7 +3510,7 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[EXPLOSION_ALIEN].top = 0;
     PartikelRect[EXPLOSION_ALIEN].bottom = 60;
 
-    // Grosse Explosion
+    // Large explosion
     // DKS - Corrected dimensions from 512x512 to 500x400, to match actual image file:
     //      Also corrected yfc from 5 to 4 here:
     PartikelGrafix[EXPLOSION_BIG].LoadImage("explosion-big.png", 500, 400, 100, 100, 5, 4);
@@ -3523,7 +3519,7 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[EXPLOSION_BIG].top = 0;
     PartikelRect[EXPLOSION_BIG].bottom = 100;
 
-    // Grosse Explosion
+    // Large explosion
     PartikelGrafix[EXPLOSION_GIANT].LoadImage("explosion-big2.png", 480, 480, 120, 120, 4, 4);
     PartikelRect[EXPLOSION_GIANT].left = 0;
     PartikelRect[EXPLOSION_GIANT].right = 120;
@@ -3537,105 +3533,105 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[EXPLOSION_TRACE].top = 0;
     PartikelRect[EXPLOSION_TRACE].bottom = 120;
 
-    // Kleine blaue Explosion
+    // Small blue explosion
     PartikelGrafix[BLUE_EXPLOSION].LoadImage("blue-explosion.png", 96, 72, 24, 24, 4, 3);
     PartikelRect[BLUE_EXPLOSION].left = 0;
     PartikelRect[BLUE_EXPLOSION].right = 24;
     PartikelRect[BLUE_EXPLOSION].top = 0;
     PartikelRect[BLUE_EXPLOSION].bottom = 24;
 
-    // Riesen fette Explosion
+    // Giant large explosion
     PartikelGrafix[EXPLOSION_GIGA].LoadImage("explosion-giga.png", 1000, 800, 200, 200, 5, 4);
     PartikelRect[EXPLOSION_GIGA].left = 0;
     PartikelRect[EXPLOSION_GIGA].right = 200;
     PartikelRect[EXPLOSION_GIGA].top = 0;
     PartikelRect[EXPLOSION_GIGA].bottom = 200;
 
-    // Kleine animierter Splitter
+    // Small animated splitter
     PartikelGrafix[SPLITTER].LoadImage("splitter.png", 32, 32, 8, 8, 4, 4);
     PartikelRect[SPLITTER].left = 0;
     PartikelRect[SPLITTER].right = 8;
     PartikelRect[SPLITTER].top = 0;
     PartikelRect[SPLITTER].bottom = 8;
 
-    // Fetzen eines kaputten Piranhas
+    // Scraps of a Broken Piranha
     PartikelGrafix[PIRANHATEILE].LoadImage("piranhateile.png", 100, 16, 20, 16, 5, 1);
     PartikelRect[PIRANHATEILE].left = 0;
     PartikelRect[PIRANHATEILE].right = 20;
     PartikelRect[PIRANHATEILE].top = 0;
     PartikelRect[PIRANHATEILE].bottom = 16;
 
-    // Fetzen eines kaputten Riesen Piranhas
+    // Scraps of a broken giant piranha
     PartikelGrafix[PIRANHATEILE2].LoadImage("piranhateile2.png", 240, 180, 120, 90, 2, 2);
     PartikelRect[PIRANHATEILE2].left = 0;
     PartikelRect[PIRANHATEILE2].right = 120;
     PartikelRect[PIRANHATEILE2].top = 0;
     PartikelRect[PIRANHATEILE2].bottom = 90;
 
-    // Blut eines kaputten Piranhas
+    // Blood of a Broken Piranha
     PartikelGrafix[PIRANHABLUT].LoadImage("piranhablut.png", 160, 40, 40, 40, 4, 1);
     PartikelRect[PIRANHABLUT].left = 0;
     PartikelRect[PIRANHABLUT].right = 40;
     PartikelRect[PIRANHABLUT].top = 0;
     PartikelRect[PIRANHABLUT].bottom = 40;
 
-    // Blut einer kaputten Made
+    // Blood of a Broken Made
     PartikelGrafix[MADEBLUT].LoadImage("madeblut.png", 48, 12, 12, 12, 4, 1);
     PartikelRect[MADEBLUT].left = 0;
     PartikelRect[MADEBLUT].right = 12;
     PartikelRect[MADEBLUT].top = 0;
     PartikelRect[MADEBLUT].bottom = 12;
 
-    // Wassertropfen der vom Spawner kommt
+    // Water drops coming from the spawner
     PartikelGrafix[SPAWNDROP].LoadImage("tropfen.png", 5, 5, 5, 5, 1, 1);
     PartikelRect[SPAWNDROP].left = 0;
     PartikelRect[SPAWNDROP].right = 5;
     PartikelRect[SPAWNDROP].top = 0;
     PartikelRect[SPAWNDROP].bottom = 5;
 
-    // Blatt
+    // Sheet
     PartikelGrafix[BLATT].LoadImage("blatt.png", 32, 10, 16, 10, 2, 1);
     PartikelRect[BLATT].left = 0;
     PartikelRect[BLATT].right = 16;
     PartikelRect[BLATT].top = 0;
     PartikelRect[BLATT].bottom = 8;
 
-    // Blatt2
+    // Sheet 2
     PartikelGrafix[BLATT2].LoadImage("blatt.png", 32, 10, 16, 10, 2, 1);
     PartikelRect[BLATT2].left = 0;
     PartikelRect[BLATT2].right = 16;
     PartikelRect[BLATT2].top = 0;
     PartikelRect[BLATT2].bottom = 8;
 
-    // Wespennest nach Abschuss
+    // Waspennest after launch
     PartikelGrafix[NESTLUFT].LoadImage("nest.png", 43, 60, 43, 60, 1, 1);
     PartikelRect[NESTLUFT].left = 0;
     PartikelRect[NESTLUFT].right = 43;
     PartikelRect[NESTLUFT].top = 0;
     PartikelRect[NESTLUFT].bottom = 60;
 
-    // Fels-Splitter
+    // Rock splitter
     PartikelGrafix[ROCKSPLITTER].LoadImage("rocksplitter.png", 96, 48, 24, 24, 4, 2);
     PartikelRect[ROCKSPLITTER].left = 0;
     PartikelRect[ROCKSPLITTER].right = 24;
     PartikelRect[ROCKSPLITTER].top = 0;
     PartikelRect[ROCKSPLITTER].bottom = 24;
 
-    // kleine Fels-Splitter
+    // Small rock splinters
     PartikelGrafix[ROCKSPLITTERSMALL].LoadImage("rocksplittersmall.png", 48, 24, 12, 12, 4, 2);
     PartikelRect[ROCKSPLITTERSMALL].left = 0;
     PartikelRect[ROCKSPLITTERSMALL].right = 12;
     PartikelRect[ROCKSPLITTERSMALL].top = 0;
     PartikelRect[ROCKSPLITTERSMALL].bottom = 12;
 
-    // kleine Stalagtit-Splitter
+    // small stalagtite splitters
     PartikelGrafix[ROCKSPLITTERSMALLBLUE].LoadImage("rocksplittersmallblue.png", 48, 24, 12, 12, 4, 2);
     PartikelRect[ROCKSPLITTERSMALLBLUE].left = 0;
     PartikelRect[ROCKSPLITTERSMALLBLUE].right = 12;
     PartikelRect[ROCKSPLITTERSMALLBLUE].top = 0;
     PartikelRect[ROCKSPLITTERSMALLBLUE].bottom = 12;
 
-    // Spinnen Splitter
+    // Spinning splinters
     PartikelGrafix[SPIDERSPLITTER].LoadImage("spidersplitter.png", 64, 64, 16, 16, 4, 4);
     PartikelRect[SPIDERSPLITTER].left = 2;
     PartikelRect[SPIDERSPLITTER].right = 14;
@@ -3648,14 +3644,14 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[SPIDERSPLITTER2].top = 2;
     PartikelRect[SPIDERSPLITTER2].bottom = 14;
 
-    // Granate der Spinne
+    // Spider grenade
     PartikelGrafix[SPIDERGRENADE].LoadImage("spidergrenade.png", 64, 16, 16, 16, 4, 1);
     PartikelRect[SPIDERGRENADE].left = 0;
     PartikelRect[SPIDERGRENADE].right = 16;
     PartikelRect[SPIDERGRENADE].top = 0;
     PartikelRect[SPIDERGRENADE].bottom = 16;
 
-    // Schatten des Evil Hurri
+    // Shadow of Evil Hurrican
     PartikelGrafix[EVILSMOKE].LoadImage("evil-smoke.png", 70, 80, 70, 80, 1, 1);
     PartikelRect[EVILSMOKE].left = 0;
     PartikelRect[EVILSMOKE].right = 70;
@@ -3667,14 +3663,14 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[EVILSMOKE2].top = 0;
     PartikelRect[EVILSMOKE2].bottom = 80;
 
-    // Stelze eines StelzSacks
+    // Stelt of a stilt walker
     PartikelGrafix[STELZE].LoadImage("stelze.png", 400, 200, 100, 100, 4, 2);
     PartikelRect[STELZE].left = 30;
     PartikelRect[STELZE].right = 70;
     PartikelRect[STELZE].top = 30;
     PartikelRect[STELZE].bottom = 70;
 
-    // Kopf eines StelzSacks
+    // Head of a stilt walker
     PartikelGrafix[STELZHEAD].LoadImage("stelzhead.png", 64, 60, 64, 60, 1, 1);
     PartikelRect[STELZHEAD].left = 0;
     PartikelRect[STELZHEAD].right = 64;
@@ -3695,70 +3691,70 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[SMOKE3].top = 0;
     PartikelRect[SMOKE3].bottom = 24;
 
-    // Riesen Rauch
+    // Large smoke plume
     PartikelGrafix[SMOKEBIG].LoadImage("smokebig.png", 240, 60, 60, 60, 4, 1);
     PartikelRect[SMOKEBIG].left = 0;
     PartikelRect[SMOKEBIG].right = 60;
     PartikelRect[SMOKEBIG].top = 0;
     PartikelRect[SMOKEBIG].bottom = 60;
 
-    // Riesen Rauch
+    // Large smoke plume
     PartikelGrafix[SMOKEBIG2].LoadImage("smokebig.png", 240, 60, 60, 60, 4, 1);
     PartikelRect[SMOKEBIG2].left = 0;
     PartikelRect[SMOKEBIG2].right = 60;
     PartikelRect[SMOKEBIG2].top = 0;
     PartikelRect[SMOKEBIG2].bottom = 60;
 
-    // Riesen Rauch
+    // Large smoke plume
     PartikelGrafix[SMOKEBIG_OUTTRO].LoadImage("smokebig.png", 240, 60, 60, 60, 4, 1);
     PartikelRect[SMOKEBIG_OUTTRO].left = 0;
     PartikelRect[SMOKEBIG_OUTTRO].right = 60;
     PartikelRect[SMOKEBIG_OUTTRO].top = 0;
     PartikelRect[SMOKEBIG_OUTTRO].bottom = 60;
 
-    // Rauch des Blitzbeams
+    // Lightning beam smoke
     PartikelGrafix[BEAMSMOKE].LoadImage("beamsmoke.png", 24, 24, 24, 24, 1, 1);
     PartikelRect[BEAMSMOKE].left = 0;
     PartikelRect[BEAMSMOKE].right = 24;
     PartikelRect[BEAMSMOKE].top = 0;
     PartikelRect[BEAMSMOKE].bottom = 24;
 
-    // Rauch des Blitzbeams
+    // Lightning beam smoke
     PartikelGrafix[BEAMSMOKE4].LoadImage("beamsmoke.png", 24, 24, 24, 24, 1, 1);
     PartikelRect[BEAMSMOKE4].left = 0;
     PartikelRect[BEAMSMOKE4].right = 24;
     PartikelRect[BEAMSMOKE4].top = 0;
     PartikelRect[BEAMSMOKE4].bottom = 24;
 
-    // Rauch beim Aufladen des Blitzbeams
+    // Smoke when charging the flash beam
     PartikelGrafix[BEAMSMOKE2].LoadImage("beamsmoke2.png", 24, 8, 8, 8, 3, 1);
     PartikelRect[BEAMSMOKE2].left = 0;
     PartikelRect[BEAMSMOKE2].right = 8;
     PartikelRect[BEAMSMOKE2].top = 0;
     PartikelRect[BEAMSMOKE2].bottom = 8;
 
-    // Rauch beim Aufladen des Blitzbeams
+    // Smoke when charging the flash beam
     PartikelGrafix[BEAMSMOKE3].LoadImage("beamsmoke2.png", 24, 8, 8, 8, 3, 1);
     PartikelRect[BEAMSMOKE3].left = 0;
     PartikelRect[BEAMSMOKE3].right = 8;
     PartikelRect[BEAMSMOKE3].top = 0;
     PartikelRect[BEAMSMOKE3].bottom = 8;
 
-    // Druckwelle bei der Explosion des Beams
+    // Pressure wave at the explosion of the beam
     PartikelGrafix[BEAMSMOKE5].LoadImage("beamsmoke5.png", 64, 64, 64, 64, 1, 1);
     PartikelRect[BEAMSMOKE5].left = 0;
     PartikelRect[BEAMSMOKE5].right = 64;
     PartikelRect[BEAMSMOKE5].top = 0;
     PartikelRect[BEAMSMOKE5].bottom = 64;
 
-    // Schneegestöber
+    // Snowstorms
     PartikelGrafix[SNOWFLUSH].LoadImage("snowflush.png", 32, 32, 32, 32, 1, 1);
     PartikelRect[SNOWFLUSH].left = 0;
     PartikelRect[SNOWFLUSH].right = 32;
     PartikelRect[SNOWFLUSH].top = 0;
     PartikelRect[SNOWFLUSH].bottom = 32;
 
-    // Wasserfall Dampf
+    // Waterfall Steam
     PartikelGrafix[WATERFLUSH].LoadImage("snowflush.png", 32, 32, 32, 32, 1, 1);
     PartikelRect[WATERFLUSH].left = 0;
     PartikelRect[WATERFLUSH].right = 32;
@@ -3772,141 +3768,141 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[UFOLASERFLARE].top = 0;
     PartikelRect[UFOLASERFLARE].bottom = 160;
 
-    // Additive Partikel
+    // Additive particles
     //
-    // Roter Funken
+    // Red spark
     PartikelGrafix[FUNKE].LoadImage("funke.png", 3, 3, 3, 3, 1, 1);
     PartikelRect[FUNKE].left = 0;
     PartikelRect[FUNKE].right = 3;
     PartikelRect[FUNKE].top = 0;
     PartikelRect[FUNKE].bottom = 2;
 
-    // Langer Funken
+    // Long spark
     PartikelGrafix[LONGFUNKE].LoadImage("funke.png", 3, 3, 3, 3, 1, 1);
     PartikelRect[LONGFUNKE].left = 0;
     PartikelRect[LONGFUNKE].right = 3;
     PartikelRect[LONGFUNKE].top = 0;
     PartikelRect[LONGFUNKE].bottom = 2;
 
-    // Wasser Funken
+    // Water sparks
     PartikelRect[WATERFUNKE].left = 0;
     PartikelRect[WATERFUNKE].right = 3;
     PartikelRect[WATERFUNKE].top = 0;
     PartikelRect[WATERFUNKE].bottom = 2;
 
-    // Grüner Funken
+    // Green spark
     PartikelGrafix[FUNKE2].LoadImage("funke2.png", 3, 3, 3, 3, 1, 1);
     PartikelRect[FUNKE2].left = 0;
     PartikelRect[FUNKE2].right = 3;
     PartikelRect[FUNKE2].top = 0;
     PartikelRect[FUNKE2].bottom = 2;
 
-    // Laserfunke
+    // Laser spark
     PartikelGrafix[LASERFUNKE].LoadImage("laserfunke.png", 9, 9, 9, 9, 1, 1);
     PartikelRect[LASERFUNKE].left = 0;
     PartikelRect[LASERFUNKE].right = 9;
     PartikelRect[LASERFUNKE].top = 0;
     PartikelRect[LASERFUNKE].bottom = 9;
 
-    // Laserfunke2
+    // Laser spark 2
     PartikelGrafix[LASERFUNKE2].LoadImage("laserfunke2.png", 27, 9, 9, 9, 3, 1);
     PartikelRect[LASERFUNKE2].left = 0;
     PartikelRect[LASERFUNKE2].right = 9;
     PartikelRect[LASERFUNKE2].top = 0;
     PartikelRect[LASERFUNKE2].bottom = 9;
 
-    // Rauchwolke
+    // Smoke cloud
     PartikelGrafix[SMOKE].LoadImage("smoke.png", 30, 30, 30, 30, 1, 1);
     PartikelRect[SMOKE].left = 0;
     PartikelRect[SMOKE].right = 30;
     PartikelRect[SMOKE].top = 0;
     PartikelRect[SMOKE].bottom = 30;
 
-    // Rauch für den Pharao Schuss
+    // Smoke for the Pharaoh Projectile
     PartikelGrafix[PHARAOSMOKE].LoadImage("pharaosmoke.png", 12, 12, 12, 12, 1, 1);
     PartikelRect[PHARAOSMOKE].left = 0;
     PartikelRect[PHARAOSMOKE].right = 12;
     PartikelRect[PHARAOSMOKE].top = 0;
     PartikelRect[PHARAOSMOKE].bottom = 12;
 
-    // Rauch einer Rakete
+    // Smoke from a rocket
     PartikelGrafix[ROCKETSMOKE].LoadImage("rocketsmoke.png", 12, 12, 12, 12, 1, 1);
     PartikelRect[ROCKETSMOKE].left = 0;
     PartikelRect[ROCKETSMOKE].right = 12;
     PartikelRect[ROCKETSMOKE].top = 0;
     PartikelRect[ROCKETSMOKE].bottom = 12;
 
-    // Rauch einer Rakete in blau
+    // Smoke of a rocket in blue
     PartikelGrafix[ROCKETSMOKEBLUE].LoadImage("rocketsmokeblue.png", 12, 12, 12, 12, 1, 1);
     PartikelRect[ROCKETSMOKEBLUE].left = 0;
     PartikelRect[ROCKETSMOKEBLUE].right = 12;
     PartikelRect[ROCKETSMOKEBLUE].top = 0;
     PartikelRect[ROCKETSMOKEBLUE].bottom = 12;
 
-    // Rauch einer Rakete in grün
+    // Smoke from a rocket in green
     PartikelGrafix[ROCKETSMOKEGREEN].LoadImage("rocketsmokegreen.png", 12, 12, 12, 12, 1, 1);
     PartikelRect[ROCKETSMOKEGREEN].left = 0;
     PartikelRect[ROCKETSMOKEGREEN].right = 12;
     PartikelRect[ROCKETSMOKEGREEN].top = 0;
     PartikelRect[ROCKETSMOKEGREEN].bottom = 12;
 
-    // Rauch des Flugsacks
+    // Smoke from the airbag
     PartikelGrafix[FLUGSACKSMOKE].LoadImage("flugsacksmoke.png", 64, 64, 16, 16, 4, 4);
     PartikelRect[FLUGSACKSMOKE].left = 0;
     PartikelRect[FLUGSACKSMOKE].right = 16;
     PartikelRect[FLUGSACKSMOKE].top = 0;
     PartikelRect[FLUGSACKSMOKE].bottom = 16;
 
-    // Funke des Evil Blitzes
+    // Spark of Evil Blitz
     PartikelGrafix[EVILFUNKE].LoadImage("evilfunke.png", 8, 8, 8, 8, 1, 1);
     PartikelRect[EVILFUNKE].left = 0;
     PartikelRect[EVILFUNKE].right = 8;
     PartikelRect[EVILFUNKE].top = 0;
     PartikelRect[EVILFUNKE].bottom = 8;
 
-    // Wassertropfen
+    // Water drops
     PartikelGrafix[WASSERTROPFEN].LoadImage("tropfen2.png", 3, 3, 3, 3, 1, 1);
     PartikelRect[WASSERTROPFEN].left = 0;
     PartikelRect[WASSERTROPFEN].right = 3;
     PartikelRect[WASSERTROPFEN].top = 0;
     PartikelRect[WASSERTROPFEN].bottom = 3;
 
-    // Säuretropfen
+    // Acid drops
     PartikelGrafix[WASSERTROPFEN2].LoadImage("wassertropfen2.png", 16, 4, 4, 4, 4, 1);
     PartikelRect[WASSERTROPFEN2].left = 0;
     PartikelRect[WASSERTROPFEN2].right = 4;
     PartikelRect[WASSERTROPFEN2].top = 0;
     PartikelRect[WASSERTROPFEN2].bottom = 4;
 
-    // Leuchteffekt für den Krabblerlaser
+    // Luminous effect for the crawler laser
     PartikelGrafix[LASERFLAME].LoadImage("laserflame.png", 48, 48, 48, 48, 1, 1);
     PartikelRect[LASERFLAME].left = 0;
     PartikelRect[LASERFLAME].right = 48;
     PartikelRect[LASERFLAME].top = 0;
     PartikelRect[LASERFLAME].bottom = 48;
 
-    // Luftblase
+    // air bubble
     PartikelGrafix[BUBBLE].LoadImage("bubble.png", 6, 6, 6, 6, 1, 1);
     PartikelRect[BUBBLE].left = 0;
     PartikelRect[BUBBLE].right = 6;
     PartikelRect[BUBBLE].top = 0;
     PartikelRect[BUBBLE].bottom = 6;
 
-    // Schneeflocke
+    // Snowflakes
     PartikelGrafix[SCHNEEFLOCKE].LoadImage("snow.png", 30, 10, 10, 10, 3, 1);
     PartikelRect[SCHNEEFLOCKE].left = 0;
     PartikelRect[SCHNEEFLOCKE].right = 10;
     PartikelRect[SCHNEEFLOCKE].top = 0;
     PartikelRect[SCHNEEFLOCKE].bottom = 3;
 
-    // Schneeflocke
+    // Snowflakes
     PartikelGrafix[SCHNEEFLOCKE_END].LoadImage("snow.png", 30, 10, 10, 10, 3, 1);
     PartikelRect[SCHNEEFLOCKE_END].left = 0;
     PartikelRect[SCHNEEFLOCKE_END].right = 10;
     PartikelRect[SCHNEEFLOCKE_END].top = 0;
     PartikelRect[SCHNEEFLOCKE_END].bottom = 3;
 
-    // HurriTeile
+    // HurriParts
     // DKS - Corrected xfs parameter from 32 to 31, to match actual image file:
     PartikelGrafix[HURRITEILE].LoadImage("p1_hurri-teile.png", 217, 32, 31, 32, 7, 1);
     PartikelRect[HURRITEILE].left = 10;
@@ -3914,7 +3910,7 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[HURRITEILE].top = 10;
     PartikelRect[HURRITEILE].bottom = 22;
 
-    // HurriTeile for Player 2
+    // HurriParts for Player 2
     // DKS - Player 2 sprite is blue, so I added separate particles and particle art for them
     //      that are colored blue, using some unused space between particles 86-100
     PartikelGrafix[HURRITEILE_P2].LoadImage("p2_hurri-teile.png", 217, 32, 31, 32, 7, 1);
@@ -3923,21 +3919,21 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[HURRITEILE_P2].top = 10;
     PartikelRect[HURRITEILE_P2].bottom = 22;
 
-    // Kleiner blauer Boulder
+    // Small blue boulder
     PartikelGrafix[BOULDER_SMALL].LoadImage("boulder_small.png", 60, 33, 12, 11, 5, 3);
     PartikelRect[BOULDER_SMALL].left = 0;
     PartikelRect[BOULDER_SMALL].right = 12;
     PartikelRect[BOULDER_SMALL].top = 0;
     PartikelRect[BOULDER_SMALL].bottom = 11;
 
-    // Der Wasserspritzer, wenn der Spieler aus dem Wasser hopst
+    // The water splash when the player hops out of the water
     PartikelGrafix[WASSER_SPRITZER].LoadImage("wasserspritzer.png", 64, 128, 40, 128, 1, 1);
     PartikelRect[WASSER_SPRITZER].left = 0;
     PartikelRect[WASSER_SPRITZER].right = 40;
     PartikelRect[WASSER_SPRITZER].top = 0;
     PartikelRect[WASSER_SPRITZER].bottom = 128;
 
-    // Der Wasserspritzer, wenn der Spieler ins Wasser hopst
+    // The water splash when the player hops into the water
     // DKS - Corrected dimensions from 40x142 to 64x128, to match actual image file:
     //      NOTE: This particle type does not appear to be used, looking at Player.cpp
     PartikelGrafix[WASSER_SPRITZER2].LoadImage("wasserspritzer.png", 64, 128, 40, 142, 1, 1);
@@ -3946,84 +3942,84 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[WASSER_SPRITZER2].top = 0;
     PartikelRect[WASSER_SPRITZER2].bottom = 128;
 
-    // Schrott der Lava Krabbe
+    // Scrap of Lava Crab
     PartikelGrafix[LAVAKRABBE_KOPF].LoadImage("lavakrabbe_teile.png", 80, 40, 40, 40, 2, 1);
     PartikelRect[LAVAKRABBE_KOPF].left = 12;
     PartikelRect[LAVAKRABBE_KOPF].right = 28;
     PartikelRect[LAVAKRABBE_KOPF].top = 12;
     PartikelRect[LAVAKRABBE_KOPF].bottom = 28;
 
-    // Spinnenteile
+    // Spider-pieces
     PartikelGrafix[SPIDERPARTS].LoadImage("spiderparts.png", 192, 40, 48, 40, 4, 1);
     PartikelRect[SPIDERPARTS].left = 0;
     PartikelRect[SPIDERPARTS].right = 48;
     PartikelRect[SPIDERPARTS].top = 0;
     PartikelRect[SPIDERPARTS].bottom = 36;
 
-    // Kettenteile
+    // Chain parts
     PartikelGrafix[KETTENTEILE].LoadImage("kettenteile.png", 126, 50, 42, 50, 3, 1);
     PartikelRect[KETTENTEILE].left = 10;
     PartikelRect[KETTENTEILE].right = 40;
     PartikelRect[KETTENTEILE].top = 10;
     PartikelRect[KETTENTEILE].bottom = 32;
 
-    // Kettenteile 4
+    // Chain parts 4
     PartikelGrafix[KETTENTEILE4].LoadImage("kettenteil2.png", 11, 21, 11, 21, 1, 1);
     PartikelRect[KETTENTEILE4].left = 0;
     PartikelRect[KETTENTEILE4].right = 11;
     PartikelRect[KETTENTEILE4].top = 0;
     PartikelRect[KETTENTEILE4].bottom = 21;
 
-    // Regentropfen
+    // Raindrops
     PartikelGrafix[REGENTROPFEN].LoadImage("rain.png", 16, 32, 16, 32, 1, 1);
     PartikelRect[REGENTROPFEN].left = 0;
     PartikelRect[REGENTROPFEN].right = 16;
     PartikelRect[REGENTROPFEN].top = 0;
     PartikelRect[REGENTROPFEN].bottom = 28;
 
-    // Schutzschild
+    // Protective shield
     PartikelGrafix[SHIELD].LoadImage("shield.png", 48, 48, 48, 48, 1, 1);
     PartikelRect[SHIELD].left = 0;
     PartikelRect[SHIELD].right = 48;
     PartikelRect[SHIELD].top = 0;
     PartikelRect[SHIELD].bottom = 48;
 
-    // Rauch des Rundumschusses des evil hurri
+    // Smoke of the All-Round Shot of Evil Hurrican
     PartikelGrafix[EVILROUNDSMOKE].LoadImage("evilroundsmoke.png", 12, 12, 12, 12, 1, 1);
     PartikelRect[EVILROUNDSMOKE].left = 0;
     PartikelRect[EVILROUNDSMOKE].right = 12;
     PartikelRect[EVILROUNDSMOKE].top = 0;
     PartikelRect[EVILROUNDSMOKE].bottom = 12;
 
-    // Leuchteffekt für den Stelsack laser
+    // Luminous effect for the stilsack laser
     PartikelGrafix[STELZFLARE].LoadImage("giantspiderflare.png", 128, 128, 128, 128, 1, 1);
     PartikelRect[STELZFLARE].left = 0;
     PartikelRect[STELZFLARE].right = 128;
     PartikelRect[STELZFLARE].top = 0;
     PartikelRect[STELZFLARE].bottom = 128;
 
-    // Kringel laden
+    // Loading rings
     PartikelGrafix[KRINGELSECRET].LoadImage("kringel.png", 48, 12, 12, 12, 4, 1);
     PartikelRect[KRINGELSECRET].left = 0;
     PartikelRect[KRINGELSECRET].right = 12;
     PartikelRect[KRINGELSECRET].top = 0;
     PartikelRect[KRINGELSECRET].bottom = 12;
 
-    // Kringel laden
+    // Loading rings
     PartikelGrafix[KRINGEL].LoadImage("kringel.png", 48, 12, 12, 12, 4, 1);
     PartikelRect[KRINGEL].left = 0;
     PartikelRect[KRINGEL].right = 12;
     PartikelRect[KRINGEL].top = 0;
     PartikelRect[KRINGEL].bottom = 12;
 
-    // Fog laden
+    // Fog loading
     PartikelGrafix[FOG].LoadImage("dust.png", 30, 10, 10, 10, 3, 1);
     PartikelRect[FOG].left = 0;
     PartikelRect[FOG].right = 10;
     PartikelRect[FOG].top = 0;
     PartikelRect[FOG].bottom = 10;
 
-    // Partikel für die Turbine
+    // Particulates for the turbine
     PartikelGrafix[TURBINESMOKE].LoadImage("turbinesmoke.png", 24, 8, 8, 8, 3, 1);
     PartikelRect[TURBINESMOKE].left = 0;
     PartikelRect[TURBINESMOKE].right = 8;
@@ -4037,84 +4033,84 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[MINIFLARE].top = 0;
     PartikelRect[MINIFLARE].bottom = 32;
 
-    // Leuchten bei Granateneinschlag
+    // Lamps in case of grenade impact
     PartikelGrafix[GRENADEFLARE].LoadImage("grenadeflare.png", 256, 256, 256, 256, 1, 1);
     PartikelRect[GRENADEFLARE].left = 0;
     PartikelRect[GRENADEFLARE].right = 256;
     PartikelRect[GRENADEFLARE].top = 0;
     PartikelRect[GRENADEFLARE].bottom = 256;
 
-    // Leuchten bei Explosion
+    // Lamps in case of explosion
     PartikelGrafix[EXPLOSIONFLARE].LoadImage("lavaflare.png", 120, 120, 120, 120, 1, 1);
     PartikelRect[EXPLOSIONFLARE].left = 0;
     PartikelRect[EXPLOSIONFLARE].right = 120;
     PartikelRect[EXPLOSIONFLARE].top = 0;
     PartikelRect[EXPLOSIONFLARE].bottom = 120;
 
-    // Leuchten bei Explosion2
+    // Lamps in case of explosion2
     PartikelGrafix[EXPLOSIONFLARE2].LoadImage("lavaflare.png", 120, 120, 120, 120, 1, 1);
     PartikelRect[EXPLOSIONFLARE2].left = 0;
     PartikelRect[EXPLOSIONFLARE2].right = 120;
     PartikelRect[EXPLOSIONFLARE2].top = 0;
     PartikelRect[EXPLOSIONFLARE2].bottom = 120;
 
-    // Halswirbel des MetalHead laden
+    // Loading the cervical vertebrae of MetalHead
     PartikelGrafix[HALSWIRBEL].LoadImage("metalhead_halsteil.png", 64, 16, 64, 16, 1, 1);
     PartikelRect[HALSWIRBEL].left = 0;
     PartikelRect[HALSWIRBEL].right = 64;
     PartikelRect[HALSWIRBEL].top = 0;
     PartikelRect[HALSWIRBEL].bottom = 64;
 
-    // Kaputte Turbine des MetalHead laden
+    // Capturing the MetalHead's Broken Turbine
     PartikelGrafix[KAPUTTETURBINE].LoadImage("metalhead_turbine.png", 98, 49, 98, 49, 1, 1);
     PartikelRect[KAPUTTETURBINE].left = 0;
     PartikelRect[KAPUTTETURBINE].right = 98;
     PartikelRect[KAPUTTETURBINE].top = 0;
     PartikelRect[KAPUTTETURBINE].bottom = 49;
 
-    // Schleim
+    // Slime
     PartikelGrafix[SCHLEIM].LoadImage("schleim.png", 32, 8, 8, 8, 4, 1);
     PartikelRect[SCHLEIM].left = 1;
     PartikelRect[SCHLEIM].right = 7;
     PartikelRect[SCHLEIM].top = 1;
     PartikelRect[SCHLEIM].bottom = 7;
 
-    // Schleim2
+    // Slime 2
     PartikelGrafix[SCHLEIM2].LoadImage("schleim2.png", 32, 8, 8, 8, 4, 1);
     PartikelRect[SCHLEIM2].left = 1;
     PartikelRect[SCHLEIM2].right = 7;
     PartikelRect[SCHLEIM2].top = 1;
     PartikelRect[SCHLEIM2].bottom = 7;
 
-    // ShockWelle bei Spieler Explosion
+    // Shockwave at player explosion
     PartikelGrafix[SHOCKEXPLOSION].LoadImage("shockexplosion.png", 128, 128, 128, 128, 1, 1);
     PartikelRect[SHOCKEXPLOSION].left = 0;
     PartikelRect[SHOCKEXPLOSION].right = 128;
     PartikelRect[SHOCKEXPLOSION].top = 0;
     PartikelRect[SHOCKEXPLOSION].bottom = 128;
 
-    // Leuchten bei Aufprall des Schusses
+    // Lamps in the event of impact of the projectile
     PartikelGrafix[SHOTFLARE].LoadImage("shotflare.png", 16, 16, 16, 16, 1, 1);
     PartikelRect[SHOTFLARE].left = 0;
     PartikelRect[SHOTFLARE].right = 16;
     PartikelRect[SHOTFLARE].top = 0;
     PartikelRect[SHOTFLARE].bottom = 16;
 
-    // Leuchten bei Aufprall des Schusses
+    // Lamps in the event of impact of the projectile
     PartikelGrafix[SHOTFLARE2].LoadImage("shotflare.png", 16, 16, 16, 16, 1, 1);
     PartikelRect[SHOTFLARE2].left = 0;
     PartikelRect[SHOTFLARE2].right = 16;
     PartikelRect[SHOTFLARE2].top = 0;
     PartikelRect[SHOTFLARE2].bottom = 16;
 
-    // Leuchten beim Einsammeln eines Extras
+    // Lights when collecting an extra
     PartikelGrafix[EXTRACOLLECTED].LoadImage("extracollected.png", 32, 32, 32, 32, 1, 1);
     PartikelRect[EXTRACOLLECTED].left = 0;
     PartikelRect[EXTRACOLLECTED].right = 32;
     PartikelRect[EXTRACOLLECTED].top = 0;
     PartikelRect[EXTRACOLLECTED].bottom = 32;
 
-    // Leuchten beim Einsammeln eines Diamants
+    // Lighting when collecting a diamond
     PartikelGrafix[DIAMANTCOLLECTED].LoadImage("diamantcollected.png", 29, 29, 29, 29, 1, 1);
     PartikelRect[DIAMANTCOLLECTED].left = 0;
     PartikelRect[DIAMANTCOLLECTED].right = 29;
@@ -4128,56 +4124,56 @@ void PartikelsystemClass::LoadSprites() {
     PartikelRect[LILA].top = 0;
     PartikelRect[LILA].bottom = 29;
 
-    // Rauch des Drachen
+    // Smoke of the Dragon
     PartikelGrafix[DRACHE_SMOKE].LoadImage("drache_smoke.png", 60, 60, 60, 60, 1, 1);
     PartikelRect[DRACHE_SMOKE].left = 0;
     PartikelRect[DRACHE_SMOKE].right = 60;
     PartikelRect[DRACHE_SMOKE].top = 0;
     PartikelRect[DRACHE_SMOKE].bottom = 60;
 
-    // Rauch des Feuerballs
+    // Smoke of fireball
     PartikelGrafix[FIREBALL_SMOKE].LoadImage("fireball_smoke.png", 24, 24, 24, 24, 1, 1);
     PartikelRect[FIREBALL_SMOKE].left = 0;
     PartikelRect[FIREBALL_SMOKE].right = 24;
     PartikelRect[FIREBALL_SMOKE].top = 0;
     PartikelRect[FIREBALL_SMOKE].bottom = 24;
 
-    // Leuchten beim Einsammeln eines Extras
+    // Lights when collecting an extra
     PartikelGrafix[LASERFLARE].LoadImage("lavaflare.png", 120, 120, 120, 120, 1, 1);
     PartikelRect[LASERFLARE].left = 0;
     PartikelRect[LASERFLARE].right = 120;
     PartikelRect[LASERFLARE].top = 0;
     PartikelRect[LASERFLARE].bottom = 120;
 
-    // Reguläre Explosion
+    // Regular explosion
     PartikelGrafix[EXPLOSION_REGULAR].LoadImage("explosion-regular.png", 380, 304, 76, 76, 5, 4);
     PartikelRect[EXPLOSION_REGULAR].left = 0;
     PartikelRect[EXPLOSION_REGULAR].right = 76;
     PartikelRect[EXPLOSION_REGULAR].top = 0;
     PartikelRect[EXPLOSION_REGULAR].bottom = 76;
 
-    // Reguläre Explosion
+    // Regular explosion
     PartikelGrafix[EXPLOSION_TRACE_END].LoadImage("explosion-regular.png", 380, 304, 76, 76, 5, 4);
     PartikelRect[EXPLOSION_TRACE_END].left = 0;
     PartikelRect[EXPLOSION_TRACE_END].right = 76;
     PartikelRect[EXPLOSION_TRACE_END].top = 0;
     PartikelRect[EXPLOSION_TRACE_END].bottom = 76;
 
-    // Staub
+    // Dust
     PartikelGrafix[DUST].LoadImage("dust.png", 30, 10, 10, 10, 3, 1);
     PartikelRect[DUST].left = 0;
     PartikelRect[DUST].right = 10;
     PartikelRect[DUST].top = 0;
     PartikelRect[DUST].bottom = 10;
 
-    // Staub
+    // Dust
     PartikelGrafix[LAVADUST].LoadImage("dust.png", 30, 10, 10, 10, 3, 1);
     PartikelRect[LAVADUST].left = 0;
     PartikelRect[LAVADUST].right = 10;
     PartikelRect[LAVADUST].top = 0;
     PartikelRect[LAVADUST].bottom = 10;
 
-    // Schrott
+    // Scrap
     // DKS - Corrected dimensions from 200x200 to 200x160, to match actual image file:
     PartikelGrafix[SCHROTT1].LoadImage("schrott1.png", 200, 160, 40, 40, 5, 4);
     PartikelRect[SCHROTT1].left = 10;
@@ -4193,11 +4189,11 @@ void PartikelsystemClass::LoadSprites() {
 }
 
 // --------------------------------------------------------------------------------------
-// Destruktor : Löschen der ganzen Liste und Freigabe der Partikel-Grafiken
+// Destructor: Delete the entire list and release the particle graphics
 // --------------------------------------------------------------------------------------
 
 PartikelsystemClass::~PartikelsystemClass() {
-    // Partikel-Liste komplett leeren
+    // Particle list completely empty
     ClearAll();
 }
 
@@ -4207,7 +4203,7 @@ void PartikelsystemClass::SetTarget(float x, float y) {
 }
 
 // --------------------------------------------------------------------------------------
-// Partikel "Art" hinzufügen
+// Add particles "kind"
 // --------------------------------------------------------------------------------------
 
 // DKS - Modified PushPartikel to:
@@ -4220,7 +4216,7 @@ void PartikelsystemClass::SetTarget(float x, float y) {
 //          sometimes push particles of its own and overflow new memory pool.
 
 bool PartikelsystemClass::PushPartikel(float x, float y, int Art, PlayerClass *pParent) {
-    if (GetNumPartikel() >= MAX_PARTIKEL)  // Grenze überschritten ?
+    if (GetNumPartikel() >= MAX_PARTIKEL)  // Reached the limit?
         return false;
 
     // DKS - moved this detail option check here (from inside CreatePartikel) to fix potential memory leak below:
@@ -4243,7 +4239,7 @@ bool PartikelsystemClass::PushPartikel(float x, float y, int Art, PlayerClass *p
     }
 #endif
 
-    pNew->CreatePartikel(x, y, Art, pParent);  // neuen Partikel erzeugen
+    pNew->CreatePartikel(x, y, Art, pParent);  // Creating new particles
     
     particles.push_front(pNew);
 
@@ -4261,7 +4257,7 @@ void PartikelsystemClass::ClearDeadParticles() {
         if (particle->Lebensdauer > 0.0f) {
             ++iter;
         } else {
-            // Particle's time to die..
+            // Particle's time to die...
 #ifdef USE_NO_MEMPOOLING
             delete particle;
 #else
@@ -4273,7 +4269,7 @@ void PartikelsystemClass::ClearDeadParticles() {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Partikel der Liste löschen
+// Delete all particles in the list
 // --------------------------------------------------------------------------------------
 void PartikelsystemClass::ClearAll() {
     impactLights.clear();
@@ -4288,7 +4284,7 @@ void PartikelsystemClass::ClearAll() {
 }
 
 // --------------------------------------------------------------------------------------
-// Zahl der Partikel zurückliefern
+// Return the number of particles
 // --------------------------------------------------------------------------------------
 
 int PartikelsystemClass::GetNumPartikel() const {
@@ -4379,13 +4375,13 @@ void PartikelsystemClass::DrawImpactLights() {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Partikel der Liste nur anzeigen
+// Show all particles in the list only
 // --------------------------------------------------------------------------------------
 
 void PartikelsystemClass::DrawOnly() {
-    //----- Partikel, die normal oder mit Alphablending gerendert werden, durchlaufen
+    //----- Particles rendered normally or with alphablending pass through
 
-    CurrentPartikelTexture = -1;    // Aktuelle Textur gibt es noch keine
+    CurrentPartikelTexture = -1;    // No texture bound yet
     DrawMode = DrawModeEnum::NORMAL;
     DirectGraphics.SetColorKeyMode();
 
@@ -4395,9 +4391,9 @@ void PartikelsystemClass::DrawOnly() {
         }
     }
 
-    //----- Partikel, die mit additivem Alphablending gerendert werden, durchlaufen
+    //----- Particles rendered with additive alphablending pass through
 
-    CurrentPartikelTexture = -1;  // Aktuelle Textur gibt es noch keine
+    CurrentPartikelTexture = -1;  // No texture bound yet
     DirectGraphics.SetAdditiveMode();
 
     for (auto& particle: particles) {
@@ -4408,7 +4404,7 @@ void PartikelsystemClass::DrawOnly() {
 
     DirectGraphics.SetColorKeyMode();
 
-    // Normale Projektions-Matrix wieder herstellen
+    // Restore the projection matrix
     matWorld = glm::mat4x4(1.0f);
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -4417,7 +4413,7 @@ void PartikelsystemClass::DrawOnly() {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Partikel der Liste animieren und anzeigen, aber speziale
+// Animate and display all particles in the list, but special
 // --------------------------------------------------------------------------------------
 void PartikelsystemClass::DoPartikelSpecial(bool ShowThem) {
     if (Console.Showing) {
@@ -4428,10 +4424,10 @@ void PartikelsystemClass::DoPartikelSpecial(bool ShowThem) {
 
     ClearDeadParticles();
 
-    CurrentPartikelTexture = -1;  // Aktuelle Textur gibt es noch keine
+    CurrentPartikelTexture = -1;  // No texture bound yet
     DrawMode = DrawModeEnum::NORMAL;
 
-    //----- Partikel, die normal oder mit Alphablending gerendert werden, durchlaufen
+    //----- Particles rendered normally or with alphablending pass through
 
     DirectGraphics.SetColorKeyMode();
 
@@ -4445,15 +4441,15 @@ void PartikelsystemClass::DoPartikelSpecial(bool ShowThem) {
     }
 
 
-    //----- Partikel, die mit additivem Alphablending gerendert werden, durchlaufen
+    //----- Particles rendered with additive alphablending pass through
 
-    CurrentPartikelTexture = -1;  // Aktuelle Textur gibt es noch keine
+    CurrentPartikelTexture = -1;  // No texture bound yet
     DirectGraphics.SetAdditiveMode();
 
     for (auto& particle: particles) {
         if ((ShowThem && (particle->PartikelArt == SCHNEEFLOCKE_END || particle->PartikelArt == EXPLOSION_TRACE_END)) ||
             (!ShowThem && particle->PartikelArt >= ADDITIV_GRENZE)) {
-            particle->Run();  // Partikel animieren/bewegen
+            particle->Run();  // Particles animate/move
 
             if (particle->Lebensdauer > 0.0f) {
                 particle->Render();
@@ -4463,7 +4459,7 @@ void PartikelsystemClass::DoPartikelSpecial(bool ShowThem) {
 
     DirectGraphics.SetColorKeyMode();
 
-    // Normale Projektions-Matrix wieder herstellen
+    // Restore the projection matrix
     matWorld = glm::mat4x4(1.0f);
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -4472,7 +4468,7 @@ void PartikelsystemClass::DoPartikelSpecial(bool ShowThem) {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Partikel der Liste animieren und anzeigen
+// Animate and display all particles in the list
 // --------------------------------------------------------------------------------------
 void PartikelsystemClass::DoPartikel(bool draw) {
     if (Console.Showing) {
@@ -4483,17 +4479,17 @@ void PartikelsystemClass::DoPartikel(bool draw) {
 
     ClearDeadParticles();
 
-    CurrentPartikelTexture = -1;  // Aktuelle Textur gibt es noch keine
+    CurrentPartikelTexture = -1;  // No texture bound yet
     DrawMode = DrawModeEnum::NORMAL;
 
-    //----- Partikel, die normal oder mit Alphablending gerendert werden, durchlaufen
+    //----- Particles rendered normally or with alphablending pass through
 
     if (draw)
         DirectGraphics.SetColorKeyMode();
 
     for (auto& particle: particles) {
         if (particle->PartikelArt < ADDITIV_GRENZE) {
-            particle->Run();  // Partikel animieren/bewegen
+            particle->Run();  // Particles animate/move
 
             if (draw && particle->Lebensdauer > 0.0f) {
                 DrawParticle(particle);
@@ -4501,13 +4497,13 @@ void PartikelsystemClass::DoPartikel(bool draw) {
         }
     }
 
-    CurrentPartikelTexture = -1;  // Aktuelle Textur gibt es noch keine
+    CurrentPartikelTexture = -1;  // No texture bound yet
     if (draw)
         DirectGraphics.SetAdditiveMode();
 
     for (auto& particle: particles) {
         if (particle->PartikelArt >= ADDITIV_GRENZE) {
-            particle->Run();  // Partikel animieren/bewegen
+            particle->Run();  // Particles animate/move
 
             if (draw && particle->Lebensdauer > 0.0f) {
                 DrawParticle(particle);
@@ -4519,7 +4515,7 @@ void PartikelsystemClass::DoPartikel(bool draw) {
         return;
 
     DirectGraphics.SetColorKeyMode();
-    // Normale Projektions-Matrix wieder herstellen
+    // Restore the projection matrix
     matWorld = glm::mat4x4(1.0f);
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -4528,7 +4524,7 @@ void PartikelsystemClass::DoPartikel(bool draw) {
 }
 
 // --------------------------------------------------------------------------------------
-// Blitz und Döner zeigen ;)
+// The lightning and the twilights ;
 // --------------------------------------------------------------------------------------
 
 void PartikelsystemClass::DoThunder() {
@@ -4547,8 +4543,8 @@ void PartikelsystemClass::SetThunderColor(unsigned char r, unsigned char g, unsi
 }
 
 // --------------------------------------------------------------------------------------
-// PowerUp Partikel löschen, falls schon welche vorhanden
-// damit kein so bunter bonbon scheiss entsteht, wenn mehrere extras gleichzeitig aufgepowert werden
+// Clear existing power-up particles so overlapping effects remain readable
+// when several power-ups activate at once.
 // --------------------------------------------------------------------------------------
 void PartikelsystemClass::ClearPowerUpEffects() {
     auto iter = particles.begin();
@@ -4558,7 +4554,7 @@ void PartikelsystemClass::ClearPowerUpEffects() {
         if (particle->PartikelArt != KRINGEL) {
             ++iter;
         } else {
-            // Particle's time to die..
+            // Particle's time to die...
 #ifdef USE_NO_MEMPOOLING
             delete particle;
 #else
@@ -4570,7 +4566,7 @@ void PartikelsystemClass::ClearPowerUpEffects() {
 }
 
 // --------------------------------------------------------------------------------------
-// Je nach Detailstufe wird ein anderer Wert für MAX_PARTIKEL gesetzt
+// Depending on the level of detail, a different value is set for MAX_PARTIKEL
 // --------------------------------------------------------------------------------------
 
 void PartikelsystemClass::SetParticleCount() {

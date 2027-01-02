@@ -1,9 +1,9 @@
-// Datei : Texts.cpp
+// File : Texts.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Beinhaltet die Defines und Funktionen für die Texte in Hurrican
-// Es ist möglich, verschiedene Language-Files zu laden
+// Includes the definitions and functions for the text in Hurrican
+// It is possible to load different language files
 //
 // (c) 2002-2004 Jörg M. Winterstein
 //
@@ -34,7 +34,7 @@ namespace fs = std::filesystem;
 extern Logdatei Protokoll;
 
 std::vector<std::string> LanguageFiles;
-std::string ActualLanguage;  // Gewählte Language
+std::string ActualLanguage;  // Selected Language
 char TextArray[TEXT::LASTTEXT][1024];
 namespace {
 std::array<std::vector<TutorialWord>, TEXT::TUTORIAL39 - TEXT::TUTORIAL1 + 1> tutorialWords;
@@ -107,17 +107,17 @@ const std::vector<std::string> &CreditLines(int width) {
 }
 
 char Cheats[MAX_CHEATS][256] = {"$.345&&",            // 99 Extras = dnstuff
-                                ")$&!",               // Alle Waffen = idfa
-                                "\"%.+%.752-53",      // Shield = Benkenwurmus
+                                ")$&!",               // All weapons = idfa
+                                "\"%.+%.752-53",      // Shield = Benchworm
                                 "42!6%,,%2`).`4)-%",  // 999 Zeit = traveller in time
                                 "$%2&.!-`:.%24",      // Godmode = derfnam znert
                                 "42!),\",!:%2",       // Radmode = trailblazer
                                 "$/.4`34/0`-%`./7",   // Autofire = dont stop me now
                                 "350%23):%`-%",       // Riesenshot = supersize me
-                                "42!.4/2`7!3`(%2%"};  // Flammenwerfer = trantor was here
+                                "42!.4/2`7!3`(%2%"};  // Flamethrower = trantor was here
 
 // --------------------------------------------------------------------------------------
-// Bestimmte Sprachdatei laden
+// Loading certain language files
 // --------------------------------------------------------------------------------------
 //
 bool LoadLanguage(const std::string& filename) {
@@ -144,8 +144,8 @@ bool LoadLanguage(const std::string& filename) {
 
 loadfile:
 
-    std::ifstream Datei(temp);  // Language File öffnen
-    if (!Datei)                 // Fehler beim öffnen ?
+    std::ifstream Datei(temp);  // Open Language File
+    if (!Datei)                 // Mistake when opening?
     {
         Protokoll << "-> Error opening language-file\n";
         Protokoll << "'" << temp << "'" << std::endl;
@@ -155,7 +155,7 @@ loadfile:
         Protokoll << "Using language-file '" << temp << "'" << std::endl;
     }
 
-    // Texte auslesen
+    // Read texts
     //
     for (int i = 0; i < TEXT::LASTTEXT; ++i) {
         std::string row;
@@ -172,15 +172,15 @@ loadfile:
     InvalidateTutorialText();
 
     //
-    // Stage Reihenfolge laden
+    // Loading Stage Order
     //
     //
     if (CommandLineParams.RunOwnLevelList) {
         std::string levelfile = g_storage_ext + "/data/levels/" + CommandLineParams.OwnLevelList + "/levellist.dat";
 
-        in.open(levelfile);  // Reihenfolge Level laden
+        in.open(levelfile);  // Loading Order Levels
         if (!in) {
-            // Fehler beim öffnen ? Dann standard Liste öffnen
+            // Error when opening? Then open standard list
             CommandLineParams.RunOwnLevelList = false;
             Protokoll << "-> Error opening level-order file" << levelfile << std::endl;
             GameRunning = false;
@@ -189,7 +189,7 @@ loadfile:
     } else {
         // DKS - levellist.dat now resides in its new subfolder, data/levels/levellist.dat, along with
         //      the rest of the level data.
-        // Checken, ob sich das File im Standard Ordner befindet
+        // Check if the file is in the default folder
         std::string Temp = g_storage_ext + "/data/levels/levellist.dat";
         if (fs::exists(Temp) && fs::is_regular_file(Temp))
             goto loadfilelevel;
@@ -199,10 +199,10 @@ loadfile:
         return false;
 
     loadfilelevel:
-        in.open(Temp);  // Datei öffnen
+        in.open(Temp);  // Open file
     }
 
-    // Levels auslesen
+    // Reading Levels
     //
     MAX_LEVELS = 0;
 
@@ -335,7 +335,7 @@ void ReplaceAll(std::string &str, const std::string &from, const std::string &to
 }
 
 // --------------------------------------------------------------------------------------
-// Tasten ErsetzungsStrings für die TutorialTexte initialisieren
+// Initialize Replacement Strings buttons for the TutorialTexts
 // --------------------------------------------------------------------------------------
 
 void InvalidateTutorialText() {

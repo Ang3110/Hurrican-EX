@@ -1,9 +1,9 @@
-// Datei : Texts.hpp
+// File : Texts.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Beinhaltet die Defines und Funktionen für die Texte in Hurrican
-// Es ist möglich, verschiedene Language-Files zu laden
+// Includes the definitions and functions for the text in Hurrican
+// It is possible to load different language files
 //
 // (c) 2002-2004 Jörg M. Winterstein
 //
@@ -40,14 +40,13 @@ enum {
 
 } // namespace
 
-// Enum für die verschiedenen Texte
-// es wird nie konkret ein String im Code angegeben, sondern immer nur eine Zahl, welche
-// einen Array-Eintrag im Text Array angibt.
+// Enum for the different texts, a string is never specified in the code, but only a number that specifies
+// an array entry in the text array.
 
 namespace TEXT {
 
 enum {
-    // Header des Language Files
+    // Header of the Language File
   HEADER,
   HEADER2,
   HEADER3,
@@ -353,12 +352,12 @@ enum {
 } // namespace
 
 // --------------------------------------------------------------------------------------
-// Funktionen
+// Functions
 // --------------------------------------------------------------------------------------
 
 const char *MenuText(const char *key);
 const std::vector<std::string> &CreditLines(int width);
-bool LoadLanguage(const std::string& filename);           // Bestimmte Sprachdatei laden
+bool LoadLanguage(const std::string& filename);           // Loading certain language files
 using TutorialWord = std::array<std::string, 2>;
 const std::vector<TutorialWord> &TutorialWords(int lesson);
 void InvalidateTutorialText();

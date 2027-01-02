@@ -1,15 +1,15 @@
-// Datei : Projectiles.cpp
+// File : Projectiles.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Projektile (Schüsse) für Hurrican
+// Projectiles (Gunshots) for Hurrican
 //
 // (c) 2002 Jörg M. Winterstein
 //
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 
 
@@ -30,18 +30,18 @@
 // --------------------------------------------------------------------------------------
 
 // DKS - This was unnecessarily high. Changed to the correct figure:
-//constexpr int MAX_SHOTGFX = 300;  // Maximale Anzahl verschiedener Grafiken
-constexpr int MAX_SHOTGFX = 264;  // Maximale Anzahl verschiedener Grafiken
+//constexpr int MAX_SHOTGFX = 300;  // Maximum number of different graphics
+constexpr int MAX_SHOTGFX = 264;  // Maximum number of different graphics
 
 // --------------------------------------------------------------------------------------
-// Variablen
+// Variables
 // --------------------------------------------------------------------------------------
 
-DirectGraphicsSprite ProjectileGrafix[MAX_SHOTGFX];  // Grafiken der Schüsse
-RECT_struct ShotRect[MAX_SHOTGFX];                          // Rechtecke für Level Kollision
-uint32_t bo, bu, bl, br;                             // Blockwerte um den aktuellen Schuss herum
+DirectGraphicsSprite ProjectileGrafix[MAX_SHOTGFX];  // Graphics of Shots
+RECT_struct ShotRect[MAX_SHOTGFX];                          // Rectangles for Level Collision
+uint32_t bo, bu, bl, br;                             // Block values around the current projectile
 
-float WinkelUebergabe;  // Extra "Parameter" für PushProjectile
+float WinkelUebergabe;  // Extra "Parameter" for PushProjectile
 
 namespace {
 constexpr float beamWarmup = 45.0f;
@@ -54,11 +54,11 @@ int LeftExtension(float origin, float viewLeft) {
 }
 
 // --------------------------------------------------------------------------------------
-// ProjectileKlasse Funktionen
+// Projectile class functions
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 // DKS - Moved constructor assignments to CreateShot(), since there's no need to have
@@ -77,12 +77,12 @@ ProjectileClass::ProjectileClass()
     xAcc	= 0.0f;
     yAcc	= 0.0f;
     Counter = 0.0f;
-    Winkel  = -10000.0f;					// wird von den wenigsten Schüssen verwendet
+    Winkel  = -10000.0f;					// is used by the fewest shots
 }
 #endif  // 0
 
 // --------------------------------------------------------------------------------------
-// Schuss vom Typ "Art" erzeugen
+// Create projectile of type "Art"
 // --------------------------------------------------------------------------------------
 
 void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) {
@@ -93,7 +93,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
     ShotArt = Art;
     AnimPhase = 0;
     AnimCount = 0.0f;
-    AnimEnde = 0;  // Standardmässig von einem nicht animierten Schuss ausgehen
+    AnimEnde = 0;  // Standardly starting from a non-animated projectile
     AnimSpeed = 0.0f;
     BounceWalls = false;
     CheckBlock = true;
@@ -110,15 +110,15 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
     xAcc = 0.0f;
     yAcc = 0.0f;
     Counter = 0.0f;
-    Winkel = -10000.0f;  // wird von den wenigsten Schüssen verwendet
+    Winkel = -10000.0f;  // is used by the fewest shots
 
-    // Winkel zwischen 0 und 360
+    // Angles between 0 and 360
     clampAngle(WinkelUebergabe);
 
     pParent = pTemp;
 
     switch (Art) {
-        case DIAMONDSHOT:  // Diamant, der auf den Punisher fliegt
+        case DIAMONDSHOT:  // Diamond flying on the Punisher
         {
             auto punisher = std::find_if(Gegner.enemies.begin(), Gegner.enemies.end(),
                          [](const auto& pEnemy) { return pEnemy->GegnerArt == PUNISHER; });
@@ -130,15 +130,15 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
             // DKS - Converted to float:
 
-            float absx = pAim->xPos + 85 - xPos;  // Differenz der x
-            float absy = pAim->yPos + 40 - yPos;  // und y Strecke
+            float absx = pAim->xPos + 85 - xPos;  // Horizontal displacement
+            float absy = pAim->yPos + 40 - yPos;  // Vertical displacement
 
             // DKS - Converted to float:
-            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-            speed = speed * 85;                                     // Geschwindigkeit ist 4 fach
+            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+            speed = speed * 85;                                     // Use four times the speed
 
-            absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-            absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+            absx = speed * absx;  // Set both velocity components
+            absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
             xSpeed = absx;
             ySpeed = absy;
@@ -151,7 +151,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = false;
         } break;
 
-        case SKELETOR_SHOT:  // Schuss vom Skeletor
+        case SKELETOR_SHOT:  // Projectile from the Skeletor
         {
             Damage = 4;
             DamagePlayer = true;
@@ -168,7 +168,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case SPREADSHOT:  // SpreadShot des Spielers geradeaus
+        case SPREADSHOT:  // Player's SpreadShot Straight Ahead
         {
             Damage = 6 - (static_cast<int>(pParent->CurrentWeaponLevel[pParent->SelectedWeapon] * 0.75f));
             DamagePlayer = false;
@@ -191,7 +191,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case SPREADSHOT2:  // SpreadShot des Spielers geradeaus
+        case SPREADSHOT2:  // Player's SpreadShot Straight Ahead
         {
             xPos -= 2.0f;
             yPos -= 2.0f;
@@ -216,7 +216,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case SPREADSHOTBIG:  // SpreadShot des Spielers geradeaus
+        case SPREADSHOTBIG:  // Player's SpreadShot Straight Ahead
         {
             Damage = 12;
             DamagePlayer = false;
@@ -240,7 +240,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case SPREADSHOTBIG2:  // SpreadShot des Spielers geradeaus
+        case SPREADSHOTBIG2:  // Player's SpreadShot Straight Ahead
         {
             xPos -= 4;
             yPos -= 4;
@@ -266,7 +266,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case LASERSHOT:  // Laser des Spielers
+        case LASERSHOT:  // Laser of the player
         {
             Damage = 8;
             DamagePlayer = false;
@@ -291,7 +291,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case LASERSHOT2:  // Laser des Spielers
+        case LASERSHOT2:  // Laser of the player
         {
             Damage = 10;
             DamagePlayer = false;
@@ -321,7 +321,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case LASERSHOTBIG:  // Riesen Laser des Spielers
+        case LASERSHOTBIG:  // Giant laser of the player
         {
             Damage = 12;
             DamagePlayer = false;
@@ -346,7 +346,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case LASERSHOTBIG2:  // Riesen Laser des Spielers
+        case LASERSHOTBIG2:  // Giant laser of the player
         {
             Damage = 16;
             DamagePlayer = false;
@@ -376,7 +376,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case BOUNCESHOT1:  // BounceShot in gross (teilt sich in 2 mittlere Schüsse auf)
+        case BOUNCESHOT1:  // BounceShot in large (divides into 2 medium shots)
         {
             Winkel = WinkelUebergabe;
 
@@ -408,7 +408,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
         {
             Winkel = WinkelUebergabe;
 
-            // je nach Waffenlevel öfters abspringen
+            // depending on the weapon level often jump off
             Damage = pParent->CurrentWeaponLevel[pParent->SelectedWeapon] * 2 - 3;
 
             if (Damage > 8)
@@ -458,7 +458,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
             DamagePlayer = false;
 
-            // je nach Waffenlevel öfters abspringen
+            // depending on the weapon level often jump off
             Damage = pParent->CurrentWeaponLevel[pParent->SelectedWeapon] - 3;
 
             if (Damage > 6)
@@ -493,7 +493,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
                 BounceWalls = true;
         } break;
 
-        case BOUNCESHOTBIG2:  // Riesen BounceShot Mittel
+        case BOUNCESHOTBIG2:  // Giant BounceShot Means
         {
             Winkel = WinkelUebergabe;
 
@@ -519,7 +519,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
                 BounceWalls = true;
         } break;
 
-        case BOUNCESHOTBIG3:  // Riesen BounceShot Klein
+        case BOUNCESHOTBIG3:  // Giant BounceShot
         {
             Winkel = WinkelUebergabe;
 
@@ -543,7 +543,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             BounceWalls = true;
         } break;
 
-        case WALKER_LASER:  // Laser des Walkers
+        case WALKER_LASER:  // Laser of the Walker
         {
             xSpeed = -30.0f;
             ySpeed = 0.0f;
@@ -553,7 +553,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case WALKER_LASER2:  // Laser des Walkers
+        case WALKER_LASER2:  // Laser of the Walker
         {
             xSpeed = 30.0f;
             ySpeed = 0.0f;
@@ -564,7 +564,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ShotArt = WALKER_LASER;
         } break;
 
-        case SPIDER_LASER:  // Laser der Spinne
+        case SPIDER_LASER:  // Spider laser
         {
             xSpeed = -60.0f;
             ySpeed = 0.0f;
@@ -573,7 +573,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ShotArt = WALKER_LASER;
         } break;
 
-        case CANONBALL:  // Gechützturm Kugel links
+        case CANONBALL:  // The tower ball on the left
         {
             xSpeed = -30.0f;
             ySpeed = 0.0f;
@@ -581,7 +581,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case CANONBALL2:  // Gechützturm Kugel rechts
+        case CANONBALL2:  // The tower ball on the right
         {
             ShotArt = CANONBALL;
             xSpeed = 30.0f;
@@ -590,7 +590,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case BOMBE:  // Spieler Bombe
+        case BOMBE:  // Players bomb
         {
             // DKS - off-by-one error:
             // AnimEnde	 = 16;
@@ -600,7 +600,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = false;
         } break;
 
-        case BOMBEBIG:  // Fette Spieler Bombe
+        case BOMBEBIG:  // large player bomb
         {
             // DKS - off-by-one error:
             // AnimEnde	 = 16;
@@ -610,7 +610,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = false;
         } break;
 
-        case SUCHSCHUSS:  // Kugel des Deckenturms, der direkt auf den Spieler schiesst
+        case SUCHSCHUSS:  // Ball of the ceiling tower shooting directly at the player
         {
             PlayerClass *pAim;
 
@@ -621,15 +621,15 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
             // DKS - Converted to float:
 
-            float absx = pAim->xpos + 35 - xPos;  // Differenz der x
-            float absy = pAim->ypos + 40 - yPos;  // und y Strecke
+            float absx = pAim->xpos + 35 - xPos;  // Horizontal displacement
+            float absy = pAim->ypos + 40 - yPos;  // Vertical displacement
 
             // DKS - Converted to float:
-            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-            speed = speed * 20;                                     // Geschwindigkeit ist 4 fach
+            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+            speed = speed * 20;                                     // Use four times the speed
 
-            absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-            absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+            absx = speed * absx;  // Set both velocity components
+            absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
             xSpeed = absx;
             ySpeed = absy;
@@ -638,7 +638,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case STRAIGHTSCHUSS:  // Schuss direkt nach oben (Spitter und Schienenviech)
+        case STRAIGHTSCHUSS:  // Projectile directly up (spitter and rail enemy)
         {
             ySpeed = -20.0f;
             Damage = 8;
@@ -646,7 +646,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ShotArt = SUCHSCHUSS;
         } break;
 
-        case STRAIGHTSCHUSS2:  // Schuss direkt nach unten (Schienenviech)
+        case STRAIGHTSCHUSS2:  // Projectile directly down (rail enemy)
         {
             ySpeed = 20.0f;
             Damage = 8;
@@ -700,7 +700,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ShotArt = SUCHSCHUSS;
         } break;
 
-        case SHIELDSPAWNER:  // Schutzschild Emitter
+        case SHIELDSPAWNER:  // Protection shield emitter
         {
             Damage = 10;
             DamagePlayer = false;
@@ -713,7 +713,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case SHIELDSPAWNER2:  // Schutzschild Emitter
+        case SHIELDSPAWNER2:  // Protection shield emitter
         {
             Damage = 10;
             DamagePlayer = false;
@@ -727,21 +727,21 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case SUCHSCHUSS2:  // Blauer Schuss der Riesenwepse, genau auf den Spieler
+        case SUCHSCHUSS2:  // Blue projectile of the giant wasps, right on the player
         {
             PlayerClass *pAim = ChooseAim();
 
             // DKS - Converted to float:
 
-            float absx = pAim->xpos + 35 - xPos - 20;  // Differenz der x
-            float absy = pAim->ypos + 40 - yPos - 20;  // und y Strecke
+            float absx = pAim->xpos + 35 - xPos - 20;  // Horizontal displacement
+            float absy = pAim->ypos + 40 - yPos - 20;  // Vertical displacement
 
             // DKS - Converted to float:
-            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-            speed = speed * 20;                                     // Geschwindigkeit setzen
+            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+            speed = speed * 20;                                     // Setting the speed
 
-            absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-            absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+            absx = speed * absx;  // Set both velocity components
+            absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
             xSpeed = absx;
             ySpeed = absy;
@@ -767,7 +767,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             AnimSpeed = 0.5f;
         } break;
 
-        case GOLEMSCHUSS:  // Golem Suchschuss
+        case GOLEMSCHUSS:  // Golem search shot
         {
             Winkel = WinkelUebergabe;
 
@@ -788,21 +788,21 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             AnimSpeed = 0.5f;
         } break;
 
-        case SPIDERSLOW:  // langsamer Spinnenschuss
+        case SPIDERSLOW:  // Slow spider shot
         {
             PlayerClass *pAim = ChooseAim();
 
             // DKS - Converted to float:
 
-            float absx = pAim->xpos + 35 - xPos - 20;  // Differenz der x
-            float absy = pAim->ypos + 40 - yPos - 20;  // und y Strecke
+            float absx = pAim->xpos + 35 - xPos - 20;  // Horizontal displacement
+            float absy = pAim->ypos + 40 - yPos - 20;  // Vertical displacement
 
             // DKS - Converted to float:
-            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-            speed = speed * 20;                               // Geschwindigkeit setzen
+            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+            speed = speed * 20;                               // Setting the speed
 
-            absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-            absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+            absx = speed * absx;  // Set both velocity components
+            absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
             xSpeed = absx;
             ySpeed = absy;
@@ -814,7 +814,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             AnimSpeed = 0.5f;
         } break;
 
-        case SPIDERLASER:  // Feter Spinnenlaser
+        case SPIDERLASER:  // Feter spider lasers
         {
             CheckBlock = false;
             Damage = 10;
@@ -832,7 +832,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ShotRect[SPIDERLASER].bottom = 0;
         } break;
 
-        case SPIDERSHOT:  // Schuss der Spinne
+        case SPIDERSHOT:  // Projectile of the spider
         {
             Winkel = WinkelUebergabe;
 
@@ -850,7 +850,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case SPIDERSHOTLANGSAM:  // Schuss der Spinne
+        case SPIDERSHOTLANGSAM:  // Projectile of the spider
         {
             Winkel = WinkelUebergabe;
 
@@ -869,7 +869,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ShotArt = SPIDERSHOT;
         } break;
 
-        case SPIDERSHOT2:  // Schuss der Spinne
+        case SPIDERSHOT2:  // Projectile of the spider
         {
             xSpeed = -20.0f;
             ySpeed = -static_cast<float>(GetRandom(12) + 5);
@@ -886,7 +886,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             AnimCount = 1.0f;
         } break;
 
-        case SPIDERSHOT3:  // Schuss der Spinne
+        case SPIDERSHOT3:  // Projectile of the spider
         {
             ySpeed = -40.0f;
             Damage = 10;
@@ -895,7 +895,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ShotArt = SPIDERSHOT2;
         } break;
 
-        case PHARAOLASER:  // Laser des Pharao Kopfes, der direkt auf den Spieler schiesst
+        case PHARAOLASER:  // Laser of the pharaoh's head shooting directly at the player
         {
             // Launch and steer toward the same player in co-op.
             if (!pParent || pParent->Handlung == PlayerActionEnum::TOT)
@@ -914,7 +914,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
         } break;
 
         // DKS - NOTE: this projectile was never actually used in the game (commented out in Partikelsystem.cpp)
-        case FLAMEWALL:  // Aufsteigende Feuerwand die aus der Spinne Granate entsteht
+        case FLAMEWALL:  // Rising wall of fire created from the spider grenade
         {
             xSpeed = 40.0f;
             ySpeed = -20.0f;
@@ -931,7 +931,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case POWERLINE:  // Powerline links
+        case POWERLINE:  // Powerline left
         {
             xSpeed = -80.0f;
             ySpeed = 0.0f;
@@ -941,7 +941,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case POWERLINE2:  // Powerline rechts
+        case POWERLINE2:  // Powerline on the right
         {
             ShotArt = POWERLINE;
             xSpeed = 80.0f;
@@ -953,7 +953,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case FLAMME:  // Splitter-Flamme aus dem Fass
+        case FLAMME:  // Sliver flame from the barrel
         {
             ShotArt = FLAMME;
             xSpeed = static_cast<float>(GetRandom(120) - 60) / 3.0f;
@@ -965,7 +965,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = false;
         } break;
 
-        case FEUERFALLE_LAVAMANN:  // Flamme des Lavamannes
+        case FEUERFALLE_LAVAMANN:  // Flame of the Lavaman
         {
             AnimEnde = 29;
             AnimPhase = 6 + GetRandom(3);
@@ -980,7 +980,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case FEUERFALLE:  // Flamme des Wandflammenwerfers oben
+        case FEUERFALLE:  // Flame of the wall flamethrower at the top
         {
             AnimEnde = 29;
             AnimSpeed = (GetRandom(3) + 10) / 20.0f;
@@ -996,7 +996,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case FIREBALL:  // Feuerball des Minidrachens
+        case FIREBALL:  // Mini dragon fireball
         {
             Damage = 15;
             DamagePlayer = true;
@@ -1013,7 +1013,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ySpeed = sin_deg(w) * 50.0f;
         } break;
 
-        case FIREBALL_BIG:  // Feuerball des Minidrachens
+        case FIREBALL_BIG:  // Mini dragon fireball
         {
             AnimCount = 0.1f;
             Damage = 30;
@@ -1030,7 +1030,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ySpeed = sin_deg(w) * 50.0f;
         } break;
 
-        case FIREBALL_BOMB:  // Feuerbombe des Metallkopfs
+        case FIREBALL_BOMB:  // Metal head fire bomb
         {
             Damage = 30;
             DamagePlayer = true;
@@ -1046,7 +1046,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             Winkel = static_cast<float>(GetRandom(360));
         } break;
 
-        case ROTZSHOT:  // Shuss des Rotzpotts
+        case ROTZSHOT:  // Shuss of the germinated pot
         {
             Damage = 12;
             DamagePlayer = true;
@@ -1068,7 +1068,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             Counter = 0.2f;
         } break;
 
-        case GOLEMSAEULE:  // Flammensäule des Golems
+        case GOLEMSAEULE:  // Flame column of the golem
         {
             Damage = 1;
             DamagePlayer = true;
@@ -1078,7 +1078,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case FEUERFALLE2:  // Flamme des Wandflammenwerfers rechts
+        case FEUERFALLE2:  // Flame of the wall flamethrower on the right
         {
             ShotArt = FEUERFALLE;
             AnimEnde = 29;
@@ -1095,7 +1095,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case FEUERFALLE3:  // Flamme des Wandflammenwerfers unten
+        case FEUERFALLE3:  // Flame of the wall flamethrower below
         {
             ShotArt = FEUERFALLE;
             AnimEnde = 29;
@@ -1111,7 +1111,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case FEUERFALLE4:  // Flamme des Wandflammenwerfers links
+        case FEUERFALLE4:  // Flame of the wall flamethrower on the left
         {
             ShotArt = FEUERFALLE;
             AnimEnde = 29;
@@ -1128,7 +1128,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case SPIDERFIRE:  // Flamme der Feuer Spinne (wie Suchschuss)
+        case SPIDERFIRE:  // Flame of the Fire Spider (like search shot)
         {
             AnimEnde = 29;
             AnimSpeed = (GetRandom(3) + 10) / 30.0f;
@@ -1137,14 +1137,14 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
             // DKS - Converted to float:
 
-            float absx = pParent->xpos + 35 - xPos;  // Differenz der x
-            float absy = pParent->ypos + 40 - yPos;  // und y Strecke
+            float absx = pParent->xpos + 35 - xPos;  // Horizontal displacement
+            float absy = pParent->ypos + 40 - yPos;  // Vertical displacement
 
             // DKS - Converted to float:
-            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-            speed = speed * 20;                                    // Geschwindigkeit
+            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+            speed = speed * 20;                                    // Speed
 
-            absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
+            absx = speed * absx;  // Set both velocity components
             absy = speed * absy;
             xSpeed = absx;
             ySpeed = absy;
@@ -1156,7 +1156,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             OwnDraw = true;
         } break;
 
-        case WALKERFIRE:  // Flamme des Feuer Walkers
+        case WALKERFIRE:  // Flame of the Fire Walker
         {
             AnimEnde = 29;
             AnimSpeed = (GetRandom(3) + 10) / 30.0f;
@@ -1165,15 +1165,15 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
             // DKS - Converted to float:
 
-            float absx = pParent->xpos + 35 - xPos;  // Differenz der x
-            float absy = pParent->ypos + 5 - yPos;   // und y Strecke
+            float absx = pParent->xpos + 35 - xPos;  // Horizontal displacement
+            float absy = pParent->ypos + 5 - yPos;   // Vertical displacement
 
             // DKS - Converted to float:
-            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-            speed = speed * 22;                                     // Geschwindigkeit ist 4 fach
+            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+            speed = speed * 22;                                     // Use four times the speed
 
-            absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-            absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+            absx = speed * absx;  // Set both velocity components
+            absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
             xSpeed = absx;
             ySpeed = std::clamp(absy, -5.0f, 5.0f);
@@ -1217,7 +1217,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case PLAYERFIRE:  // Flamme des Spielers
+        case PLAYERFIRE:  // Flame of the player
         {
             Counter = 255;
             AnimEnde = 29;
@@ -1249,7 +1249,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             OwnDraw = true;
         } break;
 
-        case KRABBLERLASER1:  // Laser des Deckenkrabblers
+        case KRABBLERLASER1:  // Ceiling crawler laser
         {
             Damage = 8;
             DamagePlayer = true;
@@ -1257,7 +1257,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case KRABBLERLASER2:  // Laser des linken WandKrabblers
+        case KRABBLERLASER2:  // Laser of the left wallKrabbler
         {
             Damage = 8;
             DamagePlayer = true;
@@ -1265,7 +1265,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case KRABBLERLASER3:  // Laser des rechten WandKrabblers
+        case KRABBLERLASER3:  // Laser of the right wallKrabbler
         {
             Damage = 8;
             DamagePlayer = true;
@@ -1273,7 +1273,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case GRENADE:  // Granate
+        case GRENADE:  // Grenades
         {
             Winkel = WinkelUebergabe;
 
@@ -1296,14 +1296,14 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = false;
         } break;
 
-        case ROCKET:  // Normale Rakete
+        case ROCKET:  // Ordinary missile
         {
             xSpeed = -50.0f;
             Damage = 100;
             DamagePlayer = true;
         } break;
 
-        case ROCKETSPIDER:  // Rakete der Riesenspinne
+        case ROCKETSPIDER:  // Rocket of the giant spider
         {
             AnimPhase = 0;
             AnimCount = 5.0f;
@@ -1312,7 +1312,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case ROCKETWERFER:  // Rakete des Raketenwerfers
+        case ROCKETWERFER:  // Rocket launcher rocket
         {
             AnimPhase = 0;
 
@@ -1330,7 +1330,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case ROBOROCKET:  // Rakete des RoboMans
+        case ROBOROCKET:  // Rocket of the RoboMans
         {
             AnimPhase = 0;
             xSpeed = -30.0f;
@@ -1347,7 +1347,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case ARCSHOT:  // Schuss der im Bogen fliegt
+        case ARCSHOT:  // Projectile flying in the bow
         {
             ySpeed = -30.0f;
             yAcc = 4.0f;
@@ -1355,7 +1355,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUND1:  // Rundum Schuss des Evil Hurri
+        case EVILROUND1:  // Evil Hurrican's radial attack
         {
             xSpeed = -50.0f;
             yAcc = 5.0f;
@@ -1363,7 +1363,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUND2:  // Rundum Schuss des Evil Hurri
+        case EVILROUND2:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = -45.0f;
@@ -1373,7 +1373,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUND3:  // Rundum Schuss des Evil Hurri
+        case EVILROUND3:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = -40.0f;
@@ -1383,7 +1383,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUND4:  // Rundum Schuss des Evil Hurri
+        case EVILROUND4:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = -30.0f;
@@ -1393,7 +1393,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUND5:  // Rundum Schuss des Evil Hurri
+        case EVILROUND5:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = -20.0f;
@@ -1403,7 +1403,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUND6:  // Rundum Schuss des Evil Hurri
+        case EVILROUND6:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = -10.0f;
@@ -1413,7 +1413,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUND7:  // Rundum Schuss des Evil Hurri
+        case EVILROUND7:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = 10.0f;
@@ -1423,7 +1423,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUND8:  // Rundum Schuss des Evil Hurri
+        case EVILROUND8:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = 20.0f;
@@ -1433,7 +1433,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUND9:  // Rundum Schuss des Evil Hurri
+        case EVILROUND9:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = 30.0f;
@@ -1443,7 +1443,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUNDA:  // Rundum Schuss des Evil Hurri
+        case EVILROUNDA:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = 40.0f;
@@ -1453,7 +1453,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUNDB:  // Rundum Schuss des Evil Hurri
+        case EVILROUNDB:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = 45.0f;
@@ -1462,7 +1462,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILROUNDC:  // Rundum Schuss des Evil Hurri
+        case EVILROUNDC:  // Evil Hurrican's radial attack
         {
             ShotArt = EVILROUND1;
             xSpeed = 50.0f;
@@ -1471,7 +1471,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case SNOWBOMB:  // SchneeBombe
+        case SNOWBOMB:  // Snow Bomb
         {
             xSpeed = -8.0f;
             ySpeed = 26.0f;
@@ -1481,7 +1481,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             AnimSpeed = 0.7f;
         } break;
 
-        case FETTESPINNESHOT:  // Schuss der fetten Spinne rechts
+        case FETTESPINNESHOT:  // Projectile of the large spider right
         {
             xSpeed = 30.0f;
             Damage = 20;
@@ -1491,7 +1491,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             HasGlow = true;
         } break;
 
-        case FETTESPINNESHOT2:  // Schuss der fetten Spinne links
+        case FETTESPINNESHOT2:  // Projectile of the large spider left
         {
             xSpeed = -30.0f;
             Damage = 20;
@@ -1501,7 +1501,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             HasGlow = true;
         } break;
 
-        case EIERBOMBE:  // Eierbome, die der Eiermann legt, und die auf den Hurri zurollt
+        case EIERBOMBE:  // Eggboms that the eggman lays and that rolls towards the Hurrican
         {
             if (pParent->xpos + 40 < xPos + 20)
                 xSpeed = -18.0f;
@@ -1512,7 +1512,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
             AnimSpeed = 0.5f;
 
-            // Linksrum oder rechtsrum rollen lassen
+            // Running left or right.
             if (xSpeed < 0.0f) {
                 AnimPhase = 18;
                 AnimEnde = 19;
@@ -1523,7 +1523,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 
         } break;
 
-        case SNOWBOMBSMALL:  // SchneeBombe
+        case SNOWBOMBSMALL:  // Snow Bomb
         {
             xSpeed = (GetRandom(80) - 40) / 5.0f;
             ySpeed = -(GetRandom(40) + 80) / 5.0f;
@@ -1534,7 +1534,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             AnimSpeed = 0.7f;
         } break;
 
-        case TORPEDO:  // Torpedo Schuss
+        case TORPEDO:  // Torpedo projectile
         {
             if (pParent->xpos > x) {
                 AnimPhase = 1;
@@ -1550,21 +1550,21 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case EVILSHOT:  // Schuss des Evil Hurri rechts
+        case EVILSHOT:  // Projectile of Evil Hurrican on the right
         {
             xSpeed = 65.0f;
             Damage = 10;
             DamagePlayer = true;
         } break;
 
-        case EVILSHOT2:  // Schuss des Evil Hurri links
+        case EVILSHOT2:  // Projectile of Evil Hurrican left
         {
             xSpeed = -65.0f;
             Damage = 10;
             DamagePlayer = true;
         } break;
 
-        case EVILBLITZ:  // Blitz des bösen Hurris hoch
+        case EVILBLITZ:  // Lightning of the Evil Hurris High
         {
             AnimEnde = 1;
             AnimSpeed = 0.7f;
@@ -1575,7 +1575,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case EVILBLITZ2:  // Blitz des bösen Hurris runter
+        case EVILBLITZ2:  // Lightning Down of Evil Hurris
         {
             Damage = 100;
             AnimSpeed = 0.5f;
@@ -1585,7 +1585,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case UFOLASER:  // Laser des Ufos
+        case UFOLASER:  // Laser of the UFO
         {
             HasGlow = true;
             AnimEnde = 9;
@@ -1597,7 +1597,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case STELZLASER:  // Laser des Stelzsacks links
+        case STELZLASER:  // Laser of the stilt walker on the left
         {
             AnimPhase = 1;
             xSpeed = -30.0f;
@@ -1607,7 +1607,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ExplodeOnImpact = false;
         } break;
 
-        case STELZLASER2:  // Laser des Stelzsacks rechts
+        case STELZLASER2:  // Laser of the stilt walker on the right
         {
             ShotArt = STELZLASER;
 
@@ -1618,7 +1618,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case PFLANZESHOT:  // Schuss der Pflanze
+        case PFLANZESHOT:  // Projectile of the plant
         {
             float absx = pParent->xpos + 35 - (xPos + 20);
             float absy = pParent->ypos + 40 - (yPos + 20) - 160;
@@ -1633,19 +1633,19 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             HasGlow = true;
         } break;
 
-        case BRATKLOPSSHOT:  // Suchschuss des Bratklopses
+        case BRATKLOPSSHOT:  // Search shot of the Bratklops
         {
             // DKS - Converted to float:
 
-            float absx = pParent->xpos + 35 - (xPos + 30);  // Differenz der x
-            float absy = pParent->ypos + 40 - (yPos + 30);  // und y Strecke
+            float absx = pParent->xpos + 35 - (xPos + 30);  // Horizontal displacement
+            float absy = pParent->ypos + 40 - (yPos + 30);  // Vertical displacement
 
             // DKS - Converted to float:
-            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-            speed = speed * 20;                                     // Geschwindigkeit ist 4 fach
+            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+            speed = speed * 20;                                     // Use four times the speed
 
-            absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-            absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+            absx = speed * absx;  // Set both velocity components
+            absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
             xSpeed = absx;
             ySpeed = absy;
@@ -1655,7 +1655,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             OwnDraw = true;
         } break;
 
-        case DRONEBULLET:  // Schuss der Drone
+        case DRONEBULLET:  // Projectile of the drone
         {
             xSpeed = 40.0f;
             ySpeed = 9.0f;
@@ -1665,7 +1665,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             AnimSpeed = 0.2f;
         } break;
 
-        case DRONEBULLET2:  // Schuss der Drone
+        case DRONEBULLET2:  // Projectile of the drone
         {
             xSpeed = -40.0f;
             ySpeed = 9.0f;
@@ -1676,19 +1676,19 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ShotArt = DRONEBULLET;
         } break;
 
-        case SCHLEIMSHOT:  // Schuss der Drone
+        case SCHLEIMSHOT:  // Projectile of the drone
         {
             // DKS - Converted to float:
 
-            float absx = pParent->xpos + 35 - xPos;  // Differenz der x
-            float absy = pParent->ypos + 40 - yPos;  // und y Strecke
+            float absx = pParent->xpos + 35 - xPos;  // Horizontal displacement
+            float absy = pParent->ypos + 40 - yPos;  // Vertical displacement
 
             // DKS - Converted to float:
-            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-            speed = speed * 20;                                     // Geschwindigkeit ist 4 fach
+            float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+            speed = speed * 20;                                     // Use four times the speed
 
-            absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-            absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+            absx = speed * absx;  // Set both velocity components
+            absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
             xSpeed = absx;
             ySpeed = absy;
@@ -1697,7 +1697,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case LAFASSSHOT:  // Das runterfallende Fass
+        case LAFASSSHOT:  // The falling barrel
         {
             xSpeed = WinkelUebergabe;
             ;
@@ -1711,7 +1711,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = false;
         } break;
 
-        case FLUGLASER:  // Laser der FlugKanone
+        case FLUGLASER:  // Laser of the flying gun
         {
             Damage = 15;
             DamagePlayer = true;
@@ -1727,7 +1727,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ySpeed = sin_deg(w) * 40.0f;
         } break;
 
-        case EISZAPFENSHOT:  // Eiszapfengeschoss
+        case EISZAPFENSHOT:  // Ice-tip projectile
         {
             Damage = 12;
             DamagePlayer = true;
@@ -1743,7 +1743,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             ySpeed = sin_deg(w) * 40.0f;
         } break;
 
-        case ARCSHOTLEFT:  // Schuss der im Bogen fliegt links
+        case ARCSHOTLEFT:  // Projectile flying on the left
         {
             ShotArt = ARCSHOT;
             ySpeed = -30.0f;
@@ -1753,7 +1753,7 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
             DamagePlayer = true;
         } break;
 
-        case ARCSHOTRIGHT:  // Schuss der im Bogen fliegt rechts
+        case ARCSHOTRIGHT:  // Projectile flying in the bow right
         {
             ShotArt = ARCSHOT;
             ySpeed = -30.0f;
@@ -1804,18 +1804,18 @@ void ProjectileClass::CreateShot(float x, float y, int Art, PlayerClass *pTemp) 
 }
 
 // --------------------------------------------------------------------------------------
-// Schüsse auf Kollision mit den Gegnern oder Spielern testen
+// Test shots for collision with enemies or players
 // --------------------------------------------------------------------------------------
 
 void ProjectileClass::CheckCollision() {
-    for (auto& pEnemy: Gegner.enemies)  // Noch nicht alle durch ?
+    for (auto& pEnemy: Gegner.enemies)  // Not all through yet?
     {
-        if (pEnemy->Active &&                                                // Ist der Gegner überhaupt aktiv ?
-            pEnemy->Destroyable &&                                           // und kann man ihn zerstören
-            pEnemy->Energy > 0.0f && ShotArt != BOMBE &&                     // Und der Schuss keine Bombe ?
-            !(pEnemy->GegnerArt == POWERBLOCK && ShotArt == SHIELDSPAWNER))  // und kein powerblock + shield
+        if (pEnemy->Active &&                                                // Is the enemy active at all?
+            pEnemy->Destroyable &&                                           // and can be destroyed.
+            pEnemy->Energy > 0.0f && ShotArt != BOMBE &&                     // And the projectile is not a bomb?
+            !(pEnemy->GegnerArt == POWERBLOCK && ShotArt == SHIELDSPAWNER))  // and no powerblock + shield
         {
-            // Beim BlitzBeam die größe vom Rect dynamisch anpassen
+            // When BlitzBeam dynamically adjust the size of the rect
             if (ShotArt == BLITZBEAM) {
                 // DKS - Fixed ending commas on next two lines, changed to semicolons. No idea why they were commas.
                 ShotRect[BLITZBEAM].left = Damage / 4;
@@ -1824,12 +1824,12 @@ void ProjectileClass::CheckCollision() {
                 ShotRect[BLITZBEAM].bottom = ShotRect[BLITZBEAM].top + (Damage / 2);
             }
 
-            // Überschneiden sich die Rechtecke ?
+            // Do the rectangles overlap?
             if (SpriteCollision(xPos, yPos, ShotRect[ShotArt], pEnemy->xPos, pEnemy->yPos,
                                 GegnerRect[pEnemy->GegnerArt]) &&
                 (!DamagePlayer || (ShotArt == FEUERFALLE && pEnemy->GegnerArt != LAVAMANN) ||
                  pEnemy->GegnerArt == SCHLEUSEH || pEnemy->GegnerArt == SCHLEUSEV)) {
-                // blinken lassen, wenn noch nicht blinkt
+                // Blinking if not yet blinking
                 if (pEnemy->DamageTaken <= 0.0f)
                     pEnemy->RegisterHit(DamagePlayer ? nullptr : pParent);
 
@@ -1839,34 +1839,34 @@ void ProjectileClass::CheckCollision() {
                     pEnemy->GegnerArt >= STAHLFAUST && pEnemy->GegnerArt < PARTIKELSPAWN)
                     BossZiehtWenigerAb = 0.7f;
 
-                // Im 2 Spieler Modus sind die Gegner fieser
+                // In 2 player mode, the enemies are nastier
                 if (NUMPLAYERS == 2)
                     BossZiehtWenigerAb *= 0.75f;
 
-                // Schuss explodiert beim Auftreffen?
+                // Projectile explodes upon impact?
                 if (ExplodeOnImpact) {
-                    // Dann Energy abziehen
+                    // Then move on to Energy
                     pEnemy->Energy -= Damage * BossZiehtWenigerAb;
 
-                    // Powerline? Dann alles mit Energy < 40 eliminieren :)
+                    // Powerline? then eliminate everything with Energy < 40 :
                     if (ShotArt == POWERLINE && pEnemy->Energy < 40)
                         pEnemy->Energy = 0;
 
                     // DKS - Added function WaveIsPlaying() to SoundManagerClass:
                     if (!SoundManager.WaveIsPlaying(SOUND::HIT + pEnemy->HitSound))
-                        SoundManager.PlayWave(50, 128, 21000 + GetRandom(1000), SOUND::HIT + pEnemy->HitSound);
+                        SoundManager.PlayWave(50, 128, 21000 + SDL_rand(1000), SOUND::HIT + pEnemy->HitSound);
 
-                    Damage = 0;     // und verschwinden lassen
-                    ExplodeShot();  // aber explodieren tut er auch =)
+                    Damage = 0;     // and make them disappear
+                    ExplodeShot();  // But it also explodes =
                 } else {
-                    // War es ein Laser oder ne Powerline oder ähnliches ?
-                    pEnemy->Energy -= Timer.sync(BossZiehtWenigerAb * Damage);  // Dann fliegt er
+                    // Was it a laser or a powerline or something like that?
+                    pEnemy->Energy -= Timer.sync(BossZiehtWenigerAb * Damage);  // Then he flies.
 
                     // Hit-Sound
                     // DKS - Added function WaveIsPlaying() to SoundManagerClass:
                     if (!SoundManager.WaveIsPlaying(SOUND::HIT + pEnemy->HitSound))
                         SoundManager.PlayWave(50, 128, 21000, SOUND::HIT + pEnemy->HitSound);
-                }  // nach dem Energy abziehen weiter
+                }  // Continue to move after energy
 
                 if (pEnemy->GegnerArt == SCHNEEKOPPE) {
                     if (ShotArt != SMARTBOMB)
@@ -1900,7 +1900,7 @@ void ProjectileClass::CheckCollision() {
                     }
                 }
 
-                // evtl pAim wechseln
+                // Change the pAim
                 if (pEnemy->TimeToChange <= 0.0f) {
                     pEnemy->TimeToChange = 30.0f;
 
@@ -1913,12 +1913,12 @@ void ProjectileClass::CheckCollision() {
 }
 
 // --------------------------------------------------------------------------------------
-// Projektil rendern
+// Projectile rendering
 // --------------------------------------------------------------------------------------
 
 void ProjectileClass::Render() {
 
-    // Schuss rendern
+    // Projectile rendering
     //
     if (Damage <= 0)
         return;
@@ -1945,7 +1945,7 @@ void ProjectileClass::Render() {
         // yfs = ProjectileGrafix[ShotArt].itsYFrameSize;
         // xfc = ProjectileGrafix[ShotArt].itsXFrameCount;
         // RECT_struct Rect;
-        //// Ausschnitt berechnen
+        //// Calculate the section
         // Rect.top	= (AnimPhase/xfc) * yfs;
         // Rect.left	= (AnimPhase%xfc) * xfs;
         // Rect.right  = Rect.left + xfs;
@@ -1953,13 +1953,13 @@ void ProjectileClass::Render() {
 
         RECT_struct &Rect = ProjectileGrafix[ShotArt].itsPreCalcedRects[AnimPhase];
 
-        // Vertice Koordinaten
-        float l = -TileEngine.XOffset + xPos - 0.5f;                                 // Links
-        float r = -TileEngine.XOffset + xPos + (Rect.right - Rect.left - 1) + 0.5f;  // Rechts
-        float o = -TileEngine.YOffset + yPos - 0.5f;                                 // Oben
-        float u = -TileEngine.YOffset + yPos + (Rect.bottom - Rect.top - 1) + 0.5f;  // Unten
+        // Vertex coordinates
+        float l = -TileEngine.XOffset + xPos - 0.5f;                                 // Left
+        float r = -TileEngine.XOffset + xPos + (Rect.right - Rect.left - 1) + 0.5f;  // Right
+        float o = -TileEngine.YOffset + yPos - 0.5f;                                 // Top
+        float u = -TileEngine.YOffset + yPos + (Rect.bottom - Rect.top - 1) + 0.5f;  // Bottom
 
-        // Textur Koordinaten
+        // Texture coordinates
         const auto [tl, tr, to, tu] = ProjectileGrafix[ShotArt].FrameUV(Rect);
 
         D3DCOLOR Color = 0xFFFFFFFF;
@@ -1969,32 +1969,32 @@ void ProjectileClass::Render() {
         // DKS - Altered this code to assign to TriangleStrip directly:
         TriangleStrip.v1.color = TriangleStrip.v2.color = TriangleStrip.v3.color = TriangleStrip.v4.color = Color;
 
-        TriangleStrip.v1.x = l;  // Links oben
+        TriangleStrip.v1.x = l;  // Top left
         TriangleStrip.v1.y = o;
         TriangleStrip.v1.tu = tl;
         TriangleStrip.v1.tv = to;
 
-        TriangleStrip.v2.x = r;  // Rechts oben
+        TriangleStrip.v2.x = r;  // Top right
         TriangleStrip.v2.y = o;
         TriangleStrip.v2.tu = tr;
         TriangleStrip.v2.tv = to;
 
-        TriangleStrip.v3.x = l;  // Links unten
+        TriangleStrip.v3.x = l;  // Bottom left
         TriangleStrip.v3.y = u;
         TriangleStrip.v3.tu = tl;
         TriangleStrip.v3.tv = tu;
 
-        TriangleStrip.v4.x = r;  // Rechts unten
+        TriangleStrip.v4.x = r;  // Bottom right
         TriangleStrip.v4.y = u;
         TriangleStrip.v4.tu = tr;
         TriangleStrip.v4.tv = tu;
 
-        // Schuss gedreht rendern?
+        // Projectile rotated rendering?
         //
         if (Winkel > -10000.0f) {
             Winkel = static_cast<float>(static_cast<int>(Winkel) % 360);
 
-            // Rotationsmatrix
+            // Rotation matrix
             glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), DegreetoRad[static_cast<int>(Winkel)], glm::vec3(0.0f, 0.0f, 1.0f));
 
             float mx = ProjectileGrafix[ShotArt].itsXFrameSize / 2.0f;
@@ -2002,15 +2002,15 @@ void ProjectileClass::Render() {
 
             glm::mat4x4 matTrans, matTrans2;
 
-            // Transformation zum Ursprung
+            // Translate to the origin
             D3DXMatrixTranslation(&matTrans, -x - mx, -y - my, 0.0f);
 
-            // Transformation wieder zurück
+            // Undo the transform
             D3DXMatrixTranslation(&matTrans2, x + mx, y + my, 0.0f);
 
-            matWorld = matTrans * matWorld;   // Verschieben
-            matWorld = matRot * matWorld;     // rotieren
-            matWorld = matTrans2 * matWorld;  // und wieder zurück verschieben
+            matWorld = matTrans * matWorld;   // Translate
+            matWorld = matRot * matWorld;     // Rotate
+            matWorld = matTrans2 * matWorld;  // Translate back to the original position
             g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
             load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
@@ -2021,12 +2021,12 @@ void ProjectileClass::Render() {
 
         DirectGraphics.SetTexture(ProjectileGrafix[ShotArt].itsTexIdx);
 
-        // Sprite zeichnen
+        // Draw the sprite
         // DKS - Altered to match new QUAD2D strips:
         DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip);
 
         if (Winkel > -10000.0f) {
-            // Normale Projektions-Matrix wieder herstellen
+            // Restore the projection matrix
             matWorld = glm::mat4x4(1.0f);
             g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
@@ -2046,7 +2046,7 @@ void ProjectileClass::Render() {
 
     }
 
-    // Elektropampe rendern
+    // Electroamp rendering
     else if (ShotArt == BOUNCESHOT1) {
         DirectGraphics.SetColorKeyMode();
         int size = (pParent->CurrentWeaponLevel[2] * 2 + 12);
@@ -2145,22 +2145,22 @@ void ProjectileClass::Render() {
 }
 
 // --------------------------------------------------------------------------------------
-// Projektil animieren und bewegen
+// Projectile animating and moving
 // --------------------------------------------------------------------------------------
 
 void ProjectileClass::Run() {
     bo = bu = bl = br = 0;
 
-    if (AnimEnde > 0)            // Soll überhaupt anmiert werden ?
-        AnimCount += Timer.sync(1.0f);  // Animationscounter weiterzählen
+    if (AnimEnde > 0)            // Is animation enabled?
+        AnimCount += Timer.sync(1.0f);  // Advance the animation timer
 
-    // Bewegen
+    // Moving
     xSpeed += Timer.sync(xAcc);
     ySpeed += Timer.sync(yAcc);
     xPos += Timer.sync(xSpeed);
     yPos += Timer.sync(ySpeed);
 
-    // Screen verlassen ?
+    // Leaving the screen?
     if (ShotArt != FLAMME && ShotArt != ROCKETSPIDER && ShotArt != EVILBLITZ && ShotArt != EVILBLITZ2 &&
         ShotArt != SNOWBOMB && ShotArt != EIERBOMBE &&
         !TileEngine.IsInPlayerViews(xPos - 100.0f, yPos - 100.0f,
@@ -2168,7 +2168,7 @@ void ProjectileClass::Run() {
                                      yPos + ShotRect[ShotArt].bottom + 100.0f))
         Damage = 0;
 
-    // Level verlassen ?
+    // Leaving the level?
     if ((ShotArt == FLAMME || ShotArt == SNOWBOMB || ShotArt == EIERBOMBE || ShotArt == EVILBLITZ ||
          ShotArt == EVILBLITZ2) &&
         (yPos > TileEngine.LEVELPIXELSIZE_Y || xPos > TileEngine.LEVELPIXELSIZE_X || yPos < 0 || xPos < 0))
@@ -2177,16 +2177,16 @@ void ProjectileClass::Run() {
     if (Damage == 0)
         return;
 
-    // Testen ob ein zerstörbares Leveltile von einem Schuss des Spielers
-    // getroffen wurde und wenn ja, dann dieses und den Schuss zerstören
+    // Test whether a destructible level style was hit by a player’s projectile and if so, then destroy it
+    // and the projectile
     //
     if (!DamagePlayer && ShotArt != BOMBE && ShotArt != BOMBEBIG && ShotArt != SHIELDSPAWNER)
         if (TileEngine.BlockDestroyRechts(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt]) ||
             TileEngine.BlockDestroyLinks(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt]) ||
             TileEngine.BlockDestroyOben(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt]) ||
             TileEngine.BlockDestroyUnten(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt])) {
-            // Alle Schüsse ausser dem Beam (und dem Schutzschild, welches auch ein Schuss ist) exlodieren
-            // an der zerschiessbaren Wand
+            // All shots except the beam (and the protective shield, which is also a projectile) explode on
+            // the shootable wall
             //
             if (ShotArt != BLITZBEAM && ShotArt != SHIELDSPAWNER) {
                 ExplodeShot();
@@ -2214,7 +2214,7 @@ void ProjectileClass::Run() {
         br = TileEngine.BlockRechts(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt]);
     }
 
-    // Auf Kollision mit dem Level Testen (nur bei Bounce-fähigen Schüssen)
+    // On collision with level testing (only for bounce-capable shots)
     if (BounceWalls) {
         int DoDamage = 0;
 
@@ -2241,11 +2241,11 @@ void ProjectileClass::Run() {
         }
     }
 
-    // Verschiedene Schüsse unterschiedlich behandeln
+    // Treat different shots differently
     switch (ShotArt) {
         case SKELETOR_SHOT:
-        case SPREADSHOT:   // Der Streuschuss (explodiert an der Wand)
-        case SPREADSHOT2:  // Der Streuschuss (explodiert an der Wand)
+        case SPREADSHOT:   // The scatter shot (exploded on the wall)
+        case SPREADSHOT2:  // The scatter shot (exploded on the wall)
         case SPREADSHOTBIG:
         case SPREADSHOTBIG2: {
             if ((TileEngine.BlockUntenNormal(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt]) & BLOCKWERT_WAND &&
@@ -2254,13 +2254,13 @@ void ProjectileClass::Run() {
                 Damage = 0;
 
                 SoundManager.StopWave(SOUND::SPREADHIT);
-                SoundManager.PlayWave(50, 128, GetRandom(2000) + 11025, SOUND::SPREADHIT);
+                SoundManager.PlayWave(50, 128, SDL_rand(2000) + 11025, SOUND::SPREADHIT);
                 ExplodeShot();
             }
         } break;
 
-        case LASERSHOT:   // Der Laser (explodiert nur an der Wand, nicht am Gegner)
-        case LASERSHOT2:  // Der Laser (explodiert nur an der Wand, nicht am Gegner)
+        case LASERSHOT:   // The laser (exploded only on the wall, not on the enemy)
+        case LASERSHOT2:  // The laser (exploded only on the wall, not on the enemy)
         case LASERSHOTBIG:
         case LASERSHOTBIG2: {
             if (AnimPhase > AnimEnde)
@@ -2272,7 +2272,7 @@ void ProjectileClass::Run() {
             }
         } break;
 
-        case BOUNCESHOT1:  // Der Bounce explodiert an der Wand
+        case BOUNCESHOT1:  // The Bounce Explodes on the Wall
         case BOUNCESHOTBIG1: {
             if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND || bu & BLOCKWERT_WAND || bo & BLOCKWERT_WAND) {
                 if (BounceWalls) {
@@ -2290,7 +2290,7 @@ void ProjectileClass::Run() {
             }
         } break;
 
-        case BOUNCESHOT2:  // Der mittlere Bounce explodiert nur, wenn er sich nochmal aufteilen würde
+        case BOUNCESHOT2:  // The middle bounce only explodes if it splits again
         case BOUNCESHOTBIG2: {
             if (pParent->CurrentWeaponLevel[pParent->SelectedWeapon] >= 3 &&
                 (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND || bu & BLOCKWERT_WAND || bo & BLOCKWERT_WAND)) {
@@ -2302,7 +2302,7 @@ void ProjectileClass::Run() {
 
         } break;
 
-        case POWERLINE:  // Die Powerline (explodiert an der Wand)
+        case POWERLINE:  // The Powerline (exploded on the wall)
         {
             if ((xSpeed < 0.0f && bl & BLOCKWERT_WAND) || (xSpeed > 0.0f && br & BLOCKWERT_WAND)) {
                 Damage = 0;
@@ -2310,7 +2310,7 @@ void ProjectileClass::Run() {
             }
         } break;
 
-        case FLAMME:  // Flammen-Splitter explodiert auch an der Wand
+        case FLAMME:  // Flame splitter also explodes on the wall
         {
             if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND || bo & BLOCKWERT_WAND ||
                 TileEngine.BlockUntenNormal(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt]) & BLOCKWERT_WAND ||
@@ -2320,11 +2320,11 @@ void ProjectileClass::Run() {
             }
         } break;
 
-        case CANONBALL:     // Kannonenkugel des Geschützturms
-        case SUCHSCHUSS:    // Kannonenkugel des Deckenturms
-        case SUCHSCHUSS2:   // Blauer Schuss der Riesenwespe
-        case WALKER_LASER:  // Walkerlaser
-        case SPIDER_LASER:  // Spinnenlaser
+        case CANONBALL:     // Gun turret gunball
+        case SUCHSCHUSS:    // Cannon ball of the ceiling tower
+        case SUCHSCHUSS2:   // Blue projectile of the Giant Wasp
+        case WALKER_LASER:  // Walker lasers
+        case SPIDER_LASER:  // Spider lasers
         case SPIDERSLOW: {
             if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND || bo & BLOCKWERT_WAND ||
                 TileEngine.BlockUntenNormal(xPos, yPos, xPosOld, yPosOld, ShotRect[ShotArt]) & BLOCKWERT_WAND) {
@@ -2385,7 +2385,7 @@ void ProjectileClass::Run() {
         case SPIDERLASER: {
             AnimCount += Timer.sync(2.5f);
 
-            // Partikel fliegen
+            // Particulates fly
             if (AnimCount > beamWarmup)
                 AnimSpeed -= Timer.sync(1.0f);
 
@@ -2431,7 +2431,7 @@ void ProjectileClass::Run() {
         } break;
 
         case TURRIEXTRAWURST:
-        case GOLEMSCHUSS:  // Suchschuss des Golems
+        case GOLEMSCHUSS:  // Search shot of the Golem
         {
             if (ShotArt == GOLEMSCHUSS) {
                 if ((yAcc > 0.0f && ySpeed > Counter) || (yAcc < 0.0f && ySpeed < -Counter))
@@ -2454,15 +2454,15 @@ void ProjectileClass::Run() {
                             pAim = pParent;
 
                         // DKS - Converted to float:
-                        float absx = pAim->xpos + 35 - xPos;  // Differenz der x
-                        float absy = pAim->ypos + 40 - yPos;  // und y Strecke
+                        float absx = pAim->xpos + 35 - xPos;  // Horizontal displacement
+                        float absy = pAim->ypos + 40 - yPos;  // Vertical displacement
 
                         // DKS - Converted to float:
-                        float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Länge der Strecke berechnen
-                        speed = speed * 35;                                     // Geschwindigkeit ist 4 fach
+                        float speed = 1.0f / sqrtf(absx * absx + absy * absy);  // Compute the distance
+                        speed = speed * 35;                                     // Use four times the speed
 
-                        absx = speed * absx;  // Und jeweilige Geschwindigkeit setzen
-                        absy = speed * absy;  // (xSpeed*ySpeed ergibt 4)
+                        absx = speed * absx;  // Set both velocity components
+                        absy = speed * absy;  // (xSpeed*ySpeed is 4)
 
                         xSpeed = absx;
                         ySpeed = absy;
@@ -2485,7 +2485,7 @@ void ProjectileClass::Run() {
             }
 
             if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND || bo & BLOCKWERT_WAND || bu & BLOCKWERT_WAND)  // ||
-            // bu & BLOCKWERT_PLATTFORM)
+            // bu & BLOCKWERT_PLATTFORM
             {
                 Damage = 0;
                 ExplodeShot();
@@ -2500,30 +2500,30 @@ void ProjectileClass::Run() {
             if (TileEngine.IsElevatorLevel && yPos + ShotRect[ShotArt].bottom + 4 > g_Fahrstuhl_yPos)
                 fahrstuhlunten = true;
 
-            // Kein Boden? Dann runterfallen
+            // No ground? Then fall down
             //
             if (!(bu & BLOCKWERT_WAND) && !(bu & BLOCKWERT_PLATTFORM) && !fahrstuhlunten) {
                 yAcc = 8.0f;
             }
 
-            // Geschwindigkeit begrenzen
+            // Limiting speed
             //
             if (ySpeed > 40.0f)
                 ySpeed = 40.0f;
 
-            // an der Wand abprallen
+            // ricochet on the wall
             //
             if ((xSpeed < 0.0f && bl & BLOCKWERT_WAND) || (xSpeed > 0.0f && br & BLOCKWERT_WAND))
                 xSpeed *= -1.0f;
 
-            // fällt runter?
+            // Does it fall down?
             if (ySpeed > 0.0f) {
-                // Am Boden abprallen
+                // Bounce on the ground
                 //
                 if (bu & BLOCKWERT_WAND || bu & BLOCKWERT_PLATTFORM || fahrstuhlunten) {
                     ySpeed *= -0.75f;
 
-                    // an der Schräge seitlich abprallen
+                    // ricochet laterally on the slope
                     //
                     if (bl & BLOCKWERT_SCHRAEGE_L)
                         xSpeed = 10.0f;
@@ -2549,7 +2549,7 @@ void ProjectileClass::Run() {
         } break;
 
         case GOLEMSAEULE: {
-            // Counter runterzählen
+            // Counter counting down
             AnimCount -= Timer.sync(1.0f);
 
             if (AnimCount <= 0.0f) {
@@ -2646,7 +2646,7 @@ void ProjectileClass::Run() {
         case PHARAOLASER: {
             ySpeed = std::clamp(ySpeed, -20.0f, 20.0f);
 
-            // Spieler verfolgen
+            // Follow the player
             if (pParent->ypos + 40 < yPos + 24)
                 yAcc = -5.0f;
             else if (pParent->ypos + 40 > yPos + 24)
@@ -2665,7 +2665,7 @@ void ProjectileClass::Run() {
         } break;
 
         case ROCKETSPIDER: {
-            // Flamme erzeugen
+            // Creating a flame
             for (int i = 0; i < static_cast<int>(200.0 * Timer.getElapsed()) + 1; i++) {
                 switch (AnimPhase) {
                     case 0: {
@@ -2678,7 +2678,7 @@ void ProjectileClass::Run() {
                 }
             }
 
-            // Counter runzerzählen wann die Rakete von oben auf den Spieler runtersaust
+            // Counter runzer tell when the rocket from above down on the player
             AnimCount -= Timer.sync(1.0f);
 
             if (AnimCount <= 0.0f && AnimPhase == 0) {
@@ -2695,9 +2695,9 @@ void ProjectileClass::Run() {
         } break;
 
         case ROCKETWERFER: {
-            // Rakete fliegt noch runter bzw hoch
+            // Rocket still flying down or up
             if (xSpeed == 0.0f) {
-                // Auf richtiger Höhe mit dem Spieler ? Dann seitlich losfliegen
+                // At the right altitude with the player? Then fly sideways
                 if (yPos > pParent->ypos + pParent->CollideRect.top &&
                     yPos < pParent->ypos + pParent->CollideRect.bottom) {
                     if (ySpeed < 0)
@@ -2720,7 +2720,7 @@ void ProjectileClass::Run() {
             else
 
             {
-                // Flamme erzeugen
+                // Creating a flame
                 for (int i = 0; i < static_cast<int>(200.0 * Timer.getElapsed()) + 1; i++) {
                     switch (AnimPhase) {
                         case 0: {
@@ -2733,7 +2733,7 @@ void ProjectileClass::Run() {
                     }
                 }
 
-                // gerade fliegen
+                // Just flying
                 if (yAcc < 0)
                     if (ySpeed < 0)
                         ySpeed = yAcc = 0.0f;
@@ -2742,7 +2742,7 @@ void ProjectileClass::Run() {
                         ySpeed = yAcc = 0.0f;
             }
 
-            // Wand getroffen
+            // Wall hit
             if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND || bo & BLOCKWERT_WAND || bu & BLOCKWERT_WAND) {
                 Damage = 0;
                 ExplodeShot();
@@ -2751,7 +2751,7 @@ void ProjectileClass::Run() {
         } break;
 
         case TORPEDO: {
-            // Spieler verfolgen
+            // Follow the player
             if (yPos + 5 < pParent->ypos + 45)
                 yAcc = 2.0f;
             if (yPos + 5 > pParent->ypos + 45)
@@ -2759,7 +2759,7 @@ void ProjectileClass::Run() {
 
             ySpeed = std::clamp(ySpeed, -10.0f, 10.0f);
 
-            // Blubbern
+            // Blubbers
             AnimCount -= Timer.sync(1.0f);
             if (AnimCount < 0) {
                 AnimCount += 0.5f;
@@ -2775,7 +2775,7 @@ void ProjectileClass::Run() {
                 }
             }
 
-            // Wand getroffen
+            // Wall hit
             if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND || bo & BLOCKWERT_WAND || bu & BLOCKWERT_WAND) {
                 Damage = 0;
                 ExplodeShot();
@@ -2829,7 +2829,7 @@ void ProjectileClass::Run() {
                                             BEAMSMOKE2);
             }
 
-            // Wand getroffen?
+            // Hitting the wall?
             //
             // DKS - Fixed indentation / replaced commas with semicolons on first two lines here:
             ShotRect[BLITZBEAM].left = Damage / 4;
@@ -2859,7 +2859,7 @@ void ProjectileClass::Run() {
         case SCHLEIMSHOT:
         case LAFASSSHOT:
         case BLUEBOMB: {
-            // Wand getroffen
+            // Wall hit
             if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND || bo & BLOCKWERT_WAND || bu & BLOCKWERT_WAND) {
                 Damage = 0;
                 ExplodeShot();
@@ -2867,7 +2867,7 @@ void ProjectileClass::Run() {
         } break;
 
         case SKELETORGRANATE: {
-            // Drehwinkel aus der Geschwindigkeit errechnen
+            // Calculate angle of rotation from speed
             // DKS - Converted to float, new Rad/Deg macros:
             // float w = 90 + static_cast<float>(atan(ySpeed / xSpeed) * 360.0f / (static_cast<float>(M_PI) * 2));
             Winkel = 90.0f + RadToDeg(atanf(ySpeed / xSpeed));
@@ -2875,7 +2875,7 @@ void ProjectileClass::Run() {
             if (xSpeed < 0.0f)
                 Winkel = Winkel + 180.0f;
 
-            // Boden getroffen? Dann stoppen
+            // Soil hit? Stop then
             if (bu & BLOCKWERT_WAND) {
                 xSpeed = 0.0f;
                 ySpeed = 0.0f;
@@ -2912,7 +2912,7 @@ void ProjectileClass::Run() {
         } break;
 
         case ARCSHOT: {
-            // Rauch erzeugen
+            // Smoke producing
             AnimCount -= Timer.sync(1.0f);
             if (AnimCount <= 0.0f) {
                 PartikelSystem.PushPartikel(xPos - 2, yPos - 2, ROCKETSMOKEBLUE);
@@ -2927,7 +2927,7 @@ void ProjectileClass::Run() {
         } break;
 
         case SNOWBOMB: {
-            // Rauch erzeugen
+            // Smoke producing
             //			for (int i=0; i < static_cast<int>(50 * Timer.getElapsed())+1; i++)
             //				PartikelSystem.PushPartikel(xPos - 2, yPos - 2, ROCKETSMOKEBLUE);
 
@@ -2941,12 +2941,12 @@ void ProjectileClass::Run() {
         case SNOWBOMBSMALL: {
             if (bl & BLOCKWERT_WAND || br & BLOCKWERT_WAND || bo & BLOCKWERT_WAND || bu & BLOCKWERT_WAND ||
                 bu & BLOCKWERT_PLATTFORM) {
-                // Abhopsen
+                // Wrought hops
                 //
                 if (ySpeed > 0.0f)
                     ySpeed = -ySpeed / 1.5f;
 
-                // Bis nich mehr geht ;)
+                // Until no more goes ;
                 //
                 if (ySpeed > -0.5f) {
                     Damage = 0;
@@ -2967,16 +2967,16 @@ void ProjectileClass::Run() {
         } break;
 
         case EIERBOMBE: {
-            // Links oder rechts rum kullern ?
+            // To the left or to the right?
 
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = AnimCount - AnimSpeed;  // Dann wieder auf Null setzen
+                AnimCount = AnimCount - AnimSpeed;  // Reset the counter
 
-                // linksrum
+                // left-handed
                 if (xSpeed < 0.0f) {
-                    AnimPhase--;        // Und nächste Animationsphase
-                    if (AnimPhase < 0)  // Animation von zu Ende	?
+                    AnimPhase--;        // Advance to the next animation frame
+                    if (AnimPhase < 0)  // Has the animation finished?
                     {
                         // DKS - off-by-one error:
                         // DKS - TODO double check I got this right
@@ -2987,10 +2987,10 @@ void ProjectileClass::Run() {
                     }
                 }
 
-                // rechtsrum
+                // Right-handed
                 else {
-                    AnimPhase++;               // Und nächste Animationsphase
-                    if (AnimPhase > AnimEnde)  // Animation von zu Ende	?
+                    AnimPhase++;               // Advance to the next animation frame
+                    if (AnimPhase > AnimEnde)  // Has the animation finished?
                     {
                         AnimPhase = 0;
                         AnimEnde = 19;
@@ -2998,9 +2998,9 @@ void ProjectileClass::Run() {
                 }
             }
 
-            // Kugel fällt runter ?
+            // The bullet falls off?
             //
-            if (ySpeed > 30.0f)  // Maximale Fallgeschwindigkeit
+            if (ySpeed > 30.0f)  // Maximum falling speed
                 ySpeed = 30.0f;
 
             if (!(bu & BLOCKWERT_WAND) && !(bu & BLOCKWERT_PLATTFORM) && ySpeed == 0.0f) {
@@ -3008,7 +3008,7 @@ void ProjectileClass::Run() {
                 yAcc = 4.0f;
             }
 
-            // Kugel hopft am Boden ab ?
+            // Bullet hops off on the ground?
             //
             if (ySpeed > 0.0f && (bu & BLOCKWERT_WAND || bu & BLOCKWERT_PLATTFORM)) {
                 ySpeed *= -0.75f;
@@ -3034,7 +3034,7 @@ void ProjectileClass::Run() {
             AnimCount -= Timer.sync(1.0f);
 
             if (AnimCount < 0.0f) {
-                // Rauch erzeugen
+                // Smoke producing
                 for (int i = 0; i < 2; i++)
                     PartikelSystem.PushPartikel(xPos - 2.0f, yPos - 2.0f, EVILROUNDSMOKE);
 
@@ -3059,7 +3059,7 @@ void ProjectileClass::Run() {
         } break;
 
         case GRENADE: {
-            // rauchen lassen
+            // Smoking
             //
             AnimCount -= Timer.sync(1.0f);
 
@@ -3075,18 +3075,19 @@ void ProjectileClass::Run() {
             }
         } break;
 
-        // Der Satellit, der das Schutzschild erzeugt, wird immer im Kreis um den Spieler bewegt. Da die Position
-        // immer neu berechnet wird, werden xspeed und yspeed nicht benötigt. Daher können sie zweckentfremdet werden,
-        // um die aktuelle Rotation zu speichern (xspeed) und den counter für die shield-partikel (yspeed)
+        // The satellite that generates the shield is always moving in circles around the player, and
+        // because the position is always recalculated, xspeed and yspeed are not needed, so they can be
+        // misused.
+        // to store the current rotation (xspeed) and the counter for the shield particles (yspeed)
         //
         case SHIELDSPAWNER: {
-            // Schild um Spieler kreisen lassen
+            // Sign to circle around players
             if (pParent->Blickrichtung == DirectionEnum::LINKS)
                 ySpeed += Timer.sync(0.5f);
             else
                 ySpeed -= Timer.sync(0.5f);
 
-            // Grenzen checken
+            // Checking borders
             if (ySpeed > TWO_PI)
                 ySpeed -= TWO_PI;
             if (ySpeed < 0.0f)
@@ -3107,7 +3108,7 @@ void ProjectileClass::Run() {
                 yPos = pParent->ypos + 55.0f + cos_rad(ySpeed) * 30.0f;
             }
 
-            // Schild Partikel spawnen
+            // Shield particles spawn
             xSpeed -= Timer.sync(1.0f);
 
             if (xSpeed < 0.0f) {
@@ -3115,7 +3116,7 @@ void ProjectileClass::Run() {
                 PartikelSystem.PushPartikel(xPos, yPos, SHIELD, pParent);
             }
 
-            // Spawner verschwinden lassen ?
+            // Do Spawners Disappear?
             if (pParent->Shield <= 0.0f) {
                 ExplodeShot();
                 Damage = 0;
@@ -3134,23 +3135,23 @@ void ProjectileClass::Run() {
     // The shared rectangle may still belong to another beam.
     UpdateCollisionRect();
 
-    // Hat ein Gegnerschuss den Spieler getroffen ?
+    // Did an enemy shoot hit the player?
     // bool coll1 = false;
     // bool coll2 = false;
 
     for (int p = 0; p < NUMPLAYERS; p++)
         if (DamagePlayer && (ShotArt != SPIDERLASER || AnimCount >= beamWarmup) &&
             SpriteCollision(xPos, yPos, ShotRect[ShotArt], Player[p].xpos, Player[p].ypos, Player[p].CollideRect)) {
-            // Schüsse, die durch den Spieler durchgehen
+            // Shots that pass through the player
             if (!ExplodeOnImpact)
                 Player[p].DamagePlayer(Timer.sync(Damage));
 
-            // Schüsse, die bei Berührung verschwinden
+            // Shots that disappear when touched
             else {
                 Player[p].DamagePlayer(static_cast<float>(Damage));
 
-                ExplodeShot();  // Schuss Explodieren lassen
-                Damage = 0;     // und verschwinden lassen
+                ExplodeShot();  // Projectile Exploding
+                Damage = 0;     // and make them disappear
             }
         }
 
@@ -3161,21 +3162,21 @@ void ProjectileClass::Run() {
             AnimPhase = 0;
     }
 
-    // Alte Position sichern
+    // Secure old position
     xPosOld = xPos;
     yPosOld = yPos;
 }
 
 // --------------------------------------------------------------------------------------
-// Schuss "explodieren" lassen und Partikel erzeugen
-// Bei Kollision mit Level oder Gegner
+// Explode projectile and create particles
+// Collision with Level or enemy
 // --------------------------------------------------------------------------------------
 
 void ProjectileClass::ExplodeShot() {
-    // Jeder Schuss erzeugt beim explodieren andere Partikel
+    // Each projectile generates different particles when it explodes
     switch (ShotArt) {
         case FIREBALL: {
-            SoundManager.PlayWave(80, 128, 15000 + GetRandom(2000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(80, 128, 15000 + SDL_rand(2000), SOUND::EXPLOSION1);
             PartikelSystem.PushPartikel(xPos, yPos, SHOTFLARE);
 
             for (int i = 0; i < 4; i++) {
@@ -3191,7 +3192,7 @@ void ProjectileClass::ExplodeShot() {
         } break;
 
         case FIREBALL_BIG: {
-            SoundManager.PlayWave(80, 128, 10000 + GetRandom(2000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(80, 128, 10000 + SDL_rand(2000), SOUND::EXPLOSION1);
             PartikelSystem.PushPartikel(xPos, yPos, SHOTFLARE);
 
             for (int i = 0; i < 4; i++) {
@@ -3207,7 +3208,7 @@ void ProjectileClass::ExplodeShot() {
         } break;
 
         case FIREBALL_BOMB: {
-            SoundManager.PlayWave(80, 128, 10000 + GetRandom(2000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(80, 128, 10000 + SDL_rand(2000), SOUND::EXPLOSION1);
 
             for (int i = 0; i < 2; i++)
                 PartikelSystem.PushPartikel(xPos - 30.0f, yPos - 20.0f, EXPLOSIONFLARE);
@@ -3223,7 +3224,7 @@ void ProjectileClass::ExplodeShot() {
         } break;
 
         case ROTZSHOT: {
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::SPREADHIT);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::SPREADHIT);
             PartikelSystem.PushPartikel(xPos, yPos, SHOTFLARE);
 
             for (int i = 0; i < 4; i++) {
@@ -3272,7 +3273,7 @@ void ProjectileClass::ExplodeShot() {
 
         case SPREADSHOTBIG:
         case SPREADSHOTBIG2: {
-            SoundManager.PlayWave(50, 128, GetRandom(2000) + 11025, SOUND::SPREADHIT);
+            SoundManager.PlayWave(50, 128, SDL_rand(2000) + 11025, SOUND::SPREADHIT);
             for (int i = 0; i < 8; i++)
                 PartikelSystem.PushPartikel(xPos + 5.0f, yPos + 5.0f, FUNKE);
 
@@ -3315,7 +3316,7 @@ void ProjectileClass::ExplodeShot() {
             for (int i = 0; i < 4; i++)
                 PartikelSystem.PushPartikel(xPos + 8.0f, yPos + 8.0f, FUNKE2);
 
-            // Aufsplitten ?
+            // Splits?
             if (pParent->CurrentWeaponLevel[pParent->SelectedWeapon] > 2) {
                 if (bl & BLOCKWERT_WAND) {
                     WinkelUebergabe = 45;
@@ -3351,7 +3352,7 @@ void ProjectileClass::ExplodeShot() {
             for (int i = 0; i < 2; i++)
                 PartikelSystem.PushPartikel(xPos + 8.0f, yPos + 8.0f, FUNKE2);
 
-            // Aufsplitten ?
+            // Splits?
             if (pParent->CurrentWeaponLevel[pParent->SelectedWeapon] >= 5) {
                 if (bl & BLOCKWERT_WAND) {
                     WinkelUebergabe = 45;
@@ -3396,7 +3397,7 @@ void ProjectileClass::ExplodeShot() {
             for (int i = 0; i < 4; i++)
                 PartikelSystem.PushPartikel(xPos + 8.0f, yPos + 8.0f, FUNKE2);
 
-            // Aufsplitten ?
+            // Splits?
             if (pParent->CurrentWeaponLevel[pParent->SelectedWeapon] > 2) {
                 if (bl & BLOCKWERT_WAND) {
                     WinkelUebergabe = 45;
@@ -3432,7 +3433,7 @@ void ProjectileClass::ExplodeShot() {
             for (int i = 0; i < 4; i++)
                 PartikelSystem.PushPartikel(xPos + 8.0f, yPos + 8.0f, FUNKE2);
 
-            // Aufsplitten ?
+            // Splits?
             if (pParent->CurrentWeaponLevel[pParent->SelectedWeapon] >= 5) {
                 if (bl & BLOCKWERT_WAND) {
                     WinkelUebergabe = 45;
@@ -3537,7 +3538,7 @@ void ProjectileClass::ExplodeShot() {
                 PartikelSystem.PushPartikel(xPos + GetRandom(35) + 20.0f - 6.0f, yPos + GetRandom(35) + 20.0f - 6.0f, ROCKETSMOKE);
             }
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
         } break;
 
         case ROCKETWERFER: {
@@ -3548,7 +3549,7 @@ void ProjectileClass::ExplodeShot() {
                 PartikelSystem.PushPartikel(xPos + GetRandom(20) + 26.0f, yPos + GetRandom(20) - 10.0f, ROCKETSMOKE);
             }
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
         } break;
 
         case TORPEDO: {
@@ -3557,14 +3558,14 @@ void ProjectileClass::ExplodeShot() {
             for (int i = 0; i < 20; i++)
                 PartikelSystem.PushPartikel(xPos + GetRandom(33), yPos + GetRandom(10), BUBBLE);
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
         } break;
 
         case EVILSHOT:
         case EVILSHOT2: {
             PartikelSystem.PushPartikel(xPos, yPos - 20.0f, EXPLOSION_MEDIUM2);
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
         } break;
 
         case FLUGLASER: {
@@ -3574,13 +3575,13 @@ void ProjectileClass::ExplodeShot() {
             for (int i = 0; i < 6; i++)
                 PartikelSystem.PushPartikel(xPos + GetRandom(4), yPos + 10.0f + GetRandom(14), LASERFUNKE2);
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::SPREADHIT);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::SPREADHIT);
         } break;
 
         case EISZAPFENSHOT: {
             PartikelSystem.PushPartikel(xPos - 10.0f, yPos + 8.0f, SNOWFLUSH);
 
-            SoundManager.PlayWave(25, 128, 8000 + GetRandom(4000), SOUND::SPREADHIT);
+            SoundManager.PlayWave(25, 128, 8000 + SDL_rand(4000), SOUND::SPREADHIT);
         } break;
 
         case EVILBLITZ: {
@@ -3589,23 +3590,22 @@ void ProjectileClass::ExplodeShot() {
             Projectiles.PushProjectile(xPos + 100.0f, yPos - 100.0f, EVILBLITZ2);
             Projectiles.PushProjectile(xPos + 290.0f, yPos, EVILBLITZ2);
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
         } break;
 
         case BLITZBEAM: {
-            // Wirkung ähnlich einer schwachen Granate (Damage = 0 - 100)
+            // Effect similar to a weak grenade (Damage = 0 - 100)
             //
             Gegner.DamageEnemiesonScreen(xPos, yPos, Damage);
 
-            // Partikel
+            // Particulate matter
             //
             for (int i = 0; i < 300; i++)
                 PartikelSystem.PushPartikel(xPos + Damage / 2.0f, yPos + Damage / 2.0f, BEAMSMOKE3);
             for (int i = 0; i < 100; i++)
                 PartikelSystem.PushPartikel(xPos + Damage / 2.0f - 12, yPos + Damage / 2.0f - 12, BEAMSMOKE4);
 
-            // 2 Druckwellen (xPos um 1 Pixel verschoben, dadurch breitet sich die eine mit 30, die andere mit 10 Pixeln
-            // aus)
+            // 2 pressure waves (xPos shifted by 1 pixel, this propagates one with 30, the other with 10 pixels)
             //
 
             PartikelSystem.PushPartikel(xPos - 32.0f + (Damage / 2),
@@ -3613,7 +3613,7 @@ void ProjectileClass::ExplodeShot() {
             PartikelSystem.PushPartikel(xPos - 31.0f + (Damage / 2),
                                         yPos - 32.0f + (Damage / 2), BEAMSMOKE5);
 
-            // Screen aufblitzen
+            // Screen flashing
             int alpha = static_cast<int>(Damage * 2.0f);
 
             if (alpha > 255)
@@ -3623,8 +3623,8 @@ void ProjectileClass::ExplodeShot() {
 
             Damage = 0;
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::BLITZENDE);
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::BLITZENDE);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
         } break;
 
@@ -3637,7 +3637,7 @@ void ProjectileClass::ExplodeShot() {
                         for (i=0; i < 20; i++)
                             PartikelSystem.PushPartikel(xPos - 10 + rand()%42, yPos + 50 + rand()%20 , BLUE_EXPLOSION);
 
-                        SoundManager.PlayWave(100, 128, 8000 + rand()%4000, SOUND::EXPLOSION1);
+                        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
                     } break;
             */
 
@@ -3645,14 +3645,14 @@ void ProjectileClass::ExplodeShot() {
             for (int i = 0; i < 50; i++)
                 PartikelSystem.PushPartikel(xPos + GetRandom(60) - 6.0f, yPos + GetRandom(35) + 5.0f, PHARAOSMOKE);
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::SPREADHIT);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::SPREADHIT);
         } break;
 
         case PFLANZESHOT: {
             for (int i = 0; i < 20; i++)
                 PartikelSystem.PushPartikel(xPos + GetRandom(16), yPos + GetRandom(16), FUNKE);
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::SPREADHIT);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::SPREADHIT);
         } break;
 
         case BRATKLOPSSHOT: {
@@ -3662,11 +3662,11 @@ void ProjectileClass::ExplodeShot() {
             for (int i = 0; i < 100; i++)
                 PartikelSystem.PushPartikel(xPos + 10.0f + GetRandom(40), yPos + 10.0f + GetRandom(40), FUNKE2);
 
-            SoundManager.PlayWave(100, 128, 10000 + GetRandom(4000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 10000 + SDL_rand(4000), SOUND::EXPLOSION1);
         } break;
 
         case DRONEBULLET: {
-            SoundManager.PlayWave(50, 128, GetRandom(2000) + 11025, SOUND::SPREADHIT);
+            SoundManager.PlayWave(50, 128, SDL_rand(2000) + 11025, SOUND::SPREADHIT);
             for (int i = 0; i < 12; i++)
                 PartikelSystem.PushPartikel(xPos + 2.0f, yPos + 2.0f, FUNKE);
 
@@ -3679,12 +3679,12 @@ void ProjectileClass::ExplodeShot() {
         } break;
 
         case SCHLEIMSHOT: {
-            SoundManager.PlayWave(50, 128, GetRandom(2000) + 11025, SOUND::MADE);
+            SoundManager.PlayWave(50, 128, SDL_rand(2000) + 11025, SOUND::MADE);
             PartikelSystem.PushPartikel(xPos, yPos, MADEBLUT);
         } break;
 
         case SKELETORGRANATE: {
-            SoundManager.PlayWave(50, 128, GetRandom(4000) + 8000, SOUND::EXPLOSION3);
+            SoundManager.PlayWave(50, 128, SDL_rand(4000) + 8000, SOUND::EXPLOSION3);
 
             PartikelSystem.PushPartikel(xPos - 20.0f, yPos - 20.0f, EXPLOSION_MEDIUM2);
 
@@ -3696,7 +3696,7 @@ void ProjectileClass::ExplodeShot() {
         } break;
 
         case BLUEBOMB: {
-            SoundManager.PlayWave(50, 128, GetRandom(4000) + 8000, SOUND::EXPLOSION3);
+            SoundManager.PlayWave(50, 128, SDL_rand(4000) + 8000, SOUND::EXPLOSION3);
 
             for (int i = 0; i < 10; i++)
                 PartikelSystem.PushPartikel(xPos - 10.0f + GetRandom(20), yPos - 10.0f + GetRandom(20), BLUE_EXPLOSION);
@@ -3707,7 +3707,7 @@ void ProjectileClass::ExplodeShot() {
         } break;
 
         case LAFASSSHOT: {
-            SoundManager.PlayWave(100, 128, GetRandom(2000) + 11025, SOUND::EXPLOSION3);
+            SoundManager.PlayWave(100, 128, SDL_rand(2000) + 11025, SOUND::EXPLOSION3);
             PartikelSystem.PushPartikel(xPos, yPos, EXPLOSION_TRACE);
 
             for (int i = 0; i < 20; i++)
@@ -3725,7 +3725,7 @@ void ProjectileClass::ExplodeShot() {
                 PartikelSystem.PushPartikel(xPos + GetRandom(20) - 10.0f, yPos + GetRandom(20) - 10.0f, ROCKETSMOKEBLUE);
             }
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
         } break;
 
         case SNOWBOMB: {
@@ -3735,14 +3735,14 @@ void ProjectileClass::ExplodeShot() {
             for (int i = 0; i < 20; i++)
                 PartikelSystem.PushPartikel(xPos + GetRandom(70) - 10.0f, yPos + GetRandom(70) - 10.0f, SNOWFLUSH);
 
-            SoundManager.PlayWave(100, 128, 6000 + GetRandom(2000), SOUND::LANDEN);
+            SoundManager.PlayWave(100, 128, 6000 + SDL_rand(2000), SOUND::LANDEN);
         } break;
 
         case SNOWBOMBSMALL: {
             for (int i = 0; i < 4; i++)
                 PartikelSystem.PushPartikel(xPos - 25.0f + GetRandom(20), yPos - 25.0f + GetRandom(20), SNOWFLUSH);
 
-            SoundManager.PlayWave(100, 128, 6000 + GetRandom(2000), SOUND::LANDEN);
+            SoundManager.PlayWave(100, 128, 6000 + SDL_rand(2000), SOUND::LANDEN);
         } break;
 
         case FETTESPINNESHOT:
@@ -3779,20 +3779,20 @@ void ProjectileClass::ExplodeShot() {
                 PartikelSystem.PushPartikel(xPos + GetRandom(20) - 10.0f, yPos + GetRandom(20) - 10.0f, EVILROUNDSMOKE);
             }
 
-            SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
         } break;
 
         case BOMBE:
         case BOMBEBIG: {
             float xdiff, ydiff, Abstand;
 
-            // Prüfen, ob die Bombe eine zerstörbare Wand getroffen hat
+            // Check if the bomb hit a destructible wall
             //
             TileEngine.ExplodeWalls(static_cast<int>(xPos) / 20, static_cast<int>(yPos) / 20);
 
-            // Explodieren lassen
+            // Explosive
             SoundManager.PlayWave(80, 128, 11025, SOUND::EXPLOSION1);
-            SoundManager.PlayWave(50, 128, 8000 + GetRandom(2000), SOUND::EXPLOSION3);
+            SoundManager.PlayWave(50, 128, 8000 + SDL_rand(2000), SOUND::EXPLOSION3);
 
             int g = 2;
 
@@ -3809,15 +3809,14 @@ void ProjectileClass::ExplodeShot() {
             if (ShotArt == BOMBEBIG)
                 PartikelSystem.PushPartikel(xPos - 55.0f, yPos - 55.0f, EXPLOSION_GIANT);
 
-            // Prüfen, ob ein Gegner in der Nähe war und dann je nach Abstand
-            // Energie abziehen
-            // je nach bombentyp mehr schaden
+            // Check if an enemy was nearby and then depending on distance
+            // Pulling off energy depending on bomb type more damage
             int schaden = 80;
 
             if (ShotArt == BOMBEBIG)
                 schaden = 250;
 
-            for (auto& pEnemy: Gegner.enemies)   // Noch nicht alle durch ?
+            for (auto& pEnemy: Gegner.enemies)   // Not all through yet?
             {
                 xdiff = (xPos + ShotRect[ShotArt].left + (ShotRect[ShotArt].right - ShotRect[ShotArt].left) / 2) -
                         (pEnemy->xPos + GegnerRect[pEnemy->GegnerArt].right / 2);
@@ -3827,23 +3826,22 @@ void ProjectileClass::ExplodeShot() {
                 // DKS - Converted to float:
                 Abstand = sqrtf((xdiff * xdiff) + (ydiff * ydiff));
 
-                if (pEnemy->Active &&               // Ist der Gegner überhaupt aktiv ?
-                    pEnemy->Destroyable &&          // und zerstörbar ?
-                    Abstand <= schaden &&           // Und der Abstand klein genug ?
-                    pEnemy->GegnerArt != EXTRAS &&  // Und kein Extra ?
-                    pEnemy->GegnerArt != ONEUP &&   // Und kein OneUp ?
-                    pEnemy->GegnerArt != DIAMANT)   // Und kein Diamant ?
+                if (pEnemy->Active &&               // Is the enemy active at all?
+                    pEnemy->Destroyable &&          // And destructible?
+                    Abstand <= schaden &&           // And the distance is small enough?
+                    pEnemy->GegnerArt != EXTRAS &&  // And not an extra?
+                    pEnemy->GegnerArt != ONEUP &&   // And no one-up?
+                    pEnemy->GegnerArt != DIAMANT)   // And not a diamond?
                 {
-                    // blinken lassen, wenn noch nicht blinkt
+                    // Blinking if not yet blinking
                     if (pEnemy->DamageTaken <= 0.0f)
                         pEnemy->RegisterHit(DamagePlayer ? nullptr : pParent);
 
-                    pEnemy->Energy -= (schaden - Abstand) * 1.5f;  // Dann Energy abziehen je nach Abstand
+                    pEnemy->Energy -= (schaden - Abstand) * 1.5f;  // Then pull off Energy depending on the distance
                 }
             }
 
-            // Prüfen, ob der Spieler in der Nähe war, und falls ja, dann diesen
-            // nach oben katapultieren
+            // Check if the player was nearby, and if so, catapult it upwards
             for (int p = 0; p < NUMPLAYERS; p++) {
                 xdiff = (xPos + ShotRect[ShotArt].left + (ShotRect[ShotArt].right - ShotRect[ShotArt].left) / 2) -
                         (Player[p].xpos + Player[p].CollideRect.right / 2);
@@ -3858,18 +3856,18 @@ void ProjectileClass::ExplodeShot() {
                         (Player[p].Handlung == PlayerActionEnum::RADELN ||
                         Player[p].Handlung == PlayerActionEnum::RADELN_FALL)) {
                     if (ShotArt == BOMBE)
-                        Player[p].yspeed -= 45.0f;  // Bombe
+                        Player[p].yspeed -= 45.0f;  // Bombing
                     else
-                        Player[p].yspeed -= 75.0f;  // SuperBombe
+                        Player[p].yspeed -= 75.0f;  // Super bomb
 
-                    Player[p].JumpAdd = PLAYER_JUMPADDSPEED;  // lassen
-                    Player[p].Handlung = PlayerActionEnum::RADELN_FALL;         // als Rad
+                    Player[p].JumpAdd = PLAYER_JUMPADDSPEED;  // Leave
+                    Player[p].Handlung = PlayerActionEnum::RADELN_FALL;         // As a wheel
                 }
             }
 
         } break;
 
-        case FLAMME:  // Flammen-Splitter
+        case FLAMME:  // Flame splitter
         {
             SoundManager.PlayWave(25, 128, 11025, SOUND::EXPLOSION1);
             PartikelSystem.PushPartikel(xPos - 16, yPos - 16, EXPLOSION_MEDIUM2);
@@ -3880,28 +3878,28 @@ void ProjectileClass::ExplodeShot() {
         } break;
 
         case KRABBLERLASER1: {
-            SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::SPREADHIT);
+            SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::SPREADHIT);
 
             for (int i = 0; i < 24; i++)
                 PartikelSystem.PushPartikel(xPos - 1.0f + GetRandom(2), yPos + static_cast<float>(i * 2) + GetRandom(2), LASERFUNKE2);
         } break;
 
         case KRABBLERLASER2: {
-            SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::SPREADHIT);
+            SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::SPREADHIT);
 
             for (int i = 0; i < 8; i++)
                 PartikelSystem.PushPartikel(xPos + 36.0f, yPos, LASERFUNKE2);
         } break;
 
         case KRABBLERLASER3: {
-            SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::SPREADHIT);
+            SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::SPREADHIT);
 
             for (int i = 0; i < 8; i++)
                 PartikelSystem.PushPartikel(xPos, yPos, LASERFUNKE2);
         } break;
 
         case GRENADE: {
-            SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::EXPLOSION1);
 
             PartikelSystem.PushPartikel(xPos - 100.0f, yPos - 100.0f, EXPLOSION_GIGA);
 
@@ -3926,7 +3924,7 @@ void ProjectileClass::ExplodeShot() {
         } break;
 
         case SHIELDSPAWNER: {
-            SoundManager.PlayWave(75, 128, 15000 + GetRandom(2000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(75, 128, 15000 + SDL_rand(2000), SOUND::EXPLOSION1);
 
             for (int i = 0; i < 10; i++)
                 PartikelSystem.PushPartikel(xPos - 5.0f + GetRandom(10), yPos - 5.0f + GetRandom(10), SMOKE);
@@ -3942,11 +3940,11 @@ void ProjectileClass::ExplodeShot() {
 }
 
 // --------------------------------------------------------------------------------------
-// ProjectileListClass Funktionen
+// ProjectileListClass functions
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Konstruktor : laden der Projektil Grafiken
+// Constructor : loading the projectile graphics
 // --------------------------------------------------------------------------------------
 ProjectileListClass::ProjectileListClass() {
 }
@@ -3954,7 +3952,7 @@ ProjectileListClass::ProjectileListClass() {
 void ProjectileListClass::LoadSprites() {
     // DKS - All of these 5 sprites are no longer globals, I moved them here cleaning up big messes
     //      and fixing ambiguous orders of calls to destructors.
-    // Grafiken für das Leuchten diverser Schüsse laden
+    // Loading graphics for the lighting of various shots
     LaserSmoke.LoadImage("lasersmoke.png", 128, 128, 128, 128, 1, 1);
     LaserSmokeBig.LoadImage("lasersmoke_big.png", 256, 256, 256, 256, 1, 1);
     SpreadShotSmoke.LoadImage("spreadshotsmoke.png", 64, 64, 64, 64, 1, 1);
@@ -3971,20 +3969,20 @@ void ProjectileListClass::LoadSprites() {
     Blitzflash[2].LoadImage("blitzflash3.png", 66, 64, 66, 64, 1, 1);
     Blitzflash[3].LoadImage("blitzflash4.png", 66, 64, 66, 64, 1, 1);
     BlitzTexture.LoadImage("blitztexture.png", 64, 64, 64, 64, 1, 1);
-    // Spieler grafiken laden
+    // Loading players graphics
     SchussFlamme[0].LoadImage("schussflamme.png", 76, 72, 38, 24, 2, 3);
     SchussFlamme[1].LoadImage("schussflamme2.png", 80, 108, 40, 36, 2, 3);
     SchussFlamme[2].LoadImage("schussflamme3.png", 48, 114, 24, 38, 2, 3);
     SchussFlammeFlare.LoadImage("schussflammeflare.png", 140, 140, 140, 140, 1, 1);
 
-    // Diamant schuss
+    // Diamond shot
     ProjectileGrafix[DIAMONDSHOT].LoadImage("diamant.png", 261, 29, 29, 29, 9, 1);
     ShotRect[DIAMONDSHOT].left = 5;
     ShotRect[DIAMONDSHOT].right = 24;
     ShotRect[DIAMONDSHOT].top = 5;
     ShotRect[DIAMONDSHOT].bottom = 24;
 
-    // Skeletor Schuss
+    // Skeletor projectile
     ProjectileGrafix[SKELETOR_SHOT].LoadImage("skeletor_shot.png", 5, 40, 5, 40, 1, 1);
     ShotRect[SKELETOR_SHOT].left = 10;
     ShotRect[SKELETOR_SHOT].right = 30;
@@ -4012,7 +4010,7 @@ void ProjectileListClass::LoadSprites() {
     ShotRect[SPREADSHOTBIG].top = 4;
     ShotRect[SPREADSHOTBIG].bottom = 28;
 
-    // Riesen Spreadshot doppelt
+    // Giant spreadshot double
     ProjectileGrafix[SPREADSHOTBIG2].LoadImage("spreadshot_big2.png", 40, 40, 40, 40, 1, 1);
     ShotRect[SPREADSHOTBIG2].left = 6;
     ShotRect[SPREADSHOTBIG2].right = 34;
@@ -4071,14 +4069,14 @@ void ProjectileListClass::LoadSprites() {
     ShotRect[LASERSHOT2].top = 12;
     ShotRect[LASERSHOT2].bottom = 38;
 
-    // Riesen Lasershot
+    // Giant Laser Shot
     ProjectileGrafix[LASERSHOTBIG].LoadImage("laserbig.png", 16, 80, 16, 80, 1, 1);
     ShotRect[LASERSHOTBIG].left = 0;
     ShotRect[LASERSHOTBIG].right = 30;
     ShotRect[LASERSHOTBIG].top = 30;
     ShotRect[LASERSHOTBIG].bottom = 50;
 
-    // Riesen Lasershot
+    // Giant Laser Shot
     ProjectileGrafix[LASERSHOTBIG2].LoadImage("laserbig2.png", 280, 80, 28, 80, 10, 1);
     ShotRect[LASERSHOTBIG2].left = 0;
     ShotRect[LASERSHOTBIG2].right = 30;
@@ -4092,7 +4090,7 @@ void ProjectileListClass::LoadSprites() {
     ShotRect[WALKER_LASER].top = 0;
     ShotRect[WALKER_LASER].bottom = 3;
 
-    // Geschützturm Kugel
+    // Gun turret ball
     ProjectileGrafix[CANONBALL].LoadImage("canonball.png", 8, 8, 8, 8, 1, 1);
     ShotRect[CANONBALL].left = 0;
     ShotRect[CANONBALL].right = 8;
@@ -4106,179 +4104,179 @@ void ProjectileListClass::LoadSprites() {
     ShotRect[POWERLINE].top = 0;
     ShotRect[POWERLINE].bottom = 20;
 
-    // Deckenturm Kugel
+    // Ball ceiling tower
     ProjectileGrafix[SUCHSCHUSS].LoadImage("suchschuss.png", 8, 8, 8, 8, 1, 1);
     ShotRect[SUCHSCHUSS].left = 0;
     ShotRect[SUCHSCHUSS].right = 8;
     ShotRect[SUCHSCHUSS].top = 0;
     ShotRect[SUCHSCHUSS].bottom = 8;
 
-    // Blauer Schuss der Riesenwepse
+    // Blue projectile of the Giant Wasps
     ProjectileGrafix[SUCHSCHUSS2].LoadImage("suchschuss2.png", 64, 16, 16, 16, 4, 1);
     ShotRect[SUCHSCHUSS2].left = 1;
     ShotRect[SUCHSCHUSS2].right = 15;
     ShotRect[SUCHSCHUSS2].top = 1;
     ShotRect[SUCHSCHUSS2].bottom = 15;
 
-    // Grüner Golemschuss
+    // Green golem shot
     ProjectileGrafix[GOLEMSCHUSS].LoadImage("golemschuss.png", 100, 100, 20, 20, 5, 5);
     ShotRect[GOLEMSCHUSS].left = 2;
     ShotRect[GOLEMSCHUSS].right = 18;
     ShotRect[GOLEMSCHUSS].top = 2;
     ShotRect[GOLEMSCHUSS].bottom = 18;
 
-    // Grüner Skeletor Schuss
+    // Green skeletor projectile
     ProjectileGrafix[TURRIEXTRAWURST].LoadImage("golemschuss.png", 100, 100, 20, 20, 5, 5);
     ShotRect[TURRIEXTRAWURST].left = 2;
     ShotRect[TURRIEXTRAWURST].right = 18;
     ShotRect[TURRIEXTRAWURST].top = 2;
     ShotRect[TURRIEXTRAWURST].bottom = 18;
 
-    // Lilaner langsamer Spinnenschuss
+    // Lilaner slow spider shot
     ProjectileGrafix[SPIDERSLOW].LoadImage("spiderslow.png", 200, 200, 40, 40, 5, 5);
     ShotRect[SPIDERSLOW].left = 5;
     ShotRect[SPIDERSLOW].right = 35;
     ShotRect[SPIDERSLOW].top = 5;
     ShotRect[SPIDERSLOW].bottom = 35;
 
-    // Lilaner Spinnenlaser
+    // Lilan spider lasers
     ProjectileGrafix[SPIDERLASER].LoadImage("fetterspinnenlaser.png", 64, 128, 64, 128, 1, 1);
     ShotRect[SPIDERLASER].left = 0;
     ShotRect[SPIDERLASER].right = 500;
     ShotRect[SPIDERLASER].top = 0;
     ShotRect[SPIDERLASER].bottom = 10;
 
-    // Spinnenschuss
+    // Spider projectile
     ProjectileGrafix[SPIDERSHOT].LoadImage("spidershot.png", 96, 48, 96, 48, 1, 1);
     ShotRect[SPIDERSHOT].left = 24;
     ShotRect[SPIDERSHOT].right = 72;
     ShotRect[SPIDERSHOT].top = 12;
     ShotRect[SPIDERSHOT].bottom = 36;
 
-    // Spinnenschuss2
+    // Spider-weft 2
     ProjectileGrafix[SPIDERSHOT2].LoadImage("spidershot2.png", 48, 48, 48, 48, 1, 1);
     ShotRect[SPIDERSHOT2].left = 16;
     ShotRect[SPIDERSHOT2].right = 32;
     ShotRect[SPIDERSHOT2].top = 16;
     ShotRect[SPIDERSHOT2].bottom = 32;
 
-    // Bombe des Spieler-Rads
+    // Player Wheel Bomb
     ProjectileGrafix[BOMBE].LoadImage("bombe_small.png", 128, 32, 16, 16, 8, 2);
     ShotRect[BOMBE].left = 0;
     ShotRect[BOMBE].right = 16;
     ShotRect[BOMBE].top = 0;
     ShotRect[BOMBE].bottom = 12;
 
-    // Bombe des Spieler-Rads
+    // Player Wheel Bomb
     ProjectileGrafix[BOMBEBIG].LoadImage("bombe_big.png", 192, 48, 24, 24, 8, 2);
     ShotRect[BOMBEBIG].left = 0;
     ShotRect[BOMBEBIG].right = 24;
     ShotRect[BOMBEBIG].top = 0;
     ShotRect[BOMBEBIG].bottom = 20;
 
-    // Flammen-Splitter
+    // Flame splitter
     ProjectileGrafix[FLAMME].LoadImage("flamme.png", 192, 96, 48, 48, 4, 2);
     ShotRect[FLAMME].left = 16;
     ShotRect[FLAMME].right = 32;
     ShotRect[FLAMME].top = 16;
     ShotRect[FLAMME].bottom = 32;
 
-    // Flamme des Wand-Flammenwerfers
+    // Flame of the wall flamethrower
     ProjectileGrafix[FEUERFALLE].LoadImage("flame.png", 504, 500, 84, 100, 6, 5);
     ShotRect[FEUERFALLE].left = 30;
     ShotRect[FEUERFALLE].right = 54;
     ShotRect[FEUERFALLE].top = 30;
     ShotRect[FEUERFALLE].bottom = 70;
 
-    // Feuerball des Minidrachen
+    // Mini-dragon fireball
     ProjectileGrafix[FIREBALL].LoadImage("fireball.png", 24, 48, 24, 48, 1, 1);
     ShotRect[FIREBALL].left = 0;
     ShotRect[FIREBALL].right = 24;
     ShotRect[FIREBALL].top = 12;
     ShotRect[FIREBALL].bottom = 36;
 
-    // Feuerball des Riesendrachen
+    // Giant dragon fireball
     ProjectileGrafix[FIREBALL_BIG].LoadImage("fireball_big.png", 60, 54, 60, 54, 1, 1);
     ShotRect[FIREBALL_BIG].left = 8;
     ShotRect[FIREBALL_BIG].right = 52;
     ShotRect[FIREBALL_BIG].top = 8;
     ShotRect[FIREBALL_BIG].bottom = 46;
 
-    // Feuerball des Riesendrachen
+    // Giant dragon fireball
     ProjectileGrafix[FIREBALL_BOMB].LoadImage("fireball_big.png", 60, 54, 60, 54, 1, 1);
     ShotRect[FIREBALL_BOMB].left = 8;
     ShotRect[FIREBALL_BOMB].right = 52;
     ShotRect[FIREBALL_BOMB].top = 8;
     ShotRect[FIREBALL_BOMB].bottom = 46;
 
-    // Rotzschuss des Rotzpotts
+    // Glanders shot of glanders pot
     ProjectileGrafix[ROTZSHOT].LoadImage("rotzshot.png", 80, 80, 16, 16, 5, 5);
     ShotRect[ROTZSHOT].left = 2;
     ShotRect[ROTZSHOT].right = 14;
     ShotRect[ROTZSHOT].top = 2;
     ShotRect[ROTZSHOT].bottom = 14;
 
-    // Flamme des Wand-Flammenwerfers
+    // Flame of the wall flamethrower
     ProjectileGrafix[GOLEMSAEULE].LoadImage("flame.png", 504, 500, 84, 100, 6, 5);
     ShotRect[GOLEMSAEULE].left = 30;
     ShotRect[GOLEMSAEULE].right = 54;
     ShotRect[GOLEMSAEULE].top = 30;
     ShotRect[GOLEMSAEULE].bottom = 70;
 
-    // Flamme des Lavamanns
+    // Flame of the Lavaman
     ProjectileGrafix[FEUERFALLE_LAVAMANN].LoadImage("flame.png", 504, 500, 84, 100, 6, 5);
     ShotRect[FEUERFALLE_LAVAMANN].left = 30;
     ShotRect[FEUERFALLE_LAVAMANN].right = 54;
     ShotRect[FEUERFALLE_LAVAMANN].top = 30;
     ShotRect[FEUERFALLE_LAVAMANN].bottom = 70;
 
-    // Flamme der Feuer Spinne
+    // Flame of the fire spider
     ProjectileGrafix[PLAYERFIRE].LoadImage("flame.png", 504, 500, 84, 100, 6, 5);
     ShotRect[PLAYERFIRE].left = 30;
     ShotRect[PLAYERFIRE].right = 54;
     ShotRect[PLAYERFIRE].top = 30;
     ShotRect[PLAYERFIRE].bottom = 70;
 
-    // Flamme der Feuer Spinne
+    // Flame of the fire spider
     ProjectileGrafix[SPIDERFIRE].LoadImage("flame.png", 504, 500, 84, 100, 6, 5);
     ShotRect[SPIDERFIRE].left = 30;
     ShotRect[SPIDERFIRE].right = 54;
     ShotRect[SPIDERFIRE].top = 30;
     ShotRect[SPIDERFIRE].bottom = 70;
 
-    // Laser des Deckenkrabblers
+    // Ceiling crawler laser
     ProjectileGrafix[KRABBLERLASER1].LoadImage("krabblerlaser1.png", 4, 48, 4, 48, 1, 1);
     ShotRect[KRABBLERLASER1].left = 0;
     ShotRect[KRABBLERLASER1].right = 4;
     ShotRect[KRABBLERLASER1].top = 0;
     ShotRect[KRABBLERLASER1].bottom = 48;
 
-    // Laser des Wandkrabblers links
+    // Laser of the wall crawler left
     ProjectileGrafix[KRABBLERLASER2].LoadImage("krabblerlaser2.png", 48, 4, 48, 4, 1, 1);
     ShotRect[KRABBLERLASER2].left = 0;
     ShotRect[KRABBLERLASER2].right = 48;
     ShotRect[KRABBLERLASER2].top = 0;
     ShotRect[KRABBLERLASER2].bottom = 4;
 
-    // Laser des Wandkrabblers rechts
+    // Laser of the wall crawler right
     ProjectileGrafix[KRABBLERLASER3].LoadImage("krabblerlaser2.png", 48, 4, 48, 4, 1, 1);
     ShotRect[KRABBLERLASER3].left = 0;
     ShotRect[KRABBLERLASER3].right = 48;
     ShotRect[KRABBLERLASER3].top = 0;
     ShotRect[KRABBLERLASER3].bottom = 4;
 
-    // Schuss des Pharao Kopfes
+    // Projectile of the Pharaoh's Head
     ProjectileGrafix[PHARAOLASER].LoadImage("pharaolaser.png", 96, 96, 48, 48, 2, 2);
     ShotRect[PHARAOLASER] = {12, 12, 36, 36};
 
-    // Granate
+    // Grenades
     ProjectileGrafix[GRENADE].LoadImage("grenade.png", 11, 14, 11, 14, 1, 1);
     ShotRect[GRENADE].left = 0;
     ShotRect[GRENADE].right = 11;
     ShotRect[GRENADE].top = 0;
     ShotRect[GRENADE].bottom = 14;
 
-    // Rakete
+    // Rocket
     ProjectileGrafix[ROCKET].LoadImage("rocket.png", 225, 225, 75, 75, 3, 3);
     ShotRect[ROCKET].left = 20;
     ShotRect[ROCKET].right = 55;
@@ -4291,7 +4289,7 @@ void ProjectileListClass::LoadSprites() {
     ShotRect[ROCKETSPIDER].top = 20;
     ShotRect[ROCKETSPIDER].bottom = 55;
 
-    // Rakete
+    // Rocket
     ProjectileGrafix[ROCKETWERFER].LoadImage("rocketwerfer.png", 45, 24, 45, 12, 1, 2);
     ShotRect[ROCKETWERFER].left = 0;
     ShotRect[ROCKETWERFER].right = 45;
@@ -4333,28 +4331,28 @@ void ProjectileListClass::LoadSprites() {
     ShotRect[BLITZBEAM].top = 40;
     ShotRect[BLITZBEAM].bottom = 120;
 
-    // Ufolaser
+    // Ufolasers
     ProjectileGrafix[UFOLASER].LoadImage("ufolaser.png", 340, 100, 34, 100, 10, 1);
     ShotRect[UFOLASER].left = 5;
     ShotRect[UFOLASER].right = 29;
     ShotRect[UFOLASER].top = 10;
     ShotRect[UFOLASER].bottom = 90;
 
-    // Stelzlaser
+    // Stelz lasers
     ProjectileGrafix[STELZLASER].LoadImage("stelzlaser.png", 120, 43, 60, 43, 2, 1);
     ShotRect[STELZLASER].left = 5;
     ShotRect[STELZLASER].right = 55;
     ShotRect[STELZLASER].top = 5;
     ShotRect[STELZLASER].bottom = 38;
 
-    // Pflanzenschuss
+    // Vegetable crop
     ProjectileGrafix[PFLANZESHOT].LoadImage("pflanzeschuss.png", 64, 16, 16, 16, 4, 1);
     ShotRect[PFLANZESHOT].left = 1;
     ShotRect[PFLANZESHOT].right = 15;
     ShotRect[PFLANZESHOT].top = 1;
     ShotRect[PFLANZESHOT].bottom = 15;
 
-    // Bratklopsshot
+    // Bratklops projectile
     // DKS - There was only one frame in this image file, but four are specified here:
     //      I've changed it from 2,2 to 1,1. Also see my notes in Boss_Bratklops.cpp.
     //      I've also fixed the right and bottom coordinates of ShotRect:
@@ -4372,7 +4370,7 @@ void ProjectileListClass::LoadSprites() {
     ShotRect[DRONEBULLET].top = 2;
     ShotRect[DRONEBULLET].bottom = 10;
 
-    // SchleimShot
+    // Mucus shot
     ProjectileGrafix[SCHLEIMSHOT].LoadImage("schleimshot.png", 12, 12, 12, 12, 1, 1);
     ShotRect[SCHLEIMSHOT].left = 2;
     ShotRect[SCHLEIMSHOT].right = 10;
@@ -4393,105 +4391,105 @@ void ProjectileListClass::LoadSprites() {
     ShotRect[EVILBLITZ2].top = 0;
     ShotRect[EVILBLITZ2].bottom = 400;
 
-    // FlugLaser
+    // Flight Lasers
     ProjectileGrafix[FLUGLASER].LoadImage("flugkanonelaser.png", 8, 32, 8, 32, 1, 1);
     ShotRect[FLUGLASER].left = 0;
     ShotRect[FLUGLASER].right = 8;
     ShotRect[FLUGLASER].top = 0;
     ShotRect[FLUGLASER].bottom = 32;
 
-    // Eiszapfengeschoss
+    // Ice-tip projectile
     ProjectileGrafix[EISZAPFENSHOT].LoadImage("eiszapfenshot.png", 12, 48, 12, 48, 1, 1);
     ShotRect[EISZAPFENSHOT].left = 2;
     ShotRect[EISZAPFENSHOT].right = 10;
     ShotRect[EISZAPFENSHOT].top = 0;
     ShotRect[EISZAPFENSHOT].bottom = 48;
 
-    // Schuss der im Bogen fliegt
+    // Projectile flying in the bow
     ProjectileGrafix[ARCSHOT].LoadImage("arcshot.png", 8, 8, 8, 8, 1, 1);
     ShotRect[ARCSHOT].left = 0;
     ShotRect[ARCSHOT].right = 8;
     ShotRect[ARCSHOT].top = 0;
     ShotRect[ARCSHOT].bottom = 8;
 
-    // SchneeBombe
+    // Snow Bomb
     ProjectileGrafix[SNOWBOMB].LoadImage("snowbomb.png", 480, 320, 80, 80, 6, 4);
     ShotRect[SNOWBOMB].left = 10;
     ShotRect[SNOWBOMB].right = 70;
     ShotRect[SNOWBOMB].top = 10;
     ShotRect[SNOWBOMB].bottom = 70;
 
-    // SchneeBombe klein
+    // Snow Bomb Small
     ProjectileGrafix[SNOWBOMBSMALL].LoadImage("snowbombsmall.png", 120, 80, 20, 20, 6, 4);
     ShotRect[SNOWBOMBSMALL].left = 5;
     ShotRect[SNOWBOMBSMALL].right = 15;
     ShotRect[SNOWBOMBSMALL].top = 5;
     ShotRect[SNOWBOMBSMALL].bottom = 15;
 
-    // Schuss der fetten Spinne
+    // large spider projectile
     ProjectileGrafix[FETTESPINNESHOT].LoadImage("fettespinneshot.png", 160, 50, 40, 50, 4, 1);
     ShotRect[FETTESPINNESHOT].left = 5;
     ShotRect[FETTESPINNESHOT].right = 35;
     ShotRect[FETTESPINNESHOT].top = 5;
     ShotRect[FETTESPINNESHOT].bottom = 45;
 
-    // Schuss der fetten Spinne
+    // large spider projectile
     ProjectileGrafix[FETTESPINNESHOT2].LoadImage("fettespinneshot2.png", 160, 50, 40, 50, 4, 1);
     ShotRect[FETTESPINNESHOT2].left = 5;
     ShotRect[FETTESPINNESHOT2].right = 35;
     ShotRect[FETTESPINNESHOT2].top = 5;
     ShotRect[FETTESPINNESHOT2].bottom = 45;
 
-    // Eierbombe des Eiermanns
+    // Egg Man's Egg Bomb
     ProjectileGrafix[EIERBOMBE].LoadImage("eierbombe.png", 125, 100, 25, 25, 5, 4);
     ShotRect[EIERBOMBE].left = 5;
     ShotRect[EIERBOMBE].right = 20;
     ShotRect[EIERBOMBE].top = 5;
     ShotRect[EIERBOMBE].bottom = 20;
 
-    // Rundumschuss des evil hurri
+    // The All-Round Shoot of the Evil Hurrican
     ProjectileGrafix[EVILROUND1].LoadImage("evilround.png", 10, 10, 10, 10, 1, 1);
     ShotRect[EVILROUND1].left = 0;
     ShotRect[EVILROUND1].right = 10;
     ShotRect[EVILROUND1].top = 0;
     ShotRect[EVILROUND1].bottom = 10;
 
-    // SmartBomb laden
+    // Loading SmartBomb
     ProjectileGrafix[SMARTBOMB].LoadImage("druckwelle.png", 256, 256, 256, 256, 1, 1);
     ShotRect[SMARTBOMB].left = 0;
     ShotRect[SMARTBOMB].right = 256;
     ShotRect[SMARTBOMB].top = 0;
     ShotRect[SMARTBOMB].bottom = 256;
 
-    // Schutzschild Generator laden
+    // Protective shield generator
     ProjectileGrafix[SHIELDSPAWNER].LoadImage("shieldspawner.png", 120, 12, 12, 12, 10, 1);
     ShotRect[SHIELDSPAWNER].left = 0;
     ShotRect[SHIELDSPAWNER].right = 12;
     ShotRect[SHIELDSPAWNER].top = 0;
     ShotRect[SHIELDSPAWNER].bottom = 12;
 
-    // Blaue Bombe laden
+    // Loading the Blue Bomb
     ProjectileGrafix[BLUEBOMB].LoadImage("blauebombe.png", 150, 120, 30, 30, 5, 4);
     ShotRect[BLUEBOMB].left = 4;
     ShotRect[BLUEBOMB].right = 26;
     ShotRect[BLUEBOMB].top = 4;
     ShotRect[BLUEBOMB].bottom = 26;
 
-    // Blaue Bombe laden
+    // Loading the Blue Bomb
     ProjectileGrafix[SKELETORGRANATE].LoadImage("skeletor_granate.png", 100, 60, 20, 30, 5, 2);
     ShotRect[SKELETORGRANATE].left = 4;
     ShotRect[SKELETORGRANATE].right = 16;
     ShotRect[SKELETORGRANATE].top = 4;
     ShotRect[SKELETORGRANATE].bottom = 15;
 
-    // Blaue Bombe laden
+    // Loading the Blue Bomb
     ProjectileGrafix[ELEKTROPAMPE].LoadImage("elektropampe.png", 640, 640, 640, 128, 1, 5);
     ShotRect[ELEKTROPAMPE].left = 0;
     ShotRect[ELEKTROPAMPE].right = 640;
     ShotRect[ELEKTROPAMPE].top = 0;
     ShotRect[ELEKTROPAMPE].bottom = 128;
 
-    // Blaue Bombe laden
+    // Loading the Blue Bomb
     ProjectileGrafix[ELEKTROSCHUSS].LoadImage("spidershot2.png", 48, 48, 48, 48, 1, 1);
     ShotRect[ELEKTROSCHUSS].left = 16;
     ShotRect[ELEKTROSCHUSS].right = 32;
@@ -4500,7 +4498,7 @@ void ProjectileListClass::LoadSprites() {
 }
 
 // --------------------------------------------------------------------------------------
-// Destruktor : Löschen der ganzen Liste und Freigabe der Projektil-Grafiken
+// Destructor: Delete the entire list and release the projectile graphics
 // --------------------------------------------------------------------------------------
 
 ProjectileListClass::~ProjectileListClass() {
@@ -4508,7 +4506,7 @@ ProjectileListClass::~ProjectileListClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Schuss "Art" hinzufügen
+// Add projectile "Art"
 // --------------------------------------------------------------------------------------
 
 // DKS - Modified to support new pooled memory manager as well as the fact that
@@ -4516,31 +4514,31 @@ ProjectileListClass::~ProjectileListClass() {
 #if 0
 bool ProjectileListClass::PushProjectile(float x, float y, int Art, PlayerClass* pTemp)
 {
-    if(NumProjectiles >= MAX_SHOTS)					// Grenze überschritten ?
+    if(NumProjectiles >= MAX_SHOTS)					// Reached the limit?
         return false;
 
-    ProjectileClass *pNew = new ProjectileClass;	// Neues zu erstellendes Projectile
+    ProjectileClass *pNew = new ProjectileClass;	// New projectile to be created
 
-    pNew->CreateShot(x, y, Art, pTemp);					// neues Projektil erzeugen
+    pNew->CreateShot(x, y, Art, pTemp);					// Creating a new projectile
 
-    if(pStart==nullptr)						// Liste leer ?
+    if(pStart==nullptr)						// List empty?
     {
-        pStart = pNew;						// Ja, dann neues projektil gleich das erste
-        pEnd   = pNew;						// und letzte Projektil
+        pStart = pNew;						// Yes, then new projectile equals the first
+        pEnd   = pNew;						// and the last projectile
 
-        pStart->pNext=nullptr;					// Next/Previous gibts nich, da wir
-        pStart->pPrev=nullptr;					// nur 1 Projektil haben
+        pStart->pNext=nullptr;					// There are no neighboring nodes
+        pStart->pPrev=nullptr;					// when the list has a single projectile
     }
-    else									// Liste ist NICHT leer
+    else									// The list is not empty
     {
-        pEnd->pNext = pNew;					// Letztes Projektil zeigt auf das neue
-        pNew->pPrev = pEnd;					// Letztes Projektil ist nicht mehr das letzte
+        pEnd->pNext = pNew;					// Last projectile points to the new
+        pNew->pPrev = pEnd;					// Last projectile is no longer the last
 
-        pNew->pNext = nullptr;					// Nach dem neuen Projektil kommt keines mehr
-        pEnd		= pNew;					// da es jetzt das letzte in der Liste ist
+        pNew->pNext = nullptr;					// After the new projectile, none will come
+        pEnd		= pNew;					// Since it is now the last in the list
     }
 
-    NumProjectiles++;							// Projektilanzahl erhöhen
+    NumProjectiles++;							// Increase projectile number
     return true;
 }
 #endif  // 0
@@ -4563,11 +4561,11 @@ bool ProjectileListClass::PushProjectile(float x, float y, int Art, PlayerClass 
 }
 
 // --------------------------------------------------------------------------------------
-// BlitzBeam hinzufügen
+// Adding BlitzBeam
 // --------------------------------------------------------------------------------------
 
 bool ProjectileListClass::PushBlitzBeam(int Size, float Richtung, PlayerClass *pSource) {
-    if (GetNumProjectiles() >= MAX_SHOTS)  // Grenze überschritten ?
+    if (GetNumProjectiles() >= MAX_SHOTS)  // Reached the limit?
         return false;
 
 #ifdef USE_NO_MEMPOOLING
@@ -4598,7 +4596,7 @@ bool ProjectileListClass::PushBlitzBeam(int Size, float Richtung, PlayerClass *p
     clampAngle(Richtung);
 
     // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
-    // In Rad umwandeln
+    // Converted to wheel
     // Richtung = PI * Richtung / 180.0f;
     // pNew->xSpeed	= static_cast<float>(-40.0f * sin(Richtung));
     // pNew->ySpeed	= static_cast<float>( 40.0f * cos(Richtung));
@@ -4611,7 +4609,7 @@ bool ProjectileListClass::PushBlitzBeam(int Size, float Richtung, PlayerClass *p
     pNew->xAcc = 0.0f;
     pNew->yAcc = 0.0f;
     pNew->Counter = 0.0f;
-    pNew->Winkel = -10000.0f;  // wird von den wenigsten Schüssen verwendet
+    pNew->Winkel = -10000.0f;  // is used by the fewest shots
 
     // DKS - Dividing an int by a float and then casting to an int again makes no sense at all:
     // ShotRect[BLITZBEAM].left   = static_cast<int>(Size / 4.0f),
@@ -4652,7 +4650,7 @@ void ProjectileListClass::ClearDeadProjectiles() {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Projectile der Liste löschen
+// Delete all projectiles in the list
 // --------------------------------------------------------------------------------------
 
 void ProjectileListClass::ClearAll() {
@@ -4668,7 +4666,7 @@ void ProjectileListClass::ClearAll() {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Projectiles eines Typs löschen
+// Delete all projectiles of a type
 // --------------------------------------------------------------------------------------
 
 void ProjectileListClass::ClearType(int Type) {
@@ -4690,7 +4688,7 @@ void ProjectileListClass::ClearType(int Type) {
 }
 
 // --------------------------------------------------------------------------------------
-// Zahl der Projectile zurückliefern
+// Return the number of projectiles
 // --------------------------------------------------------------------------------------
 
 int ProjectileListClass::GetNumProjectiles() const {
@@ -4698,7 +4696,7 @@ int ProjectileListClass::GetNumProjectiles() const {
 }
 
 // --------------------------------------------------------------------------------------
-// Alle Proectile der Liste animieren und bewegen
+// Animate and Move All Proectiles in the List
 // --------------------------------------------------------------------------------------
 
 void ProjectileClass::UpdateCollisionRect() {

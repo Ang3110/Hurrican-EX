@@ -1,8 +1,8 @@
-// Datei : Intro.cpp
+// File : Intro.cpp
 
 // --------------------------------------------------------------------------------------
 //
-// Klasse für das Hurrican Intro
+// Class for the Hurrican Intro
 //
 // (c) 2006 Jörg M. Winterstein
 //
@@ -21,7 +21,7 @@
 #include "Gameplay.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor, lädt die Grafiken
+// Constructor, load the graphics
 // --------------------------------------------------------------------------------------
 
 IntroClass::IntroClass() {
@@ -79,7 +79,7 @@ IntroClass::IntroClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Desktruktor
+// Destructor
 // --------------------------------------------------------------------------------------
 
 IntroClass::~IntroClass() {
@@ -92,7 +92,7 @@ IntroClass::~IntroClass() {
 }
 
 // --------------------------------------------------------------------------------------
-// Intro beenden
+// Ending the intro
 // --------------------------------------------------------------------------------------
 
 void IntroClass::EndIntro() {
@@ -107,7 +107,7 @@ void IntroClass::EndIntro() {
 }
 
 // --------------------------------------------------------------------------------------
-// Intro ablaufen lassen
+// Intro letting go of
 // --------------------------------------------------------------------------------------
 
 void IntroClass::DoIntro() {
@@ -131,7 +131,7 @@ void IntroClass::DoIntro() {
 
     drawShot(a, 0xFFFFFFFF);
 
-    // nächstes Bild überblenden?
+    // Next picture overlaid?
     if ((TextOff - 1) % 4 == 3 && a < 5) {
         int const alpha = static_cast<int>(Counter / 1300.0f * 255.0f);
         D3DCOLOR fadecol = D3DCOLOR_RGBA(255, 255, 255, static_cast<uint8_t>(alpha));
@@ -143,16 +143,16 @@ void IntroClass::DoIntro() {
     RenderRect4(left, gradientStart, width, gradientEnd - gradientStart, 0, 0, 0xFF000000, 0xFF000000);
     RenderRect(left, gradientEnd, width, RENDERHEIGHT - gradientEnd, 0xFF000000);
 
-    // Intro laufen lassen
+    // Run the intro
     switch (Zustand) {
-        case IntroStateEnum::FADEIN:  // Text scrollen
+        case IntroStateEnum::FADEIN:  // Text scrolling
         {
-            // Mucke spielen
+            // Playing the game
             // DKS - Added function SongIsPlaying() to SoundManagerClass:
             if (!SoundManager.SongIsPlaying(MUSIC::INTRO))
                 SoundManager.PlaySong(MUSIC::INTRO, false);
 
-            // und einfaden
+            // and Fade in
             Counter += Timer.sync(10.0f);
 
             if (Counter > 255.0f) {
@@ -165,7 +165,7 @@ void IntroClass::DoIntro() {
         } break;
 
         case IntroStateEnum::FADEOUT: {
-            // und ausfaden
+            // and fade
             Counter -= Timer.sync(5.0f);
 
             if (Counter < 0.0f) {
@@ -180,7 +180,7 @@ void IntroClass::DoIntro() {
 
         } break;
 
-        // Scroller
+        // Scrollers
         case IntroStateEnum::RUN:
             // DKS - Added low-resolution scaled-font support:
             {
@@ -207,7 +207,7 @@ void IntroClass::DoIntro() {
                     HorizCounter = 0.0f;
                 }
 
-                // Text rendern
+                // Text rendering
                 const float captionLeft = left + 10.0f;
                 const float captionWidth = width - 10.0f;
                 float xr = std::min(HorizCounter, captionWidth);
@@ -230,7 +230,7 @@ void IntroClass::DoIntro() {
                             captionLeft, static_cast<float>(RENDERHEIGHT - tmp_h + t * line_y_off) - EntriesOff * line_y_off,
                             entries[t].text.c_str(), col);
 
-                        // Teil des Textes verdecken
+                        // Covering part of the text
                         if (t == EntriesOff && xr < captionWidth) {
                             DirectGraphics.SetColorKeyMode();
                             const int tmp_h2 = 17;
@@ -261,7 +261,7 @@ void IntroClass::DoIntro() {
                     } else {
                         xr = l;
 
-                        // blinken lassen
+                        // Turning on flashes
                         if (static_cast<int>(Counter / 100.0f) % 2 == 0)
                             RenderRect(captionLeft + xr - 12, RENDERHEIGHT - tmp_h, 12, 12 * scale_factor, 0xFFFFFFFF);
                     }

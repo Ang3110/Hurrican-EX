@@ -1,8 +1,8 @@
-// Datei : Projectiles.hpp
+// File : Projectiles.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Projektile (Schüsse) für Hurrican
+// Projectiles (Gunshots) for Hurrican
 //
 // (c) 2002 Jörg M. Winterstein
 //
@@ -12,7 +12,7 @@
 #define _PROJECTILES_HPP_
 
 // --------------------------------------------------------------------------------------
-// Include Dateien
+// Headers
 // --------------------------------------------------------------------------------------
 #include "DX8Sprite.hpp"
 #include "Player.hpp"
@@ -24,177 +24,177 @@
 // Defines
 // --------------------------------------------------------------------------------------
 
-// Schüsse, die mit normalem Alpha gerendert werden
+// Shots rendered with normal alpha
 
 enum {
-  SPREADSHOT = 0,      // SpreadShot des Spielers
-  SPREADSHOT2 = 1,     // SpreadShot des Spielers
-  SPREADSHOTBIG = 2,   // Riesen SpreadShot des Spielers
-  SPREADSHOTBIG2 = 3,  // Riesen SpreadShot des Spielers
+  SPREADSHOT = 0,      // Player’s SpreadShot
+  SPREADSHOT2 = 1,     // Player’s SpreadShot
+  SPREADSHOTBIG = 2,   // Giant SpreadShot of the Player
+  SPREADSHOTBIG2 = 3,  // Giant SpreadShot of the Player
 
-  BOUNCESHOT1 = 4,       // BounceShot des Spielers Stufe gross
-  BOUNCESHOT2 = 5,       // BounceShot des Spielers Stufe mittel
-  BOUNCESHOT3 = 6,       // BounceShot des Spielers Stufe klein
-  BOUNCESHOT2_LONG = 7,  // BounceShot des Spielers Stufe mittel, hält länger =)
-  BOUNCESHOT3_LONG = 8,  // BounceShot des Spielers Stufe mittel, hält länger =)
+  BOUNCESHOT1 = 4,       // BounceShot of the player level large
+  BOUNCESHOT2 = 5,       // BounceShot of the player level average
+  BOUNCESHOT3 = 6,       // BounceShot of the player level small
+  BOUNCESHOT2_LONG = 7,  // BounceShot of the player level medium, lasts longer =)
+  BOUNCESHOT3_LONG = 8,  // BounceShot of the player level medium, lasts longer =)
 
-  BOUNCESHOTBIG1 = 9,   // Riesen BounceShot des Spielers Stufe gross
-  BOUNCESHOTBIG2 = 10,  // Riesen BounceShot des Spielers Stufe mittel
-  BOUNCESHOTBIG3 = 11,  // Riesen BounceShot des Spielers Stufe klein
+  BOUNCESHOTBIG1 = 9,   // Giant BounceShot of Player Level Big
+  BOUNCESHOTBIG2 = 10,  // Giant BounceShot of the player level medium
+  BOUNCESHOTBIG3 = 11,  // Giant BounceShot of Player Level Small
 
-  LASERSHOT = 12,      //          Laser des Spielers
-  LASERSHOT2 = 13,     //          Laser des Spielers
-  LASERSHOTBIG = 14,   // Riesen Laser des Spielers
-  LASERSHOTBIG2 = 15,  // Riesen Laser des Spielers
+  LASERSHOT = 12,      //          Laser of the player
+  LASERSHOT2 = 13,     //          Laser of the player
+  LASERSHOTBIG = 14,   // Giant laser of the player
+  LASERSHOTBIG2 = 15,  // Giant laser of the player
 
-  BOMBE = 16,     // Bombe des Spielers als Rad
-  BOMBEBIG = 17,  // Bombe des Spielers als Rad mit Super PowerUp
+  BOMBE = 16,     // Bomb of the player as a wheel
+  BOMBEBIG = 17,  // Player's Bomb as a Wheel with Super PowerUp
 
-  WALKER_LASER = 18,    // Laserschuss des Walkers links
-  WALKER_LASER2 = 228,  // Laserschuss des Walkers rechts
-  SPIDER_LASER = 229,   // Laserschuss des Spinnenbosses
+  WALKER_LASER = 18,    // Laser shot of the walker left
+  WALKER_LASER2 = 228,  // Laser shot of the walker right
+  SPIDER_LASER = 229,   // Laser shot of the spider boss
 
-  CANONBALL = 19,    // Kugel des GunTowers links
-  CANONBALL2 = 230,  // Kugel des GunTowers rechts
+  CANONBALL = 19,    // Bullet of GunTower on the left
+  CANONBALL2 = 230,  // Bullet of GunTower on the right
 
-  SUCHSCHUSS = 20,           // Kugel des Deckenturms
-  STRAIGHTSCHUSS = 253,      // Schuss direkt nach oben
-  STRAIGHTSCHUSS2 = 254,     // Schuss direkt nach unten
-  SPITTERBOMBESHOTLO = 255,  // Spitterbombenschuss links oben
-  SPITTERBOMBESHOTLM = 256,  // Spitterbombenschuss links mitte
-  SPITTERBOMBESHOTLU = 257,  // Spitterbombenschuss links unten
-  SPITTERBOMBESHOTRO = 258,  // Spitterbombenschuss rechts oben
-  SPITTERBOMBESHOTRM = 259,  // Spitterbombenschuss rechts mitte
-  SPITTERBOMBESHOTRU = 260,  // Spitterbombenschuss recht unten
+  SUCHSCHUSS = 20,           // Ceiling tower ball
+  STRAIGHTSCHUSS = 253,      // Projectile directly up
+  STRAIGHTSCHUSS2 = 254,     // Projectile directly down
+  SPITTERBOMBESHOTLO = 255,  // Spitter bomb shot on top left
+  SPITTERBOMBESHOTLM = 256,  // Spitter bomb shot left center
+  SPITTERBOMBESHOTLU = 257,  // Spitter bomb shot on the lower left
+  SPITTERBOMBESHOTRO = 258,  // Spitter bomb shot on the right above
+  SPITTERBOMBESHOTRM = 259,  // Spitter bomb shot right center
+  SPITTERBOMBESHOTRU = 260,  // Spitter bomb shot right below
 
-  SHIELDSPAWNER = 261,   // Schield Emitter (zerstört auch Gegner)
-  SHIELDSPAWNER2 = 262,  // Schield Emitter (zerstört auch Gegner)
+  SHIELDSPAWNER = 261,   // Schield Emitter (destroys enemies as well)
+  SHIELDSPAWNER2 = 262,  // Schield Emitter (destroys enemies as well)
 
-  POWERLINE = 21,    // Powerline des Spielers links
-  POWERLINE2 = 231,  // Powerline des Spielers rechts
+  POWERLINE = 21,    // Powerline of the player on the left
+  POWERLINE2 = 231,  // Powerline of the player on the right
 
-  KRABBLERLASER1 = 22,  // Nach unten
-  KRABBLERLASER2 = 23,  // Nach rechts
-  KRABBLERLASER3 = 24,  // Nach links
+  KRABBLERLASER1 = 22,  // Downward
+  KRABBLERLASER2 = 23,  // To the right
+  KRABBLERLASER3 = 24,  // To the left
 
-  GRENADE = 25,    // Granate
+  GRENADE = 25,    // Grenades
   SMARTBOMB = 26,  // SmartBomb
 
-  FEUERFALLE2 = 232,         // Flamme des Wand-Flammenwerfers rechts
-  FEUERFALLE3 = 233,         // Flamme des Wand-Flammenwerfers unten
-  FEUERFALLE4 = 234,         // Flamme des Wand-Flammenwerfers links
-  FEUERFALLE_LAVAMANN = 27,  // Flamme des LavaMannes
+  FEUERFALLE2 = 232,         // Flame of the wall flamethrower on the right
+  FEUERFALLE3 = 233,         // Flame of the wall flamethrower below
+  FEUERFALLE4 = 234,         // Flame of the wall flamethrower on the left
+  FEUERFALLE_LAVAMANN = 27,  // Flame of the LavaMan
 
-  SPIDERFIRE = 235,  // Flamme der Feuer-Spinne (wie Suchschuss)
-  WALKERFIRE = 263,  // Flamme des Feuer-Walkers
+  SPIDERFIRE = 235,  // Flame of the fire spider (such as search shot)
+  WALKERFIRE = 263,  // Flame of the Fire Walker
 
-  ROCKET = 28,            // Normale Rakete des Gegners
-  ROCKETSPIDER = 29,      // Rakete des Spinnen Endbosses
-  ROCKETWERFER = 30,      // Rakete des Raketenwerfers
-  ARCSHOT = 31,           // Schuss der im Bogen fliegt
-  TORPEDO = 32,           // Torpedo der SchwimmWalker
-  EVILSHOT = 33,          // Schuss des Evil Hurris rechts
-  EVILSHOT2 = 34,         // Schuss des Evil Hurris links
-  SNOWBOMB = 35,          // SchneeBombe
-  SNOWBOMBSMALL = 36,     // SchneeBombe klein
-  FETTESPINNESHOT = 37,   // Schuss der fetten Spinne rechts
-  FETTESPINNESHOT2 = 38,  // Schuss der fetten Spinne links
-  EIERBOMBE = 39,         // Eierbombe, die der Eiermann legt
-  BRATKLOPSSHOT = 40,     // Schuss des Bratklops Endbosses
-  DRONEBULLET = 41,       // Schuss der Drone rechts
-  DRONEBULLET2 = 251,     // Schuss der Drone links
-  GOLEMSAEULE = 42,       // Feuersäule des Golems
-  SCHLEIMSHOT = 43,       // Suchschuss des Alienmauls
-  LAFASSSHOT = 44,        // Das Fass, wenn es runterfällt
+  ROCKET = 28,            // Normal enemy rocket
+  ROCKETSPIDER = 29,      // Rocket of the spider end boss
+  ROCKETWERFER = 30,      // Rocket launcher rocket
+  ARCSHOT = 31,           // Projectile flying in the bow
+  TORPEDO = 32,           // Torpedo of the SchwimmWalker
+  EVILSHOT = 33,          // Projectile of Evil Hurris on the right
+  EVILSHOT2 = 34,         // Projectile of Evil Hurris left
+  SNOWBOMB = 35,          // Snow Bomb
+  SNOWBOMBSMALL = 36,     // Snow Bomb Small
+  FETTESPINNESHOT = 37,   // Projectile of the large spider right
+  FETTESPINNESHOT2 = 38,  // Projectile of the large spider left
+  EIERBOMBE = 39,         // Egg bomb that the egg man lays
+  BRATKLOPSSHOT = 40,     // Projectile of the Bratklops final boss
+  DRONEBULLET = 41,       // Projectile of the drone on the right
+  DRONEBULLET2 = 251,     // Projectile of the drone on the left
+  GOLEMSAEULE = 42,       // Pillar of fire of the Golem
+  SCHLEIMSHOT = 43,       // Search shot of the alien mouth
+  LAFASSSHOT = 44,        // The barrel when it falls down
   FLUGLASER = 45,
-  EISZAPFENSHOT = 46,    // Eiszapfen als Geschoss
-  BLUEBOMB = 47,         // Blaue Bombe (= Ex Schneekoppe)
-  SKELETORGRANATE = 48,  // Granate vom Skeletor
-  DIAMONDSHOT = 49,      // Diamant der auf den Punisher fiegt
-  UFOLASER = 50,         // Laser des Ufos
+  EISZAPFENSHOT = 46,    // Ice pins as a projectile
+  BLUEBOMB = 47,         // Blue Bomb (= Ex Schneekoppe)
+  SKELETORGRANATE = 48,  // Grenade from the Skeletor
+  DIAMONDSHOT = 49,      // Diamonds that sweep on the Punisher
+  UFOLASER = 50,         // Laser of the UFO
 
-  ARCSHOTLEFT = 236,   // Schuss der im Bogen fliegt nach links
-  ARCSHOTRIGHT = 237,  // Schuss der im Bogen fliegt nach rechts
-  EVILROUND1 = 238,    // Rundschuss EvilHurri
-  EVILROUND2 = 239,    // Rundschuss EvilHurri
-  EVILROUND3 = 240,    // Rundschuss EvilHurri
-  EVILROUND4 = 241,    // Rundschuss EvilHurri
-  EVILROUND5 = 242,    // Rundschuss EvilHurri
-  EVILROUND6 = 243,    // Rundschuss EvilHurri
-  EVILROUND7 = 244,    // Rundschuss EvilHurri
-  EVILROUND8 = 245,    // Rundschuss EvilHurri
-  EVILROUND9 = 246,    // Rundschuss EvilHurri
-  EVILROUNDA = 247,    // Rundschuss EvilHurri
-  EVILROUNDB = 248,    // Rundschuss EvilHurri
-  EVILROUNDC = 249,    // Rundschuss EvilHurri
-  ROBOROCKET = 250,    // Rakete des RoboMans
+  ARCSHOTLEFT = 236,   // Projectile flying in the bow to the left
+  ARCSHOTRIGHT = 237,  // Projectile flying in the bow to the right
+  EVILROUND1 = 238,    // Evil Hurrican's radial attack
+  EVILROUND2 = 239,    // Evil Hurrican's radial attack
+  EVILROUND3 = 240,    // Evil Hurrican's radial attack
+  EVILROUND4 = 241,    // Evil Hurrican's radial attack
+  EVILROUND5 = 242,    // Evil Hurrican's radial attack
+  EVILROUND6 = 243,    // Evil Hurrican's radial attack
+  EVILROUND7 = 244,    // Evil Hurrican's radial attack
+  EVILROUND8 = 245,    // Evil Hurrican's radial attack
+  EVILROUND9 = 246,    // Evil Hurrican's radial attack
+  EVILROUNDA = 247,    // Evil Hurrican's radial attack
+  EVILROUNDB = 248,    // Evil Hurrican's radial attack
+  EVILROUNDC = 249,    // Evil Hurrican's radial attack
+  ROBOROCKET = 250,    // Rocket of the RoboMans
 
-// Schüsse, die additiv gerendert werden
+// Shots that are rendered additively
 
-  FLAMME = 100,             // Flammen-Splitter des Fasses
-  PHARAOLASER = 101,        // Schuss des Pharao Kopfes
-  LASERSPIDER = 102,        // Laser  des Spinnen Endbosses
-  FLAMEWALL = 103,          // Aufsteigende Feuerwand
-  EVILBLITZ = 104,          // Blitz des EvilHurris
-  EVILBLITZ2 = 105,         // Blitz des EvilHurris der runterkommt
-  BLITZBEAM = 106,          // Blitzbeam des Spielers
-  STELZLASER = 108,         // Laser des Stelzsacks
-  STELZLASER2 = 109,        // Laser des Stelzsacks
-  PFLANZESHOT = 110,        // Schuss der Pflanze Rechts
-  SUCHSCHUSS2 = 111,        // Blauer Schuss der Riesenwespe
-  GOLEMSCHUSS = 112,        // Schuss des Golems
-  SPIDERSHOT = 113,         // Spinnenschuss
-  SPIDERSHOTLANGSAM = 114,  // Spinnenschuss
-  SPIDERSHOT2 = 115,        // Spinnenschuss
-  SPIDERSHOT3 = 116,        // Spinnenschuss
-  SPIDERSLOW = 117,         // Langsamer Spinnenschuss
-  SPIDERLASER = 118,        // Fetter Spinnenlaser
-  FEUERFALLE = 119,         // Flamme des Wand-Flammenwerfers oben
-  FIREBALL = 120,           // Feuerball des Minidrachens
-  FIREBALL_BIG = 121,       // Feuerball des Minidrachens
-  ROTZSHOT = 122,           // Rotzi ballert die Dinger im Bogen
-  SKELETOR_SHOT = 123,      // Schuss vom Skeletor
-  FIREBALL_BOMB = 124,      // Feuerball des Minidrachens
-  PLAYERFIRE = 125,         // Flamme des Spielers :)
-  ELEKTROSCHUSS = 126,      // Eletrkoschuss in der Röhre
-  ELEKTROPAMPE = 127,       // Elektropampe
-  TURRIEXTRAWURST = 128,    // Schuss des Golems
+  FLAMME = 100,             // Flame splinter of the barrel
+  PHARAOLASER = 101,        // Projectile of the Pharaoh's Head
+  LASERSPIDER = 102,        // Laser of the spinning end boss
+  FLAMEWALL = 103,          // Ascending wall of fire
+  EVILBLITZ = 104,          // Lightning of EvilHurris
+  EVILBLITZ2 = 105,         // Lightning of EvilHurris coming down
+  BLITZBEAM = 106,          // Flash beam of the player
+  STELZLASER = 108,         // Laser of the stilt walker
+  STELZLASER2 = 109,        // Laser of the stilt walker
+  PFLANZESHOT = 110,        // Projectile of the plant right
+  SUCHSCHUSS2 = 111,        // Blue projectile of the Giant Wasp
+  GOLEMSCHUSS = 112,        // Projectile of the Golem
+  SPIDERSHOT = 113,         // Spider projectile
+  SPIDERSHOTLANGSAM = 114,  // Spider projectile
+  SPIDERSHOT2 = 115,        // Spider projectile
+  SPIDERSHOT3 = 116,        // Spider projectile
+  SPIDERSLOW = 117,         // Slow spider shot
+  SPIDERLASER = 118,        // large spider laser
+  FEUERFALLE = 119,         // Flame of the wall flamethrower at the top
+  FIREBALL = 120,           // Mini dragon fireball
+  FIREBALL_BIG = 121,       // Mini dragon fireball
+  ROTZSHOT = 122,           // Rotzi balloons the things in the bow
+  SKELETOR_SHOT = 123,      // Projectile from the Skeletor
+  FIREBALL_BOMB = 124,      // Mini dragon fireball
+  PLAYERFIRE = 125,         // The player's flame :
+  ELEKTROSCHUSS = 126,      // Eletrko shot in the tube
+  ELEKTROPAMPE = 127,       // Electroamp
+  TURRIEXTRAWURST = 128,    // Projectile of the Golem
 };
 
-constexpr int MAX_SHOTS = 1024;  // Maximale Anzahl an Schüssen
+constexpr int MAX_SHOTS = 1024;  // Maximum number of shots
 
 // --------------------------------------------------------------------------------------
-// Klassendeklaration
+// Class declaration
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Schuss Klasse (Werte für EINEN Schuss)
+// Projectile class (values for a projectile)
 // --------------------------------------------------------------------------------------
 
 class ProjectileClass {
     friend class ProjectileListClass;
 
   private:
-    bool HasGlow;                // Leuchten?
-    bool CheckBlock;             // überhaupt Kollision mit Wand checken?
+    bool HasGlow;                // Lights?
+    bool CheckBlock;             // Do you ever check for a collision with wall?
 
-    float xSpeed, ySpeed;        // Geschwindigkeit des Partikels
-    float xAcc, yAcc;            // Beschleunigung des Partikels
-    int AnimPhase, AnimEnde;     // Aktuelle Phase und Endphase
-    float AnimSpeed, AnimCount;  // Anim-Geschwindigkeit und Counter
-    bool BounceWalls;            // an Wänden abprallen ?
-    bool ExplodeOnImpact;        // Schüsse, die durch Objekte durchgehen
-    int Damage;                  // Wieviel Schaden verursacht der Schuss
-    bool DamagePlayer;           // Wer bekommt Schaden ? Spieler oder Gegner
-    float Winkel;                // nur für SpreadShots
-    float Counter;               // Spezialcounter für Extra-Aktionen
+    float xSpeed, ySpeed;        // particulate velocity
+    float xAcc, yAcc;            // Acceleration of the particle
+    int AnimPhase, AnimEnde;     // Current phase and final phase
+    float AnimSpeed, AnimCount;  // Anim Speed and Counter
+    bool BounceWalls;            // ricochet on walls?
+    bool ExplodeOnImpact;        // Shots that pass through objects
+    int Damage;                  // How much damage does the projectile cause
+    bool DamagePlayer;           // Who gets damage? Player or enemy
+    float Winkel;                // Only for spreadshots
+    float Counter;               // Special counter for extra promotions
     bool OwnDraw;
     void UpdateCollisionRect();
 
   public:
-    int ShotArt;                 // Art des Schusses (siehe Defines)
-    float xPos, yPos;            // Position des Partikels
-    float xPosOld, yPosOld;      // alte X-Position
+    int ShotArt;                 // Type of projectile (see Defines)
+    float xPos, yPos;            // Particle position
+    float xPosOld, yPosOld;      // Old X-position
 
     // DKS - Constructor is now empty, destructor explicitly so.
     //      Duties of constructor have now been moved to CreateShot()
@@ -204,19 +204,19 @@ class ProjectileClass {
     //      NOTE: The primary reason construction has been eliminated is to support the new
     //      pooled memory manager (see DataStructures.h), which stores an array of
     //      pre-constructed objects from which it assigns new ones.
-    ProjectileClass() {}   // Konstruktor
-    ~ProjectileClass() {}  // Destruktor
+    ProjectileClass() {}   // Constructor
+    ~ProjectileClass() {}  // Destructor
 
-    void CreateShot(float x, float y, int Art, PlayerClass *pTemp);  // Bestimmten Schuss erzeugen
-    void Run();                                                  // Schuss animieren und bewegen
-    void Render();                                               // Schuss rendern
-    void CheckCollision();                                       // Kollision checken
-    void ExplodeShot();                                          // Schuss explodiert und erzeugt Partikel
+    void CreateShot(float x, float y, int Art, PlayerClass *pTemp);  // Creating a certain projectile
+    void Run();                                                  // Projectile animating and moving
+    void Render();                                               // Projectile rendering
+    void CheckCollision();                                       // Checking Collision
+    void ExplodeShot();                                          // Projectile Explodes and Creates Particles
     PlayerClass *pParent;
 };
 
 // --------------------------------------------------------------------------------------
-// Projectile Klasse, Linked List, die alle Schüsse beinhaltet
+// Projectile class, Linked List that includes all shots
 // --------------------------------------------------------------------------------------
 
 class ProjectileListClass {
@@ -242,38 +242,38 @@ class ProjectileListClass {
 
     // DKS - All of these 5 sprites are no longer globals, I moved them here cleaning up big messes
     //      and fixing ambiguous orders of calls to destructors.
-    DirectGraphicsSprite LaserSmoke;       // Leuchten des Lasers
-    DirectGraphicsSprite LaserSmokeBig;    // Leuchten des Riesen Lasers
-    DirectGraphicsSprite SpreadShotSmoke;  // Leuchten des Riesen Spreadshots
-    DirectGraphicsSprite PowerlineSmoke;   // Leuchten der Powerline
+    DirectGraphicsSprite LaserSmoke;       // Lighting of the laser
+    DirectGraphicsSprite LaserSmokeBig;    // Lighting of the giant laser
+    DirectGraphicsSprite SpreadShotSmoke;  // Lighting up the Giant Spreadshot
+    DirectGraphicsSprite PowerlineSmoke;   // Lights of the Powerline
     // DKS - Moved this here from being a global in a Gegner file (cleaning up big mess)
-    DirectGraphicsSprite LavaFlare;  // Leuchten des lava Balles
+    DirectGraphicsSprite LavaFlare;  // Lights of the lava ball
 
     // DKS - Moved these five here from being globals in Player.cpp (same reasoning as above notes)
-    DirectGraphicsSprite Blitzstrahl[4];  // Grafik   des Blitzes
-    DirectGraphicsSprite Blitzflash[4];   // Grafik   des Leuchtens beim Blitz
-    DirectGraphicsSprite BlitzTexture;    // Textur auf den Blitzen drauf
+    DirectGraphicsSprite Blitzstrahl[4];  // Graph of the flash
+    DirectGraphicsSprite Blitzflash[4];   // Graph of the lighting at flash
+    DirectGraphicsSprite BlitzTexture;    // Texture on the flashes on it
     // DKS - SchussFlamme here had 4 elements originally, but only three were used, so reduced its size to 3:
-    DirectGraphicsSprite SchussFlamme[3];    // Grafiken für die SchussFlamme, für alle 3 Waffen
-    DirectGraphicsSprite SchussFlammeFlare;  // Grafiken für das Leuchten der SchussFlamme
+    DirectGraphicsSprite SchussFlamme[3];    // Graphics for the ProjectileFlamme, for all 3 weapons
+    DirectGraphicsSprite SchussFlammeFlare;  // Graphics for the lighting of the projectileflame
 
-    ProjectileListClass();   // Konstruktor
-    ~ProjectileListClass();  // Destruktor
+    ProjectileListClass();   // Constructor
+    ~ProjectileListClass();  // Destructor
 
     // DKS - ProjectileListClass is now a static global, instead of dynamically allocated
     //      pointer, so moved the loading of sprites from its constructor to this new
     //      function:
     void LoadSprites();
 
-    bool PushProjectile(float x, float y, int Art, PlayerClass *pTemp = nullptr);  // Schuss "Art" hinzufügen
+    bool PushProjectile(float x, float y, int Art, PlayerClass *pTemp = nullptr);  // Add projectile "Art"
     bool PushBlitzBeam(int Size,
                        float Richtung,
-                       PlayerClass *pSource);  // BlitzBeam hinzufügen (in verschiedenen Größen und Richtungen möglich)
+                       PlayerClass *pSource);  // Add BlitzBeam (in different sizes and directions possible)
 
     void ClearDeadProjectiles();   // Remove all dead projectiles
-    void ClearAll();               // Alle Objekte löschen
-    void ClearType(int type);      // Alle Objekte eines Typs löschen
-    int GetNumProjectiles() const; // Zahl der Schüsse zurückliefern
+    void ClearAll();               // Delete all objects
+    void ClearType(int type);      // Delete all objects of a type
+    int GetNumProjectiles() const; // Return number of shots
     void DoProjectiles(bool draw = true);
     void DrawProjectiles();
     LightSprite &QueueLight(DirectGraphicsSprite &sprite, float x, float y, D3DCOLOR color,

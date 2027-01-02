@@ -1,8 +1,8 @@
-// Datei : Mathematics.hpp
+// File : Mathematics.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Mathe-Hilfsfuktionen
+// Mathematical auxiliary functions
 //
 // (c) 2004
 // Jörg M. Winterstein

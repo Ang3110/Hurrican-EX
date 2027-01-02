@@ -1,8 +1,8 @@
-// Datei : Intro.hpp
+// File : Intro.hpp
 
 // --------------------------------------------------------------------------------------
 //
-// Klasse für das Hurrican Intro
+// Class for the Hurrican Intro
 //
 // (c) 2006 Jörg M. Winterstein
 //
@@ -24,7 +24,7 @@
 // Defines
 // --------------------------------------------------------------------------------------
 
-//----- Zustände
+//----- states
 
 enum class IntroStateEnum {
   FADEIN,
@@ -34,7 +34,7 @@ enum class IntroStateEnum {
 };
 
 // --------------------------------------------------------------------------------------
-// Klassen Deklaration für das Intro
+// Class declaration for the intro
 // --------------------------------------------------------------------------------------
 
 // DKS - Entries in a  dynamically-size vector of text that will actually be displayed on-screen, based on font size:
@@ -58,9 +58,9 @@ class IntroClass {
     std::vector<IntroEntry> entries;
 
   public:
-    IntroClass();    // Konstruktor
-    ~IntroClass();   // Destruktor
-    void DoIntro();  // Intro ablaufen lassen
+    IntroClass();    // Constructor
+    ~IntroClass();   // Destructor
+    void DoIntro();  // Intro letting go of
     void EndIntro();
 
     bool IsDone() const { return Zustand == IntroStateEnum::DONE; }
