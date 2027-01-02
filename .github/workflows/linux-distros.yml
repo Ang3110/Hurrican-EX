@@ -1,0 +1,63 @@
+name: Linux distribution CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    name: ${{ matrix.distro }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: Ubuntu 24.04
+            image: ubuntu:24.04
+            install: |
+              apt-get update
+              apt-get install -y git build-essential cmake ninja-build pkg-config libglm-dev \
+                libepoxy-dev libopenmpt-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
+                libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+                libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+                libdecor-0-dev libdrm-dev libgbm-dev libgl-dev libegl-dev libgles-dev libudev-dev
+          - distro: Fedora
+            image: fedora:latest
+            install: |
+              dnf install -y git gcc gcc-c++ make cmake ninja-build pkgconf-pkg-config \
+                glm-devel libepoxy-devel libopenmpt-devel alsa-lib-devel pulseaudio-libs-devel \
+                pipewire-devel libX11-devel libXext-devel libXrandr-devel libXcursor-devel \
+                libXfixes-devel libXi-devel libXScrnSaver-devel libXtst-devel libxkbcommon-devel \
+                wayland-devel wayland-protocols-devel libdecor-devel libdrm-devel \
+                mesa-libgbm-devel libglvnd-devel systemd-devel
+          - distro: Arch Linux
+            image: archlinux:latest
+            install: |
+              pacman -Syu --noconfirm --needed git base-devel cmake ninja pkgconf glm libepoxy \
+                libopenmpt alsa-lib libpulse pipewire libx11 libxext libxrandr libxcursor \
+                libxfixes libxi libxss libxtst libxkbcommon wayland wayland-protocols \
+                libdecor libdrm mesa libglvnd systemd
+          - distro: openSUSE Tumbleweed
+            image: opensuse/tumbleweed:latest
+            install: |
+              zypper --non-interactive refresh
+              zypper --non-interactive install git gcc-c++ make cmake ninja pkg-config glm-devel \
+                libepoxy-devel libopenmpt-devel alsa-devel libpulse-devel pipewire-devel \
+                libX11-devel libXext-devel libXrandr-devel libXcursor-devel libXfixes-devel \
+                libXi-devel libXss-devel libXtst-devel libxkbcommon-devel wayland-devel \
+                wayland-protocols-devel libdecor-devel libdrm-devel libgbm-devel \
+                Mesa-libGL-devel Mesa-libEGL-devel libudev-devel
+    container: ${{ matrix.image }}
+    steps:
+      - name: Install dependencies
+        run: ${{ matrix.install }}
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Configure
+        run: cmake -S Hurrican -B Hurrican/build-ci -G Ninja -DCMAKE_BUILD_TYPE=Release -DHURRICAN_FETCH_SDL3=ON -DHURRICAN_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build Hurrican/build-ci --parallel 4
+      - name: Test
+        run: ctest --test-dir Hurrican/build-ci --output-on-failure
