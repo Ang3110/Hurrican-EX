@@ -10,11 +10,11 @@ class GegnerSpikelift : public GegnerClass {
 
   public:
     GegnerSpikelift(int Wert1,
-                    int Wert2,  // Konstruktor
+                    int Wert2,  // Constructor
                     bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner // eigenen kleinen KI bewegen
-    void DoDraw() override;         // Eigene Draw Routine
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Gegner individuell mit seiner // this enemy's AI
+    void DoDraw() override;         // Own Draw Routine
 };
 
 #endif

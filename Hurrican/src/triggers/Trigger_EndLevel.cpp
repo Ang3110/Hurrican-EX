@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der End Level Trigger
+// The End Level Trigger
 //
-// Berührt ihn der Spieler so kommt er in
-// die Stage, die bei Value1 angegeben ist
+// If the player touches him, he comes to the stage, which is indicated at Value1
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_EndLevel.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerEndLevel::GegnerEndLevel(int Wert1, int Wert2, bool Light, int edge) : sceneryEdge(edge) {
@@ -24,7 +23,7 @@ GegnerEndLevel::GegnerEndLevel(int Wert1, int Wert2, bool Light, int edge) : sce
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerEndLevel::DoKI() {
@@ -157,7 +156,7 @@ void GegnerEndLevel::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// EndLevel explodiert (nicht *g*)
+// EndLevel Explodes (not *g*)
 // --------------------------------------------------------------------------------------
 
 void GegnerEndLevel::GegnerExplode() {}

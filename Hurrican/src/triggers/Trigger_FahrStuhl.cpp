@@ -1,16 +1,16 @@
 // --------------------------------------------------------------------------------------
-// Der Fahrstuhl
+// The elevator
 //
-// Fährt nach unten, sobald der Spieler drauftritt
-// Value1 == 0 : Fahrstuhl für das Fahrstuhl Level, sprich, wechselt das Tempo
-// Value1 >  0 : Fahrtsuhl fährt ganz normal nach unten (Tempelausgang)
+// Go down as soon as the player steps on it
+// Value1 == 0 : Elevator for the elevator level, i.e. changes pace
+// Value1 > 0 : Passover heads down normally (temple exit)
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Fahrstuhl.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFahrstuhl::GegnerFahrstuhl(int Wert1, int Wert2, bool Light) {
@@ -35,14 +35,14 @@ GegnerFahrstuhl::GegnerFahrstuhl(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerFahrstuhl::DoDraw() {
     DirectGraphics.SetFilterMode(true);
     const float liftY = g_Fahrstuhl_yPos >= 0.0f ? g_Fahrstuhl_yPos : yPos;
 
-    // Schatten rendern
+    // Shadow rendering
     float l = liftY - TileEngine.YOffset - 80.0f;
     pGegnerGrafix[GegnerArt]->RenderSpriteScaled(
         xPos - TileEngine.XOffset - 10.0f,
@@ -53,21 +53,21 @@ void GegnerFahrstuhl::DoDraw() {
 
     DirectGraphics.SetFilterMode(false);
 
-    // Fahrstuhl rendern
+    // Elevator rendering
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                            liftY - TileEngine.YOffset, AnimPhase,
                                            0xFFFFFFFF);
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFahrstuhl::DoKI() {
     if (Value1 == 0)
         TileEngine.XOffset = xPos + 200 - 320.0f;
 
-    // Feststellen ob der Hurri auf dem Fahrstuhl steht
+    // Determine if the Hurrican is on the elevator
     PlattformTest(GegnerRect[GegnerArt]);
 
     if (Handlung != GEGNER::FALLEN) {
@@ -91,18 +91,18 @@ void GegnerFahrstuhl::DoKI() {
         }
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        // Warten auf den Hurri =)
+        // Waiting for the Hurrican =
         case GEGNER::STEHEN: {
         } break;
 
-        // Fahrstuhl fährt nach unten
+        // Elevator goes down
         case GEGNER::FALLEN: {
             if (Value1 == 0)
                 TileEngine.NewYOffset = yPos - 320.0f - g_Fahrstuhl_Offset;
 
-            // Spieler "auf" den Fahrstuhl setzen
+            // Players "put on" the elevator
             if (Value1 != 0) {
                 for (int p = 0; p < NUMPLAYERS; p++) {
                     if (!CoopPlayerReady(Player[p]))
@@ -119,13 +119,13 @@ void GegnerFahrstuhl::DoKI() {
                 new_ySpeed = Player[0].AutoScrollspeed;
             }
 
-            // Speed angleichen
+            // Adjusting speed
             if (ySpeed < new_ySpeed)
                 ySpeed += Timer.sync(0.3f);
             if (ySpeed > new_ySpeed)
                 ySpeed -= Timer.sync(0.3f);
 
-            // Funken sprühen
+            // Spraying sparks
             static float sparkcount = 0.0f;
 
             sparkcount -= Timer.sync(1.0f);
@@ -152,7 +152,7 @@ void GegnerFahrstuhl::DoKI() {
             break;
     }  // switch
 
-    // Endposition erreicht ? Dann explodieren (nur im Fahrstuhllevel)
+    // Then explode (only in the elevator level)
     //
     if (Value1 == 0 && yPos >= Value2)
         Energy = 0.0f;
@@ -165,7 +165,7 @@ void GegnerFahrstuhl::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Fahrstuhl explodiert
+// Elevator Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerFahrstuhl::GegnerExplode() {
@@ -191,7 +191,7 @@ void GegnerFahrstuhl::GegnerExplode() {
 
     TileEngine.Zustand = TileStateEnum::SCROLLBAR;
 
-    // Spieler springt ab
+    // The player jumps off
     //
     for (int p = 0; p < NUMPLAYERS; p++) {
         if (!CoopPlayerReady(Player[p]))

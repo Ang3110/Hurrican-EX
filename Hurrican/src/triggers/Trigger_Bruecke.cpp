@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Die Hängebrücke
+// The suspension bridge
 //
-// Ein Teil der Brücke
-// Hängt je nach Abstand zum Spieler oder einem Objekt unterschiedlich weit runter
+// Part of the Bridge
+// Depends on the distance to the player or an object differently down
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Bruecke.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerBruecke::GegnerBruecke(int Wert1, int Wert2, bool Light) {
@@ -25,7 +25,7 @@ GegnerBruecke::GegnerBruecke(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bruecke KI"
+// Bridge movement
 // --------------------------------------------------------------------------------------
 
 void GegnerBruecke::DoKI() {
@@ -70,7 +70,7 @@ void GegnerBruecke::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Bruecke explodiert (nicht)
+// Bruecke Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerBruecke::GegnerExplode() {}

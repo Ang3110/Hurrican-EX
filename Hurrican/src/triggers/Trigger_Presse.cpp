@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Stahlpresse
+// The steel press
 //
-// Bewegt sich mit Value1 als y-Speed hinunter
-// und wartet dann solange wie es Value2 angibt
+// Moves down with Value1 as y-speed and then waits as long as it indicates Value2
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Presse.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerPresse::GegnerPresse(int Wert1, int Wert2, bool Light) {
@@ -25,20 +24,20 @@ GegnerPresse::GegnerPresse(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Bewegungs KI
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerPresse::DoKI() {
-    // Ja nach Handlung richtig verhalten
+    // Behavioural right after action
     switch (Handlung) {
-        // Pressen (während der Wehen ...)
+        // Contraction during spawning
         case GEGNER::LAUFEN: {
-            // Am Boden ? Dann aufstampfen und wieder nach oben fahren
+            // On the ground? Then pound up and go back up again.
             if (ySpeed > 0.0f &&
                 (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_GEGNERWAND || blocku & BLOCKWERT_WAND)) {
                 ySpeed = -static_cast<float>(Value2) / 2;
 
-                // Staub erzeugen
+                // Dust production
                 for (int i = 0; i < 8; i++)
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(i * 10), yPos + 244.0f, SMOKE);
 
@@ -46,7 +45,7 @@ void GegnerPresse::DoKI() {
                     SoundManager.PlayWave(100, 128, 11025, SOUND::PRESSE);
             }
 
-            // An der Decke angekommen ? Dann warten
+            // Arriving at the ceiling? Then wait
             if (blocko & BLOCKWERT_WAND) {
                 Handlung = GEGNER::STEHEN;
                 AnimCount = static_cast<float>(Value2);
@@ -55,9 +54,9 @@ void GegnerPresse::DoKI() {
 
         } break;
 
-        // Warten
+        // Wait
         case GEGNER::STEHEN: {
-            // Wieder nach unten fahren
+            // Drive back down again
             AnimCount -= Timer.sync(1.0f);
 
             if (AnimCount <= 0.0f) {
@@ -78,7 +77,7 @@ void GegnerPresse::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Presse explodiert (geht ja garnich *g*)
+// Press explodes (goes garnich *g*)
 // --------------------------------------------------------------------------------------
 
 void GegnerPresse::GegnerExplode() {}

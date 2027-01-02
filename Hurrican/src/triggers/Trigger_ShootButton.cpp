@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Der Button für die Shootplattform
+// The button for the shoot platform
 //
-// Ein Button, der bei Beschuss eine ShootPlattform nach oben befördert
-// je länger man schiesst, um so mehr beschleunigt die Plattform
+// A button that moves a shooting platform up when fired the longer you shoot, the more it accelerates the
+// platform
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_ShootButton.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerShootButton::GegnerShootButton(GegnerClass *Plattform) {
@@ -29,18 +29,18 @@ GegnerShootButton::GegnerShootButton(GegnerClass *Plattform) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerShootButton::DoDraw() {
-    // Button rendern
+    // Render button
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                            yPos - TileEngine.YOffset, AnimPhase,
                                            0xFFFFFFFF);
 }
 
 // --------------------------------------------------------------------------------------
-// ShootButton KI
+// ShootButton
 // --------------------------------------------------------------------------------------
 
 void GegnerShootButton::DoKI() {
@@ -56,7 +56,7 @@ void GegnerShootButton::DoKI() {
         if (Player[p].LightningButtonContact(*this) >= 0.0f) {
             RegisterHit(&Player[p]);
             if (!SoundManager.WaveIsPlaying(SOUND::HIT + HitSound))
-                SoundManager.PlayWave(100, 128, 21000 + GetRandom(1000), SOUND::HIT + HitSound);
+                SoundManager.PlayWave(100, 128, 21000 + SDL_rand(1000), SOUND::HIT + HitSound);
             powered = true;
         }
     }
@@ -66,7 +66,7 @@ void GegnerShootButton::DoKI() {
 
         pPlattForm->Value2 = 1;
 
-        // Flamme ausgeben
+        // Emitting flame
         //
         SmokeCount -= Timer.sync(1.0f);
         if (SmokeCount <= 0.0f) {
@@ -85,7 +85,7 @@ void GegnerShootButton::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// ShootButton explodiert (nicht)
+// ShootButton Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerShootButton::GegnerExplode() {}

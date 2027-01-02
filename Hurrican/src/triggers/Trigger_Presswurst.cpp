@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Presswurst
+// The press sausage
 //
-// Kommt runter, zermatscht den Hurrican und pflanzt Spinnen
-// und wartet dann solange wie es Value2 angibt
+// Come down, smother the Hurrican and plant spiders and wait as long as Value2 says
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Presswurst.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerPresswurst::GegnerPresswurst(int Wert1, int Wert2, bool Light) {
@@ -29,11 +28,11 @@ GegnerPresswurst::GegnerPresswurst(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerPresswurst::DoDraw() {
-    // rendern
+    // Render
     //
     int size = static_cast<int>(oldy - yPos) + GegnerRect[GegnerArt].top;
     pGegnerGrafix[GegnerArt]->SetRect(0, size, 185, 357);
@@ -42,11 +41,11 @@ void GegnerPresswurst::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Bewegungs KI
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerPresswurst::DoKI() {
-    // Spieler kann von unten nicht durchspringen
+    // Player cannot jump from below
     //
     for (int p = 0; p < NUMPLAYERS; p++)
         if (SpriteCollision(Player[p].xpos, Player[p].ypos, Player[p].CollideRect, xPos, yPos, GegnerRect[GegnerArt]) ==
@@ -54,19 +53,19 @@ void GegnerPresswurst::DoKI() {
             yPos < Player[p].ypos && Player[p].yspeed < 0.0f)
             Player[p].yspeed *= -0.25f;
 
-    // Kollisionsrechteck fürs Wegschieben
+    // Collision rectangle for pushing away
     GegnerRect[GegnerArt].top = 0;
     Wegschieben(GegnerRect[GegnerArt], 0.0f);
 
-    // Kollisionsrechteck für das Unterteil
+    // Collision rectangle for the lower part
     GegnerRect[GegnerArt].top = 251;
 
     blocko = TileEngine.BlockOben(xPos, yPos, yPosOld, yPosOld, GegnerRect[GegnerArt]);
     blocku = TileEngine.BlockUntenNormal(xPos, yPos, yPosOld, yPosOld, GegnerRect[GegnerArt]);
 
-    // Ja nach Handlung richtig verhalten
+    // Behavioural right after action
     switch (Handlung) {
-        // Am Anfang einmal initialisieren
+        // Initialize at the beginning
         case GEGNER::INIT: {
             yPos -= GegnerRect[GegnerArt].top;
             oldy = yPos;
@@ -74,7 +73,7 @@ void GegnerPresswurst::DoKI() {
 
         } break;
 
-        // Auf Spieler warten
+        // Waiting for players
         case GEGNER::INIT2: {
             for (int p = 0; p < NUMPLAYERS; p++)
                 if (Player[p].ypos > yPos && PlayerAbstandHoriz(&Player[p]) < 200 &&
@@ -90,19 +89,19 @@ void GegnerPresswurst::DoKI() {
                 }
         } break;
 
-        // Pressen
+        // Presses
         case GEGNER::LAUFEN: {
-            // Spieler beim Runterfallen berührt? Dann stirbt er leider ;)
+            // Player touched when he fell? then unfortunately he dies ;
             //
             for (int p = 0; p < NUMPLAYERS; p++)
                 if (SpriteCollision(Player[p].xpos, Player[p].ypos, Player[p].CollideRect, xPos, yPos,
                                     GegnerRect[GegnerArt]) == true &&
                     Player[p].ypos > yPos) {
-                    // wenn er steht, dann gleich zerquetschen
+                    // When he stands, then squash it.
                     if (Player[p].Handlung != PlayerActionEnum::SPRINGEN)
                         Player[p].DamagePlayer(500.0f);
 
-                    // wenn er springt, dann runterdrücken
+                    // When he jumps, push down.
                     else {
                         // pPlayer->yspeed = 0.0f;
                         // pPlayer->yadd = 0.0f;
@@ -110,9 +109,9 @@ void GegnerPresswurst::DoKI() {
                     }
                 }
 
-            // Am Boden ? Dann Partikel erzeugen und zum "Produzieren" wechseln
+            // Then create particles and switch to "producing"
             if (ySpeed > 0.0f && (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_GEGNERWAND)) {
-                // Spieler beim Runterfallen berührt? Dann stirbt er leider ;)
+                // Player touched when he fell? then unfortunately he dies ;
                 //
                 for (int p = 0; p < NUMPLAYERS; p++)
                     if (SpriteCollision(Player[p].xpos, Player[p].ypos, Player[p].CollideRect, xPos, yPos,
@@ -138,7 +137,7 @@ void GegnerPresswurst::DoKI() {
                 Handlung = GEGNER::SPECIAL;
             }
 
-            // An der Decke ? Dann wieder in den Wartezustand setzen
+            // On the ceiling? Then put it back to waiting.
             if (ySpeed < 0.0f && (blocko & BLOCKWERT_WAND || blocko & BLOCKWERT_GEGNERWAND)) {
                 ySpeed = 0.0f;
                 yAcc = 0.0f;
@@ -148,7 +147,7 @@ void GegnerPresswurst::DoKI() {
 
         } break;
 
-        // Presse wartet unten und spuckt dann Dampf
+        // Press waits below and then spits steam
         case GEGNER::SPECIAL: {
             SmokeCount -= Timer.sync(1.0f);
 
@@ -162,9 +161,9 @@ void GegnerPresswurst::DoKI() {
             }
         } break;
 
-        // Presse dampft
+        // Press steaming
         case GEGNER::SPECIAL2: {
-            // rauchen lassen
+            // Smoking
             SmokeCount -= Timer.sync(1.0f);
             if (SmokeCount <= 0.0f) {
                 SmokeCount = 0.2f;
@@ -173,15 +172,15 @@ void GegnerPresswurst::DoKI() {
                 PartikelSystem.PushPartikel(xPos + 135.0f, yPos + 300.0f, SMOKE3_RU);
             }
 
-            // Spinne spawnen
+            // Spider spawns
             AnimCount -= Timer.sync(1.0f);
             if (AnimCount < 0.0f) {
-                // Spinne spawnen
+                // Spider spawns
                 Gegner.PushGegner(xPos + 60.0f,
                                   yPos + 357.0f - GegnerRect[SPIDERBOMB].bottom,
                                   SPIDERBOMB, 0, 0, false, true);
 
-                // wieder hochfahren
+                // restarting
                 Handlung = GEGNER::LAUFEN;
                 ySpeed = -15.0f;
                 yAcc = 0.2f;
@@ -197,7 +196,7 @@ void GegnerPresswurst::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Presswurst explodiert (geht ja garnich *g*)
+// Press sausage exploded (goes garnish *g*)
 // --------------------------------------------------------------------------------------
 
 void GegnerPresswurst::GegnerExplode() {}

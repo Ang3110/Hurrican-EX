@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Vertikale Schleuse
+// Vertical lock
 //
-// Blockiert das Level
+// Blocking the level
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_SchleuseV.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchleuseV::GegnerSchleuseV(int Wert1, int Wert2, bool Light) {
@@ -30,19 +30,19 @@ void GegnerSchleuseV::DoKI() {
     Energy = 100;
     DamageTaken = 0.0f;
 
-    // Testen, ob der Spieler die Schleuse berührt hat
+    // Test whether the player has touched the lock
     //
     for (int p = 0; p < NUMPLAYERS; p++)
         if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos, Player[p].CollideRect) ==
             true) {
-            // Spieler wegschieben
+            // Pushing players away
             if (Player[p].xpos < xPos)
                 Player[p].xpos = xPos + GegnerRect[GegnerArt].left - Player[p].CollideRect.right;
             if (Player[p].xpos > xPos)
                 Player[p].xpos = xPos + GegnerRect[GegnerArt].right - Player[p].CollideRect.left;
         }
 
-    // Testen, ob ein Gegner die Schleuse berührt hat
+    // Test whether an enemy has touched the lock
     for (auto& pEnemy: Gegner.enemies)
     {
         if (pEnemy->Active &&
@@ -56,7 +56,7 @@ void GegnerSchleuseV::DoKI() {
     }
 
     switch (Handlung) {
-        // Schleuse wird geöffnet
+        // Lock opens
         //
         case GEGNER::OEFFNEN: {
             Handlung = GEGNER::LAUFEN;
@@ -67,7 +67,7 @@ void GegnerSchleuseV::DoKI() {
                 SoundManager.PlayWave(100, 128, 11025, SOUND::DOOR);
         } break;
 
-        // Schleuse öffnet sich
+        // Lock opens
         //
         case GEGNER::LAUFEN: {
             if (ySpeed < -5.0f) {
@@ -75,7 +75,7 @@ void GegnerSchleuseV::DoKI() {
                 yAcc = 0.0f;
             }
 
-            // Ganz geöffnet?
+            // Wholly open?
             if (yPos < static_cast<float>(Value1) - 201.0f) {
                 ySpeed = 0.0f;
                 yAcc = 0.0f;
@@ -88,7 +88,7 @@ void GegnerSchleuseV::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// SchleuseV explodiert
+// LockV exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleuseV::GegnerExplode() {}

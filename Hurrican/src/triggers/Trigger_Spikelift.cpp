@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Der Spikelift
+// The Spikelift
 //
-// Fährt dem Hurri hinterher, sobald dieser oberhalb ist
-// Er kann zwar drauf stehen, verliert dabei aber enorm viel energie
+// Follow the Hurrican as soon as it is above
+// He can stand on it, but loses an enormous amount of energy
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Spikelift.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSpikelift::GegnerSpikelift(int Wert1, int Wert2, bool Light) {
@@ -26,16 +26,16 @@ GegnerSpikelift::GegnerSpikelift(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Drawfuktion
+// Own Drawfuction
 // --------------------------------------------------------------------------------------
 
 void GegnerSpikelift::DoDraw() {
-    // Unterteil rendern
+    // Subpart rendering
     //
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                            yPos - TileEngine.YOffset + 40.0f, 1, 0xFFFFFFFF);
 
-    // Oberteil (Spikes) rendern
+    // Upper (Spikes) rendering
     if (Value1 == 0)
         pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                                yPos - TileEngine.YOffset, 0, 0xFFFFFFFF);
@@ -47,21 +47,21 @@ void GegnerSpikelift::DoDraw() {
 
 void GegnerSpikelift::DoKI() {
 #if 0  // PICKLE was turned off by comments, this is cleaner
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung)
     {
     // init
     case GEGNER::INIT:
     {
-        // ypos merken
+        // Remember ypos
         oldypos = yPos;
 
-        // Auf hurri warten?
+        // Waiting for Hurrican?
         if (Value1 == 0)
             Handlung = GEGNER::STEHEN;
 
-        // oder "runterdrückbar sein"
+        // or can be pressed down
         else
         {
             yAcc = -1.0f;
@@ -70,7 +70,7 @@ void GegnerSpikelift::DoKI() {
     }
     break;
 
-    // warten, bis der hurri oben drüber ist
+    // Wait until the hurri is over it
     case GEGNER::STEHEN:
     {
         if (PlayerAbstandHoriz() < 200 &&
@@ -86,28 +86,28 @@ void GegnerSpikelift::DoKI() {
 
     case GEGNER::LAUFEN:
     {
-        // nach oben fahren
+        // Driving upwards
         if (ySpeed < - 7.0f)
             ySpeed = -7.0f;
 
-        // Hurri eingeklemmt, dann anhalten
+        // Hurrican trapped, then stop
         if (pPlayer->AufPlattform == this &&
                 TileEngine.BlockOben(pPlayer->xpos,	 pPlayer->ypos,
                                        pPlayer->xposold, pPlayer->yposold,
                                        pPlayer->CollideRect) & BLOCKWERT_WAND)
             ySpeed = 0.0f;
 
-        // Hurri draufgehopst, dann nach unten abstoßen
+        // Hurrican jumped on, then pushed down
         if (pPlayer->AufPlattform != this)
         {
             PlattformTest(GegnerRect[GegnerArt]);
 
-            // jetzt drauf?
+            // Now on it?
             if (pPlayer->AufPlattform == this)
                 ySpeed = 7.0f;
         }
 
-        // Nicht höher als Startpunkt fahren?
+        // Do not go higher than the starting point?
         if (Value1 != 0 &&
                 yPos < oldypos)
             yPos = oldypos;
@@ -116,19 +116,19 @@ void GegnerSpikelift::DoKI() {
     break;
     }
 
-    // Als Plattform dienen
+    // Serving as a platform
     PlattformTest(GegnerRect[GegnerArt]);
 
-    // Kollision?
+    // Collision?
     GegnerRect[GegnerArt].top = 10;
 
     if (pPlayer->ypos < yPos)
         TestDamagePlayers(Timer.sync(20.0f));
 
-    // Wieder normale Collision Box
+    // Normal Collision Box
     GegnerRect[GegnerArt].top = 40;
 
-    // von Unten dagegen gesprungen
+    // Jumped from below.
     if (pPlayer->ypos      > yPos      &&
             pPlayer->yspeed    < 0.0f      &&
             pPlayer->ypos + 80 > yPos + 40 &&
@@ -158,7 +158,7 @@ void GegnerSpikelift::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Spikelift explodiert (nicht)
+// Spikelift Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerSpikelift::GegnerExplode() {}

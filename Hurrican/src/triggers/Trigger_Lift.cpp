@@ -1,17 +1,17 @@
 // --------------------------------------------------------------------------------------
-// Der Lift
+// The lift
 //
-// Fährt nach oben, sobald der Hurri draufsteht, und explodiert, wenn der Countdown
-// abgelaufen ist, oder wenn der Hurri runterspringt
-// Value1 gibt an, wie schnell der Countdown runterzählt
-// Value2 speichert die Ursprungs y-Position
+// Ride up as soon as the Hurrican is on it and explode when the countdown has expired or when the Hurrican
+// jumps down
+// Value1 indicates how fast the countdown counts down
+// Value2 stores the origin y position
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Lift.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerLift::GegnerLift(int Wert1, int Wert2, bool Light) {
@@ -28,21 +28,21 @@ GegnerLift::GegnerLift(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerLift::DoKI() {
     BlickRichtung = DirectionEnum::LINKS;
 
-    // Animieren
-    if (AnimEnde > 0)  // Soll überhaupt animiert werden ?
+    // Animate
+    if (AnimEnde > 0)  // Should I be animated at all?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
             {
                 for (int i = 0; i < 10; i++)
                     PartikelSystem.PushPartikel(xPos - 30.0f + static_cast<float>(GetRandom(80)),
@@ -59,15 +59,15 @@ void GegnerLift::DoKI() {
                     if (Player[p].AufPlattform == this)
                         Player[p].AufPlattform = nullptr;
 
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
             }
         }
-    }  // animieren
+    }  // Animate
 
     PlattformTest(GegnerRect[GegnerArt]);
 
     switch (Handlung) {
-        // Lift wartet auf den Hurri
+        // Lift waiting for the Hurrican
         case GEGNER::STEHEN: {
             Value2 = static_cast<int>(yPos);
 
@@ -82,7 +82,7 @@ void GegnerLift::DoKI() {
                 }
         } break;
 
-        // Lift fährt nach oben
+        // Lift goes up
         case GEGNER::LAUFEN: {
             // Max Speed
             if (ySpeed < -30.0f) {
@@ -94,7 +94,7 @@ void GegnerLift::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Lift explodiert (nicht)
+// Lift Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerLift::GegnerExplode() {}

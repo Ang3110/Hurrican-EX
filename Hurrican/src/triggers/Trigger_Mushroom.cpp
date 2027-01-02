@@ -1,21 +1,21 @@
 // --------------------------------------------------------------------------------------
-// Der Pilzkopp
+// The Mushroom Couple
 //
-// Kann vom Hurri als Trampolin benutzt werden
+// Can be used by the Hurrican as a trampoline
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Mushroom.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerMushroom::GegnerMushroom(int Wert1, int Wert2, bool Light) {
     Handlung = GEGNER::STEHEN;
     BlickRichtung = DirectionEnum::LINKS;
     Energy = 100;
-    Value1 = Wert1;  // yPos der Plattform
+    Value1 = Wert1;  // yPos of the platform
     Value2 = Wert2;
     ChangeLight = Light;
     Destroyable = false;
@@ -26,11 +26,11 @@ GegnerMushroom::GegnerMushroom(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerMushroom::DoDraw() {
-    // Mushroom rendern
+    // Mushroom rendering
     //
     pGegnerGrafix[GegnerArt]->RenderSpriteScaled(xPos - TileEngine.XOffset,
                                                  yPos - TileEngine.YOffset + (61.0f - ySize) * 2.0f,
@@ -38,7 +38,7 @@ void GegnerMushroom::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler springt ab
+// The player jumps off
 // --------------------------------------------------------------------------------------
 
 void GegnerMushroom::PlayerJumps(PlayerClass *pPlayer) {
@@ -57,7 +57,7 @@ void GegnerMushroom::PlayerJumps(PlayerClass *pPlayer) {
 }
 
 // --------------------------------------------------------------------------------------
-// Mushroom KI
+// Mushroom AI
 // --------------------------------------------------------------------------------------
 
 void GegnerMushroom::DoKI() {
@@ -65,7 +65,7 @@ void GegnerMushroom::DoKI() {
 
     switch (Handlung) {
         case GEGNER::STEHEN: {
-            // Pilz wieder vergrößern
+            // Enlarge the fungus again
             ySize += Timer.sync(10.0f);
             if (ySize > 61.0f)
                 ySize = 61.0f;
@@ -78,14 +78,14 @@ void GegnerMushroom::DoKI() {
         } break;
 
         case GEGNER::SPRINGEN: {
-            // Pilz verkleinern
+            // Reduce fungus
             ySize -= Timer.sync(20.0f);
             if (ySize < 55.0f)
                 ySize = 55.0f;
 
             count -= Timer.sync(1.0f);
 
-            // Keiner mehr drauf? Dann wieder normalzustand
+            // No one on it anymore? Then back to normal
             bool beideweg = true;
             for (int p = 0; p < NUMPLAYERS; p++)
                 if (Player[p].AufPlattform == this)
@@ -100,7 +100,7 @@ void GegnerMushroom::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Mushroom explodiert (nicht)
+// Mushroom Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerMushroom::GegnerExplode() {}

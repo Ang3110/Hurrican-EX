@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Die große schwebende Plattform, die sich dreht, wenn man draufhopst
+// The big floating platform that spins when you jump on it
 //
-// Geht ein Stück nach unten, wenn der Hurri draufhopst
-// Je schneller die Fallgeschwindigkeit beim aufkommen, desto weiter geht sie nach unten
+// Goes down a bit when the Hurrican jumps on it
+// The faster the fall velocity comes up, the further it goes down.
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Floating3.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFloating3::GegnerFloating3(int Wert1, int Wert2, bool Light) {
@@ -31,18 +31,18 @@ GegnerFloating3::GegnerFloating3(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Drawfunktion
+// Own draw function
 // --------------------------------------------------------------------------------------
 
 void GegnerFloating3::DoDraw() {
-    // Standfläche rendern
+    // Ground level renderers
     //
     pGegnerGrafix[GegnerArt]->itsRect = pGegnerGrafix[GegnerArt]->itsPreCalcedRects[0];
     pGegnerGrafix[GegnerArt]->RenderSpriteRotatedOffset(xPos - TileEngine.XOffset,
                                                         yPos - TileEngine.YOffset, winkel, 0.0f,
                                                         -6.0f, 0xFFFFFFFF);
 
-    // Mittelteil rendern
+    // Central part rendering
     //
     pGegnerGrafix[GegnerArt]->itsRect = pGegnerGrafix[GegnerArt]->itsPreCalcedRects[1];
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
@@ -50,7 +50,7 @@ void GegnerFloating3::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Floating3 KI
+// Floating 3
 // --------------------------------------------------------------------------------------
 
 void GegnerFloating3::DoKI() {
@@ -68,13 +68,13 @@ void GegnerFloating3::DoKI() {
                 }
             }
 
-            // Spieler war drauf? Dann Counter hochzählen, dass die Plattform sich bald dreht
+            // Then count up counter that the platform will soon spin
             if (turncount > 0.0f)
                 turncount += Timer.sync(1.0f);
 
-            // drehen? -> Spieler fällt runter
+            // Turn? -> Player falls down
             if (turncount > 8.0f) {
-                // Noch drauf? Dann nochmal Drehrichtung rausfinden
+                // Then find out the direction of rotation.
                 for (int p = 0; p < NUMPLAYERS; p++) {
                     if (Player[p].AufPlattform == this) {
                         if (Player[p].xpos + 35 < xPos + 50)
@@ -89,7 +89,7 @@ void GegnerFloating3::DoKI() {
             }
         } break;
 
-        // plattform dreht sich
+        // The platform is turning
         case GEGNER::DREHEN: {
             winkel += Timer.sync(25.0f * drehdir);
 
@@ -100,7 +100,7 @@ void GegnerFloating3::DoKI() {
         } break;
     }
 
-    // Plattform wieder an Ausgangspos ?
+    // Platform back at starting point?
     //
     if (ySpeed < 0.0f && static_cast<int>(yPos) <= Value2) {
         ySpeed = 0.0f;
@@ -108,11 +108,11 @@ void GegnerFloating3::DoKI() {
         yPos = static_cast<float>(Value2);
     }
 
-    // Counter für Partikel runterzählen
+    // Counter for particle counting down
     //
     AnimCount -= Timer.sync(1.0f);
 
-    // Partikel erzeugen und counter wieder hochsetzen
+    // Create particles and counter-reset them
     //
     if (AnimCount <= 0.0f) {
         AnimCount = 0.15f;
@@ -123,7 +123,7 @@ void GegnerFloating3::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Floating3 explodiert (nicht)
+// Floating3 Explodes (Doesn't)
 // --------------------------------------------------------------------------------------
 
 void GegnerFloating3::GegnerExplode() {}

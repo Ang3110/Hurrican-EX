@@ -11,9 +11,9 @@ class GegnerEndLevel : public GegnerClass {
   public:
     GegnerEndLevel(int Wert1,
                    int Wert2, bool Light, int edge);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner
-    // eigenen kleinen KI bewegen
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update movement using
+    // this enemy's AI
 };
 
 #endif

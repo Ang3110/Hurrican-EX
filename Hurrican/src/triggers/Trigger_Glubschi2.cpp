@@ -1,21 +1,21 @@
 // --------------------------------------------------------------------------------------
-// Das Glubschauge 2
+// The Glubschauge 2
 //
-// Hängt nur rum und schaut dem Hurri nach (Value1 == 0) oder schaut sich langsam um (Value1 == 1)
+// Just hang out and look up the Hurrican (value1 == 0) or slowly look around (value1 == 1)
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Glubschi2.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerGlubschi2::GegnerGlubschi2(int Wert1, int Wert2, bool Light) {
     Handlung = GEGNER::STEHEN;
     BlickRichtung = DirectionEnum::LINKS;
     Energy = 100;
-    Value1 = Wert1;  // yPos der Plattform
+    Value1 = Wert1;  // yPos of the platform
     Value2 = Wert2;
     ChangeLight = Light;
     Destroyable = false;
@@ -26,13 +26,13 @@ GegnerGlubschi2::GegnerGlubschi2(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerGlubschi2::DoDraw() {
     BlickRichtung = DirectionEnum::LINKS;
 
-    // Je nach horizontalem Spielerabstand richtige Animationsphase setzen
+    // Set the right animation phase depending on the horizontal player distance
     //
     int anim = 0;
 
@@ -47,12 +47,12 @@ void GegnerGlubschi2::DoDraw() {
         AnimPhase = anim;
     }
 
-    // Glubschi rendern
+    // Glubschi rendering
     //
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                            yPos - TileEngine.YOffset, AnimPhase, 0xFFFFFFFF);
 
-    // Corona rendern
+    // Corona rendering
     //
     DirectGraphics.SetAdditiveMode();
     Projectiles.LavaFlare.RenderSpriteScaledRotated(
@@ -62,17 +62,17 @@ void GegnerGlubschi2::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Glubschi KI
+// Glubschi behavior
 // --------------------------------------------------------------------------------------
 
 void GegnerGlubschi2::DoKI() {
-    // Corona rotieren
+    // Corona rotate
     rot += Timer.sync(rotspeed);
     clampAngle(rot);
 }
 
 // --------------------------------------------------------------------------------------
-// Glubschi explodiert (nicht)
+// Glubschi Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerGlubschi2::GegnerExplode() {}

@@ -1,16 +1,16 @@
 // --------------------------------------------------------------------------------------
-// Der Fade Music Trigger
+// The Fade Music Trigger
 //
-// Fadet die Level-Musik ein oder aus
-// Value1 : 0 = ausfaden, 1 = einfaden
-// Value2 : Abstand zum Spieler, ab welchem der Trigger aktiviert wird
+// Fade the stage theme in or out
+// Value1 : 0 = fade, 1 = Fade in
+// Value2 : Distance to the player from which the trigger is activated
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_FadeMusic.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFadeMusic::GegnerFadeMusic(int Wert1, int Wert2, bool Light) {
@@ -24,40 +24,40 @@ GegnerFadeMusic::GegnerFadeMusic(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFadeMusic::DoKI() {
-    // Ist der Trigger nahe genug am Spieler, dass er aktiviert wird ?
+    // Is the trigger close enough to the player that it is activated?
     if (PlayerAbstand() <= 150) {
-        // Musik Ausfaden
+        // Music Excerpt
         if (Value1 == 0) {
-            // Spielt die Levelmusik überhaupt oder fadet nicht (oder ein) ?
+            // Does the level music play at all or does not fade (or fade)?
             // DKS - No need to check for this, overhauled sound manager:
             // if (MUSIC::IsPlaying(SoundManager.its_Songs[MUSIC::STAGEMUSIC]->SongData))// &&
             // SoundManager.its_Songs[MUSIC::STAGEMUSIC]->FadingVolume >= 0.0f)
             SoundManager.FadeSong(MUSIC::STAGEMUSIC, -1.0f, 0, true);
         }
 
-        // Musik Einfaden
+        // Music monofilament
         if (Value1 == 1) {
-            // Ist die LevelMusik aus oder fadet nicht schon oder gerade aus ?
+            // Is the level music off or is it not already fade or just out?
             // DKS - No need to check for this, overhauled sound manager:
             // if (FMUSIC::GetPaused(SoundManager.its_Songs[MUSIC::STAGEMUSIC]->SongData)) //&&
             // SoundManager.its_Songs[MUSIC::STAGEMUSIC]->FadingVolume <= 0.0f)
             SoundManager.FadeSong(MUSIC::STAGEMUSIC, 1.0f, 100, true);
         }
 
-        // SoundTrigger Ausfaden
+        // SoundTrigger Exploit
         if (Value1 == 2) {
-            // Ist der Sound an und fadet noch nicht ?
+            // Is the track playing without a fade?
             // if (SoundManager.its_Sounds[Value2]->FadeMode != FADEMODE_OUT)
             SoundManager.FadeWave(Value2, FadeModeEnum::OUT);
         }
 
-        // SoundTrigger Einfaden
+        // SoundTrigger Fade in
         if (Value1 == 3) {
-            // Ist der Sound aus und fadet nicht?
+            // Is the sound off and not fade?
             // if (SoundManager.its_Sounds[Value2]->FadeMode != FADEMODE_IN)
             SoundManager.FadeWave(Value2, FadeModeEnum::IN);
         }
@@ -72,7 +72,7 @@ void GegnerFadeMusic::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// FadeMusic explodiert (nicht *g*)
+// FadeMusic Explodes (not *g*)
 // --------------------------------------------------------------------------------------
 
 void GegnerFadeMusic::GegnerExplode() {}

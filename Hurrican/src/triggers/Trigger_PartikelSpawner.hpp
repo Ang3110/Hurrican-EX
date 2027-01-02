@@ -10,11 +10,11 @@ class GegnerPartikelSpawner : public GegnerClass {
 
   public:
     GegnerPartikelSpawner(int Wert1,
-                          int Wert2,  // Konstruktor
+                          int Wert2,  // Constructor
                           bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner
-    // eigenen kleinen KI bewegen
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update movement using
+    // this enemy's AI
 };
 
 #endif

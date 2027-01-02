@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Der Flammenwerfer an der Wand
+// The flamethrower on the wall
 //
-// Erzeugt die Feuerfalle
-// Value1 gibt die Richtung an, Value2 die Länge bis zur Feuerpause
+// Creates the fire trap
+// Value1 indicates the direction, Value2 the length until the ceasefire
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Feuerspucker.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFeuerspucker::GegnerFeuerspucker(int Wert1, int Wert2, bool Light) {
@@ -27,39 +27,39 @@ GegnerFeuerspucker::GegnerFeuerspucker(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFeuerspucker::DoKI() {
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        // Pausieren
+        // Pausing
         case GEGNER::STEHEN: {
             AnimCount += Timer.sync(1.0f);
 
-            // Wieder losballern ?
+            // Go balling again?
             if (AnimCount >= 20.0f) {
                 AnimCount = 0.0f;
                 Handlung = GEGNER::SCHIESSEN;
 
-                // Sound abspielen, je nach Player Abstand lauter oder leiser
+                // Play sound, louder or quieter depending on the player distance
                 SoundManager.PlayWave3D(static_cast<int>(xPos) + 20,
                                         static_cast<int>(yPos) + 20, 11025, SOUND::FEUERFALLE);
             }
         } break;
 
-        // Feuer spucken
+        // Spitting fire
         case GEGNER::SCHIESSEN: {
             AnimCount += Timer.sync(1.0f);
 
-            // Pausieren ?
+            // pause?
             if (AnimCount >= Value2) {
                 AnimCount = 0.0f;
                 Handlung = GEGNER::STEHEN;
             }
 
             if (PlayerAbstand() < 800) {
-                // Flamme erzeugen (je nach Richtung)
+                // Create flame (depending on direction)
                 ShotDelay -= Timer.sync(1.0f);
 
                 if (ShotDelay <= 0.0f) {
@@ -90,7 +90,7 @@ void GegnerFeuerspucker::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Feuerspucker explodiert
+// Fire pumper exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerFeuerspucker::GegnerExplode() {

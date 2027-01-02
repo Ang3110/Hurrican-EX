@@ -1,9 +1,8 @@
 // --------------------------------------------------------------------------------------
-// Der Tutorial Text
+// The Tutorial Text
 //
-// Befindet sich der Spieler nahe genug an dem Trigger, so wird
-// der TutorialText mit der ID "Value1" eingefadet. Ist der Spieler wieder weit genug
-// entfernt, wird dieser wieder ausgeblendet.
+// If the player is close enough to the trigger, the tutorial text with the ID "Value1" is faded in and if
+// the player is far enough away again, this is hidden again.
 // --------------------------------------------------------------------------------------
 
 #include "stdafx.hpp"
@@ -12,7 +11,7 @@
 #include "enemies/Gegner_PowerBlock.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerTutorialText::GegnerTutorialText(int Wert1, int Wert2, bool Light) {
@@ -29,7 +28,7 @@ GegnerTutorialText::GegnerTutorialText(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerTutorialText::DoKI() {
@@ -67,7 +66,7 @@ void GegnerTutorialText::DoKI() {
         Value2 = Player[0].CollectedDiamonds = 5;
     bool stillAlive = false;
     switch (Value1) {
-        // die ersten 5 Diamanten eingesammelt?
+        // The first 5 diamonds collected?
         //
         case 2:
             if (Player[0].CollectedDiamonds >= 5) {
@@ -75,7 +74,7 @@ void GegnerTutorialText::DoKI() {
             }
             break;
 
-        // die nächsten 3 Diamanten eingesammelt?
+        // The next three diamonds?
         //
         case 7:
             if (Player[0].CollectedDiamonds >= 8) {
@@ -83,11 +82,11 @@ void GegnerTutorialText::DoKI() {
             }
             break;
 
-        // die ersten drei augen plattgemacht?
+        // The first three eyes flattened?
         //
         case 9: {
             for (auto& pEnemy: Gegner.enemies) {
-                // noch mind. ein Auge am Leben=
+                // At least one eye alive.
                 //
                 if (pEnemy->GegnerArt == AUGE && pEnemy->Value2 == 99)
                     stillAlive = true;
@@ -98,7 +97,7 @@ void GegnerTutorialText::DoKI() {
             }
         } break;
 
-        // Spreadshot das erste mal aufgepowert
+        // Spreadshot Boosted for the First Time
         //
         case 10: {
             if (upgraded) {
@@ -106,21 +105,21 @@ void GegnerTutorialText::DoKI() {
             }
         } break;
 
-        // Pfeil auf Spreadshot Stufe anzeigen
+        // Show arrow on spreadshot level
         case 11: {
             HUD.ShowArrow(256, 60);
         } break;
 
-        // Pfeil auf Blitz Stufe anzeigen
+        // Show arrow to flash level
         case 15: {
             HUD.ShowArrow(351, 60);
         } break;
 
-        // ersten Powerblock angeschoßen?
+        // The first Powerblock shot?
         case 16: {
             for (auto& pEnemy: Gegner.enemies) {
                 if (pEnemy->GegnerArt == POWERBLOCK) {
-                    // angeschoßenen PowerBlock suchen
+                    // Searching for PowerBlock
                     //
                     GegnerPowerBlock *pPower = reinterpret_cast<GegnerPowerBlock *>(pEnemy.get());
 
@@ -132,18 +131,18 @@ void GegnerTutorialText::DoKI() {
             }
         } break;
 
-        // alle PowerLines gesammelt?
+        // All PowerLines collected?
         case 17: {
             if (lines >= 5)
                 Value1 = 18;
         } break;
 
-        // Pfeil auf PowerLines
+        // Arrow on PowerLines
         case 18: {
             HUD.ShowArrow(391, 60);
         } break;
 
-        // alle Granaten gesammelt?
+        // Collected all the grenades?
         case 20: {
             if (grenades >= 2) {
                 for (int p = 0; p < NUMPLAYERS; ++p)
@@ -152,18 +151,18 @@ void GegnerTutorialText::DoKI() {
             }
         } break;
 
-        // Pfeil auf Rad-Energie
+        // Arrow on wheel energy
         case 24: {
             HUD.ShowArrow(548, 70);
         } break;
 
-        // Meldung nach der Schockwaver
+        // Shockwaver message
         case 28: {
             if (usedShockwave)
                 Value1 = 29;
         } break;
 
-        // Pfeil auf Shockwave
+        // Arrow on Shockwave
         case 29: {
             HUD.ShowArrow(434, 42);
         } break;
@@ -174,7 +173,7 @@ void GegnerTutorialText::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Trigger explodiert
+// Trigger Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerTutorialText::GegnerExplode() {}

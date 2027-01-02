@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Manfred Trenz Shrine
+// The Manfred Trenz Shrine
 //
-// kniet man davor nieder, regnet es Extras
-// schiesst man darauf, regent es Steine
+// If you kneel down in front of it, if it rains extras, you shoot at it, it rains stones
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Shrine.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerShrine::GegnerShrine(int Wert1, int Wert2, bool Light) {
@@ -27,7 +26,7 @@ GegnerShrine::GegnerShrine(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerShrine::DoKI() {
@@ -39,7 +38,7 @@ void GegnerShrine::DoKI() {
         AnimCount = 0.0f;
 
     /*
-        // Drauf geschossen ? Dann Steine runterfallen lassen
+        // Shot at it? Then drop stones
         //
         if (Energy < 100.0f)
         {
@@ -47,12 +46,12 @@ void GegnerShrine::DoKI() {
 
             if (AnimCount == 0.0f)
             {
-                Gegner.PushGegner (Player[0].xpos,
+                Enemy.PushOpponent (Player[0].xpos),
                                      Player[0].ypos - 50,
                                      FALLINGROCK, 0, 0, true);
 
                 if (NUMPLAYERS == 2)
-                Gegner.PushGegner (Player[1].xpos,
+                Enemy.PushOpponent (Player[1].xpos),
                                      Player[1].ypos - 50,
                                      FALLINGROCK, 0, 0, true);
 
@@ -62,7 +61,7 @@ void GegnerShrine::DoKI() {
             }
         }
     */
-    // Spieler kniet nieder
+    // Player kneeling down
     //
     for (int p = 0; p < NUMPLAYERS; p++)
         if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos, Player[p].CollideRect) ==
@@ -87,7 +86,7 @@ void GegnerShrine::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Shrine explodiert (nicht)
+// Shrine Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerShrine::GegnerExplode() {}

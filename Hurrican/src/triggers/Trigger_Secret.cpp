@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
 // Secret Area
 //
-// Wird sie vom Spieler berührt, so wird der "Secret per Level" Counter erhöht
-// wird für die "Level-Endabrechnung/Summary Screen" benötigt
+// If it is touched by the player, the "Secret per Level" counter will be incremented for the "Level Final
+// Accounting/Summary Screen" required
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Secret.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSecret::GegnerSecret(int Wert1, int Wert2, bool Light) {
@@ -28,7 +28,7 @@ GegnerSecret::GegnerSecret(int Wert1, int Wert2, bool Light) {
 // --------------------------------------------------------------------------------------
 
 void GegnerSecret::DoKI() {
-    // Secret nicht im Bild ?
+    // Secret not in the picture?
     //
     if (!TileEngine.IsInPlayerViews(xPos, yPos, xPos + 10.0f, yPos + 10.0f, false)) {
         return;
@@ -36,7 +36,7 @@ void GegnerSecret::DoKI() {
 
     switch (Handlung) {
         case GEGNER::STEHEN: {
-            // Spieler berührt das Secret? Dann Counter erhöhen und deaktivieren
+            // Player touches the secret? then increase counter and disable
             //
             GegnerRect[GegnerArt].left = -(Value1 / 2) + 20;
             GegnerRect[GegnerArt].right = (Value1 / 2) + 20;
@@ -66,7 +66,7 @@ void GegnerSecret::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Secret explodiert (nicht)
+// Secret Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerSecret::GegnerExplode() {}

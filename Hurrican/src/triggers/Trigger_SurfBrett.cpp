@@ -1,16 +1,16 @@
 // --------------------------------------------------------------------------------------
-// Das Surfbrett
+// The surfboard
 //
-// Wird aktiviert, sobald der Spieler daraufspringt
-// Dann raste es los, der Level scrollt mit
-// Bleibt immer auf x-Höhe des Spielers
+// Activates as soon as the player jumps on it
+// Then it rests, the level scrolls with
+// Always stays at player's x-height
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_SurfBrett.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSurfBrett::GegnerSurfBrett(int Wert1, int Wert2, bool Light) {
@@ -26,7 +26,7 @@ GegnerSurfBrett::GegnerSurfBrett(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "SurfBrett KI"
+// SurfBrett KI
 // --------------------------------------------------------------------------------------
 
 void GegnerSurfBrett::DoKI() {
@@ -34,26 +34,26 @@ void GegnerSurfBrett::DoKI() {
     SimpleAnimation();
     BlickRichtung	= DirectionEnum::LINKS;
 
-    // Testen, ob der Spieler den Sack berührt hat
+    // Check for contact with the player
     //
     PlattformTest(GegnerRect[GegnerArt]);
 
-    // LevelMusik beeinflussen ?
-    // Denn in stage xx geht die Musik erst los, wenn der Spieler auf das SurfBrett springt !
+    // Influence level music?
+    // Because in stage xx the music only starts when the player jumps on the SurfBrett!
     //
     if (MUSIC::IsPlaying(SoundManager.its_Songs[MUSIC::STAGEMUSIC]->SongData))
         SoundManager.StopSong(MUSIC::STAGEMUSIC, true);
 
-    // Draufgesprungen, dann gehts los
+    // Jump up, then go.
     //
     if (pPlayer->AufPlattform == this &&
-        Handlung == GEGNER::STEHEN)
+        Action == GEGNER:STEHEN
     {
         Handlung = GEGNER::LAUFEN;
         pPlayer->Handlung = SURFEN;
         TileEngine.ScrollLevel (xPos - 150, yPos - 350,  ZUSTAND_SCROLLTOLOCK);
 
-        // Kurz abgehen
+        // Shortly leaving
         //
         yPos = float (Value1);
         pPlayer->JumpedOnSurfboard = true;
@@ -61,14 +61,14 @@ void GegnerSurfBrett::DoKI() {
         PartikelSystem.PushPartikel (xPos - 20, yPos - 20, EXPLOSION_MEDIUM2);
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung)
     {
-        // Auf den Hurri warten
+        // Wait for Hurrican
         //
-        case GEGNER::STEHEN:
+        case GEGNER:STEHEN:
         {
-            // schaukeln lassen
+            // Letting the swings
             //
             if (int (yPos) <= Value1) yAcc =  0.25f;
             if (int (yPos) >  Value1) yAcc = -0.25f;
@@ -79,19 +79,19 @@ void GegnerSurfBrett::DoKI() {
 
         case GEGNER::SPRINGEN:
         {
-            // xPos an und yPos von Spielerpos angleichen
+            // Match xPos to and yPos from player pos
             //
             xPos = pPlayer->xpos;
 
             if (pPlayer->AufPlattform == this)
                 pPlayer->ypos = yPos + GegnerRect [GegnerArt].top - 64;
 
-            // wieder absenken
+            // lowering again
             if (Value2 - int (pPlayer->ypos) > 50 ||
                 pPlayer->Aktion [AKTION_JUMP] == false)
                 yAcc = 8.0f;
 
-            // Wieder gelandet
+            // Landed again
             if (int (yPos) > Value1)
             {
                 ySpeed = 0.0f;
@@ -101,9 +101,9 @@ void GegnerSurfBrett::DoKI() {
             }
         } break;
 
-        case GEGNER::LAUFEN:						// Normal fliegen und dabei ab und zu schiessen
+        case GEGNER::LAUFEN:						// Fly normally and shoot every now and then
         {
-            // schaukeln lassen
+            // Letting the swings
             //
             if (int (yPos) <= Value1) yAcc =  0.25f;
             if (int (yPos) >  Value1) yAcc = -0.25f;
@@ -111,14 +111,14 @@ void GegnerSurfBrett::DoKI() {
             if (ySpeed >  1.0f)	ySpeed =  1.0f;
             if (ySpeed < -1.0f)	ySpeed = -1.0f;
 
-            // xPos an und yPos von Spielerpos angleichen
+            // Match xPos to and yPos from player pos
             //
             xPos = pPlayer->xpos;
 
             if (pPlayer->AufPlattform == this)
                 pPlayer->ypos = yPos + GegnerRect [GegnerArt].top - 64;
 
-            // Spritzer erzeugen
+            // Producing splashes
             //
             SmokeCount -= Timer.sync(1.0f);
             if (SmokeCount < 0.0f)
@@ -131,7 +131,7 @@ void GegnerSurfBrett::DoKI() {
                     PartikelSystem.PushPartikel(xPos  + rand()%50, yPos+30, WASSERTROPFEN);
             }
 
-            // Springen
+            // Jumping
             //
             if (pPlayer->Handlung == SURFENJUMP &&
                 pPlayer->JumpPossible == true)
@@ -145,7 +145,7 @@ void GegnerSurfBrett::DoKI() {
         } break;
     }
 
-    // "Sprungschanzen" hochfahren ?
+    // Go up the jumping hills?
     if (blockr & BLOCKWERT_GEGNERWAND)
     {
         ySpeed = 0.0f;
@@ -153,10 +153,10 @@ void GegnerSurfBrett::DoKI() {
         yPos -= Timer.sync(pPlayer->xadd + pPlayer->AutoScrollspeed);
     }
 
-    // "Sprungschanzen" abspringen ?
+    // Jumping up the jumps?
     if (blockr & BLOCKWERT_WENDEPUNKT ||
-        blocku & BLOCKWERT_WENDEPUNKT ||
-        blockl & BLOCKWERT_WENDEPUNKT)
+        blocku & BLOCKWERT_WENDEPUNK ||
+        blockl & BLOCKWERT_WENDEPUNKT
     {
         ySpeed = -30.0f;
         yAcc   = 8.0f;
@@ -166,7 +166,7 @@ void GegnerSurfBrett::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// SurfBrett explodiert (nicht)
+// SurfBrett Explodes (Doesn't)
 // --------------------------------------------------------------------------------------
 
 void GegnerSurfBrett::GegnerExplode() {}

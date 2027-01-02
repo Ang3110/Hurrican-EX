@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Plattform
+// The Platform
 //
-// Fährt mit x und y Geschwindigkeit die den Values entsprechen in der Luft rum
-// und dreht an einem WendePunkt um
+// Drives at x and y speeds corresponding to the values in the air and turns around at a turning point
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Plattform.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerPlattform::GegnerPlattform(int Wert1, int Wert2, bool Light) {
@@ -27,7 +26,7 @@ GegnerPlattform::GegnerPlattform(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerPlattform::DoKI() {
@@ -36,7 +35,7 @@ void GegnerPlattform::DoKI() {
     else
         AnimPhase = 0;
 
-    // An den Wendepunkten umdrehen
+    // Turn around at turning points
 
     if (blockl & BLOCKWERT_WENDEPUNKT)
         xSpeed = static_cast<float>(Value1);
@@ -50,13 +49,13 @@ void GegnerPlattform::DoKI() {
     if (blocku & BLOCKWERT_WENDEPUNKT)
         ySpeed = -static_cast<float>(Value2);
 
-    // Spieler steht auf der Plattform
+    // The player is on the platform
     //
     PlattformTest(GegnerRect[GegnerArt]);
 }
 
 // --------------------------------------------------------------------------------------
-// Plattform explodiert
+// Platform Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerPlattform::GegnerExplode() {}

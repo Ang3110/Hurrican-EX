@@ -1,12 +1,12 @@
 // --------------------------------------------------------------------------------------
-// Der kleine Luefter
+// The Little Luefter
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_LuefterKlein.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerLuefterKlein::GegnerLuefterKlein(int Wert1, int Wert2, bool Light) {
@@ -28,7 +28,7 @@ GegnerLuefterKlein::GegnerLuefterKlein(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerLuefterKlein::DoDraw() {
@@ -38,7 +38,7 @@ void GegnerLuefterKlein::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerLuefterKlein::DoKI() {
@@ -46,6 +46,6 @@ void GegnerLuefterKlein::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// LuefterKlein explodiert
+// LuefterKlein exploded
 
 void GegnerLuefterKlein::GegnerExplode() {}

@@ -12,11 +12,11 @@ class GegnerFloating3 : public GegnerClass {
 
   public:
     GegnerFloating3(int Wert1,
-                    int Wert2,  // Konstruktor
+                    int Wert2,  // Constructor
                     bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner bewegen
-    void DoDraw() override;         // Eigene Draw Routine
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update enemies
+    void DoDraw() override;         // Own Draw Routine
 };
 
 #endif

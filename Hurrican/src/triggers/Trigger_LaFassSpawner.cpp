@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der LaFassSpawner
+// The LaFassSpawner
 //
-// Spawnt in bestimmten Abständen (Value2) das LaFass =)
+// Spawns at certain intervals (value2) the LaFass =
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_LaFassSpawner.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerLaFassSpawner::GegnerLaFassSpawner(int Wert1, int Wert2, bool Light) {
@@ -18,7 +18,7 @@ GegnerLaFassSpawner::GegnerLaFassSpawner(int Wert1, int Wert2, bool Light) {
     Value1 = Wert1;
     Value2 = Wert2;
 
-    // default wert
+    // Default value
     if (Value2 == 0)
         Value2 = 40;
 
@@ -31,18 +31,18 @@ GegnerLaFassSpawner::GegnerLaFassSpawner(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerLaFassSpawner::DoKI() {
-    // Fass spawnen?
+    // Barrel spawning?
     if (PlayerAbstand() < 800)
         AnimCount -= Timer.sync(1.0f);
 
     if (AnimCount <= 0.0f) {
         AnimCount = static_cast<float>(Value2);
 
-        // in die richtige Richtung schubsen
+        // Pushing in the right direction
         if (Value1 == 0) {
             Gegner.PushGegner(xPos, yPos, LAFASS, -5, 0, false);
         } else {
@@ -52,7 +52,7 @@ void GegnerLaFassSpawner::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// LaFassSpawner explodiert (nicht)
+// LaFassSpawner Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerLaFassSpawner::GegnerExplode() {}

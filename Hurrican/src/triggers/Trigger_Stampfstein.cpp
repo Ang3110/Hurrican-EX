@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Stampfstein
+// The tamping stone
 //
-// Fällt runter, sobald der Hurri in Reichweite steht
-// wird danach wieder hochgezogen
+// Drops down as soon as the Hurrican is within reach and is pulled up again
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Stampfstein.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerStampfstein::GegnerStampfstein(int Wert1, int Wert2, bool Light) {
@@ -32,11 +31,11 @@ GegnerStampfstein::GegnerStampfstein(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerStampfstein::DoDraw() {
-    // rendern
+    // Render
     //
     DirectGraphics.SetColorKeyMode();
     int size = static_cast<int>(oldy - yPos) + 165;
@@ -46,7 +45,7 @@ void GegnerStampfstein::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Bewegungs KI
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerStampfstein::DoKI() {
@@ -74,7 +73,7 @@ void GegnerStampfstein::DoKI() {
     Wegschieben(stone, 0.0f);
 
     switch (Handlung) {
-        // warten, bis der Hurri vorbeikommt ;)
+        // Wait until the Hurrican comes by ;
         //
         case GEGNER::NOTVISIBLE: {
             oldy = yPos;
@@ -84,7 +83,7 @@ void GegnerStampfstein::DoKI() {
         case GEGNER::STEHEN: {
             oldy = yPos;
 
-            // Spieler in der Nähe? Dann runterfallen lassen
+            // Players nearby? then drop down
             //
             for (int p = 0; p < NUMPLAYERS; p++) {
                 pAim = &Player[p];
@@ -94,37 +93,37 @@ void GegnerStampfstein::DoKI() {
                     ySpeed = 20.0f;
                     yAcc = 15.0f;
 
-                    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::STONEFALL);
+                    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::STONEFALL);
                 }
             }
         } break;
 
-        // Stein fällt gerade runter
+        // The stone is falling straight down
         //
         case GEGNER::FALLEN: {
-            // Fallgeschwindigkeit begrenzen
+            // Limiting the fall speed
             //
             if (ySpeed > 40.0f)
                 ySpeed = 40.0f;
 
             if (blocku & (BLOCKWERT_WAND | BLOCKWERT_PLATTFORM)) {
-                // Staub erzeugen
+                // Dust production
                 for (int i = 0; i < 20; i++)
                     PartikelSystem.PushPartikel(xPos + i * 5 - 30, yPos + 220, SMOKEBIG);
 
-                // Trümmer erzeugen
+                // Creating debris
                 for (int i = 0; i < 20; i++)
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(i * 5 - 10),
                                                 yPos + static_cast<float>(236), ROCKSPLITTER + GetRandom(2));
 
-                SoundManager.PlayWave(175, 128, 8000 + GetRandom(4000), SOUND::PHARAORAMM);
+                SoundManager.PlayWave(175, 128, 8000 + SDL_rand(4000), SOUND::PHARAORAMM);
 
                 ySpeed = 0.0f;
                 yAcc = 0.0f;
                 AnimCount = 20.0f;
                 Handlung = GEGNER::INIT;
 
-                // Checken, ob Gegner darunter waren
+                // Check if enemies were among them
                 for (auto& pEnemy: Gegner.enemies) {
                     if (pEnemy->Destroyable && pEnemy.get() != this &&
                         SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], pEnemy->xPos, pEnemy->yPos,
@@ -135,7 +134,7 @@ void GegnerStampfstein::DoKI() {
 
         } break;
 
-        // Stein wartet kurz und wird dann wieder hochgezogen
+        // The stone waits for a short time and is then pulled up again
         case GEGNER::INIT: {
 
             AnimCount -= Timer.sync(1.0f);
@@ -143,9 +142,9 @@ void GegnerStampfstein::DoKI() {
                 ySpeed = -4.0f;
                 Handlung = GEGNER::SPRINGEN;
 
-                // Hochzieh Sound
+                // Bring up the sound
                 //				if (SoundManager.its_Sounds[SOUND::CHAIN]->isPlaying == false)
-                //					SoundManager.PlayWave(100, 128, 11000 + rand()%50, SOUND::CHAIN);
+                //					SoundManager.PlayWave(100, 128, 11000 + SDL_rand(50), SOUND::CHAIN);
 
                 // DKS - Chain retracting sound was commented out (above) in the original code,
                 //      but I've added support for it. Since multiple trigger stampfsteins
@@ -158,7 +157,7 @@ void GegnerStampfstein::DoKI() {
             }
         } break;
 
-        // Stein wird hochgezogen
+        // The stone is pulled up
         //
         case GEGNER::SPRINGEN: {
 

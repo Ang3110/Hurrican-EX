@@ -1,25 +1,20 @@
 // --------------------------------------------------------------------------------------
-// Die Shootplattform
-//
-// ich staune immer wieder über meine geile Namensgebung...
-//
-// Eine Plattform mit einem Button oben drauf
-// schiesst man mit einem Blitz auf den Button (seperater Trigger) so fliegt die Plattform ein Stück
-// nach oben
+// Electric lift
+// Hitting the button with a lightning bolt raises the platform. The button is a separate trigger.
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_ShootPlattform.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerShootPlattform::GegnerShootPlattform(int Wert1, int Wert2, bool Light) {
     Handlung = GEGNER::STEHEN;
     BlickRichtung = DirectionEnum::RECHTS;
     Energy = 100;
-    Value1 = Wert2;  // yPos der Plattform
+    Value1 = Wert2;  // yPos of the platform
     Value2 = 0;
     ChangeLight = Light;
     Destroyable = false;
@@ -28,16 +23,16 @@ GegnerShootPlattform::GegnerShootPlattform(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerShootPlattform::DoDraw() {
-    // Button rendern
+    // Render button
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                            yPos - TileEngine.YOffset, AnimPhase, 0xFFFFFFFF);
 
     if (Value2 == 1) {
-        // Lighflare rendern, wenn angeschossen
+        // Lighflare render when shot
         DirectGraphics.SetAdditiveMode();
         Projectiles.LavaFlare.RenderSprite(xPos - 9.0f - TileEngine.XOffset,
                                            yPos - 5.0f - TileEngine.YOffset,
@@ -56,13 +51,13 @@ void GegnerShootPlattform::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "ShootPlattform KI"
+// "Shootplatform AI"
 // --------------------------------------------------------------------------------------
 
 void GegnerShootPlattform::DoKI() {
     BlickRichtung = DirectionEnum::LINKS;
 
-    // Testen, ob der Spieler auf der Plattform steht
+    // Test whether the player is on the platform
     //
     PlattformTest(GegnerRect[GegnerArt]);
 
@@ -70,7 +65,7 @@ void GegnerShootPlattform::DoKI() {
     //
     ySpeed = std::clamp(ySpeed, -30.0f, 30.0f);
 
-    // Wieder am Ausgangspunkt gelandet ?
+    // Back to the starting point?
     //
     if (ySpeed > 0.0f && static_cast<int>(yPos) > Value1) {
         yPos = static_cast<float>(Value1);
@@ -78,7 +73,7 @@ void GegnerShootPlattform::DoKI() {
         yAcc = 0.0f;
     }
 
-    // An der Decke abprallen
+    // Bounce on the ceiling
     for (int p = 0; p < NUMPLAYERS; p++)
         if (Player[p].AufPlattform == this) {
             uint32_t bo = TileEngine.BlockOben(Player[p].xpos, Player[p].ypos, Player[p].xposold, Player[p].yposold,
@@ -90,7 +85,7 @@ void GegnerShootPlattform::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// ShootPlattform explodiert (nicht)
+// Shoot Platform Explodes (Doesn't)
 // --------------------------------------------------------------------------------------
 
 void GegnerShootPlattform::GegnerExplode() {}

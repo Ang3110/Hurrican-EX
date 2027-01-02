@@ -6,14 +6,14 @@
 
 class GegnerShootButton : public GegnerClass {
   private:
-    GegnerClass *pPlattForm;  // Zeiger auf die Plattform, die der Button vorantreibt
-    float SmokeCount;         // Antiebsflamme
+    GegnerClass *pPlattForm;  // Pointer to the platform that drives the button
+    float SmokeCount;         // Anti-emitting flame
 
   public:
-    GegnerShootButton(GegnerClass *Plattform);  // Konstruktor
-    void GegnerExplode() override;                   // Gegner explodiert
-    void DoKI() override;                            // Gegner individuell mit seiner
-    // eigenen kleinen KI bewegen
+    GegnerShootButton(GegnerClass *Plattform);  // Constructor
+    void GegnerExplode() override;                   // Handle the enemy explosion
+    void DoKI() override;                            // Update movement using
+    // this enemy's AI
     void DoDraw() override;
 };
 

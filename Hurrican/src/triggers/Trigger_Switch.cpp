@@ -1,17 +1,16 @@
 // --------------------------------------------------------------------------------------
-// Schalter
+// Switches
 //
-// Lässt sich mit Druck auf die Taste "nach oben kucken" aktivieren
-// Aktiviert das Objekt, welches den gleichen Wert für Value2 eingestellt hat, wie der
-// Schalter selbst. Auch meherer Aktivierungen gleichzeitig sind möglich, falls
-// mehrere Objekte das gleiche Value2 besitzen. Am besten Value2 > 250
+// Can be activated with pressure on the button "cuck up"
+// Activates the object that has set the same value for Value2 as the
+// Several activations at the same time are also possible if several objects have the same value2.
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Switch.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSwitch::GegnerSwitch(int Wert1, int Wert2, bool Light) {
@@ -26,27 +25,26 @@ GegnerSwitch::GegnerSwitch(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Switch KI"
+// "Switch AI"
 // --------------------------------------------------------------------------------------
 
 void GegnerSwitch::DoKI() {
-    // Testen, ob der Spieler den Schalter berührt hat und ihn durch Druck auf die "nach oben kucken" Taste
-    // aktiviert
+    // Test whether the player has touched the switch and activated it by pressing the "cucking up" button
     //
     for (int p = 0; p < NUMPLAYERS; p++)
         if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos, Player[p].CollideRect) ==
                 true &&
             Handlung == GEGNER::STEHEN && Player[p].Aktion[AKTION_OBEN] == true) {
-            // Schalter umlegen
+            // Switch overturn
             AnimPhase = 1;
             Handlung = GEGNER::LAUFEN;
 
             SoundManager.PlayWave(100, 128, 11025, SOUND::SWITCH);
 
-            // Und prüfen, ob ein Objekt aktiviert wird
+            // Check if an object is activated
             for (auto& pEnemy: Gegner.enemies)
             {
-                // Value2 stimmt mit dem des Schalters überein? Dann soll dieses Objekt vom Schalter aktiviert werden
+                // Value2 matches that of the switch? Then this object should be activated by the switch
                 if (pEnemy.get() != this && pEnemy->Value2 == Value2) {
                     pEnemy->Handlung = GEGNER::OEFFNEN;
                 }
@@ -55,7 +53,7 @@ void GegnerSwitch::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Switch explodiert (nicht)
+// Switch Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerSwitch::GegnerExplode() {}

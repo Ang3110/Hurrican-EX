@@ -1,17 +1,17 @@
 // --------------------------------------------------------------------------------------
-// Der Sound Trigger
+// The Sound Trigger
 //
-// Lädt Sound mit Namen "Value1.wav" (bei Value1 == 1 z.B. also "1.wav")
-// Value2 : 0 = Sound ständig loopen und Lautstärke vom Spieler abhängig regulieren
-//			1 = Bei SpielerAbstand < 100 Sound einmalig abspielen
-//			2 = Bei SpielerAbstand < 100 Sound ständig abspielen
+// Loads sound with the name "Value1.wav" (for Value1 == 1 e.g. "1.wav")
+// Value2 : 0 = sound constantly looping and regulate volume depending on the player
+//			1 = Play sound once at player distance < 100
+//			2 = Constantly play sound at player distance < 100
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_SoundTrigger.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSoundTrigger::GegnerSoundTrigger(int Wert1, int Wert2, bool Light) {
@@ -26,15 +26,15 @@ GegnerSoundTrigger::GegnerSoundTrigger(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSoundTrigger::DoKI() {
     switch (Value2) {
-        // Sound loopen, Lautstärke anhängig von SpielerAbstand
+        // Sound loops, volume pending from player distance
         //
         case 0: {
-            // Sound auf die richtige Lautstärke und den Pitch setzen
+            // Sound on the right volume and set the pitch
             //
             if (PlayerAbstand() < 700) {
                 float xdiff = ((Player[0].xpos + 45.0f) - xPos);
@@ -53,7 +53,7 @@ void GegnerSoundTrigger::DoKI() {
                 if (vol < 0) {
                     vol = 0;
                 } else {
-                    // Sound links oder rechts vom Spieler ?
+                    // Is the sound to the left or right of the player?
                     //
                     if (xPos < Player[0].xpos + 45) {
                         pan = 128 - (100 - vol);
@@ -66,7 +66,7 @@ void GegnerSoundTrigger::DoKI() {
                     }
                 }
 
-                // Sound abspielen, wenn er noch nicht läuft bzw im Menu gestoppt wurde
+                // Play sound if it is not yet running or has been stopped in the menu
                 //
                 // DKS - Added function GetChannelWaveIsPlayingOn() to SoundManagerClass:
                 int channel = SoundManager.GetChannelWaveIsPlayingOn(SOUND::TRIGGER_START + Value1);
@@ -87,7 +87,7 @@ void GegnerSoundTrigger::DoKI() {
 
         } break;
 
-        // Sound einmalig abspielen bei bestimmtem Abstand
+        // Play sound once at a certain distance
         //
         case 1: {
             if (PlayerAbstand() < 100) {
@@ -98,7 +98,7 @@ void GegnerSoundTrigger::DoKI() {
             }
         } break;
 
-        // Sound immer abspielen bei bestimmtem Abstand
+        // Always play sound at a certain distance
         //
         case 2: {
             if (PlayerAbstand() < 100) {
@@ -112,7 +112,7 @@ void GegnerSoundTrigger::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// SoundTrigger explodiert (nicht *g*)
+// SoundTrigger Explodes (not *g*)
 // --------------------------------------------------------------------------------------
 
 void GegnerSoundTrigger::GegnerExplode() {}

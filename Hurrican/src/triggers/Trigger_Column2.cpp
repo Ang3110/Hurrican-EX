@@ -1,21 +1,21 @@
 // --------------------------------------------------------------------------------------
-// Die zweite Säule
+// The second pillar
 //
-// Steht in Level rum und fällt beim abschiessen um. Dabei dreht sich das Level wieder zurück
+// Stands around in level and drops when you shoot, and the level turns back again.
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Column2.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerColumn2::GegnerColumn2(int Wert1, int Wert2, bool Light) {
     Handlung = GEGNER::STEHEN;
     BlickRichtung = DirectionEnum::LINKS;
     Energy = 120;
-    Value1 = Wert1;  // yPos der Plattform
+    Value1 = Wert1;  // yPos of the platform
     Value2 = Wert2;
     ChangeLight = Light;
     Destroyable = true;
@@ -26,36 +26,36 @@ GegnerColumn2::GegnerColumn2(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerColumn2::DoDraw() {
 
-    // Rotationswinkel
+    // Rotation angle
     int Winkel = static_cast<int>(AnimCount);
 
-    // Winkel angleichen, damit er immer zwischen 0° und 360° bleibt
+    // Wrap the angle to the 0–360 degree range
     //
     clampAngle(Winkel);
 
     glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), DegreetoRad[Winkel], glm::vec3(0.0f, 0.0f, 1.0f));
 
-    glm::mat4x4 matTrans, matTrans2;  // Rotations und Translations Matrizen
+    glm::mat4x4 matTrans, matTrans2;  // Rotation and translation matrices
 
     D3DXMatrixTranslation(&matTrans,
                           -(xPos - TileEngine.XOffset + 40.0f),
-                          -(yPos - TileEngine.YOffset + 100.0f), 0.0f);  // Transformation zum Ursprung
+                          -(yPos - TileEngine.YOffset + 100.0f), 0.0f);  // Translate to the origin
     D3DXMatrixTranslation(&matTrans2,
                           xPos - TileEngine.XOffset + 40.0f,
                           yPos - TileEngine.YOffset + 100.0f,
-                          0.0f);  // Transformation wieder zurück
+                          0.0f);  // Undo the transform
 
     glm::mat4x4 matWorldLocal = glm::mat4x4(1.0f);
-    matWorldLocal = matTrans * matWorldLocal;   // Verschieben
-    matWorldLocal = matRot * matWorldLocal;     // rotieren
-    matWorldLocal = matTrans2 * matWorldLocal;  // und wieder zurück verschieben
+    matWorldLocal = matTrans * matWorldLocal;   // Translate
+    matWorldLocal = matRot * matWorldLocal;     // Rotate
+    matWorldLocal = matTrans2 * matWorldLocal;  // Translate back to the original position
 
-    // rotierte Matrix setzen
+    // Setting a Rotated Matrix
     g_matModelView = matWorldLocal * g_matView;
 #if defined(USE_GL1)
     load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
@@ -64,7 +64,7 @@ void GegnerColumn2::DoDraw() {
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                            yPos - TileEngine.YOffset, 0, 0xFFFFFFFF);
 
-    // Normale Projektions-Matrix wieder herstellen
+    // Restore the projection matrix
     matWorldLocal = glm::mat4x4(1.0f);
     g_matModelView = matWorldLocal * g_matView;
 #if defined(USE_GL1)
@@ -77,7 +77,7 @@ void GegnerColumn2::DoDraw() {
 // --------------------------------------------------------------------------------------
 
 void GegnerColumn2::DoKI() {
-    // Säule wird umgeschossen ?
+    // Is the pillar being overturned?
     //
     if (Energy < 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Handlung = GEGNER::EXPLODIEREN;
@@ -92,8 +92,8 @@ void GegnerColumn2::DoKI() {
 
         FallSpeed = 2.0f;
 
-        SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::STONEFALL);
-        SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::COLUMN);
+        SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::STONEFALL);
+        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::COLUMN);
         PartikelSystem.SetThunderColor(255, 255, 255, 255);
     }
 
@@ -101,7 +101,7 @@ void GegnerColumn2::DoKI() {
         case GEGNER::STEHEN: {
         } break;
 
-        // Säule fällt gerade um ?
+        // Pillar just falls over?
         //
         case GEGNER::EXPLODIEREN: {
             FallSpeed += Timer.sync(0.5f);
@@ -113,21 +113,21 @@ void GegnerColumn2::DoKI() {
 
             Energy = 100.0f;
 
-            // Komplett umgefallen ?
+            // Completely dropped?
             //
             if (AnimCount >= 90 || AnimCount <= -90.0f)
                 Energy = 0.0f;
         } break;
     }
 
-    // Testen, ob der Spieler die Säule berührt hat
+    // Test whether the player has touched the pillar
     //
     if (Handlung == GEGNER::STEHEN)
         Wegschieben(GegnerRect[GegnerArt], 0.0f);
 }
 
 // --------------------------------------------------------------------------------------
-// Column2 fliegt auseinander
+// Column 2 is flying apart
 // --------------------------------------------------------------------------------------
 
 void GegnerColumn2::GegnerExplode() {
@@ -142,7 +142,7 @@ void GegnerColumn2::GegnerExplode() {
                                     yPos + 60.0f + static_cast<float>(GetRandom(40)), ROCKSPLITTER);
     }
 
-    SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::STONEEXPLODE);
+    SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::STONEEXPLODE);
 
     ShakeAtCenter(2.0f);
 }

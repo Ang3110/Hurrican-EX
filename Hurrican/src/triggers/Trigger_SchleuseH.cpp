@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Horizontale Schleuse
+// Horizontal lock
 //
-// Blockiert das Level
+// Blocking the level
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_SchleuseH.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchleuseH::GegnerSchleuseH(int Wert1, int Wert2, bool Light) {
@@ -32,7 +32,7 @@ void GegnerSchleuseH::DoKI() {
     PlattformTest(GegnerRect[GegnerArt]);
 
     switch (Handlung) {
-        // Schleuse wird geöffnet
+        // Lock opens
         //
         case GEGNER::OEFFNEN: {
             Handlung = GEGNER::LAUFEN;
@@ -43,7 +43,7 @@ void GegnerSchleuseH::DoKI() {
                 SoundManager.PlayWave(100, 128, 11025, SOUND::DOOR);
         } break;
 
-        // Schleuse öffnet sich
+        // Lock opens
         //
         case GEGNER::LAUFEN: {
             if (xSpeed < -5.0f) {
@@ -51,7 +51,7 @@ void GegnerSchleuseH::DoKI() {
                 xAcc = 0.0f;
             }
 
-            // Ganz geöffnet?
+            // Wholly open?
             if (xPos < static_cast<float>(Value1) - 201.0f) {
                 xSpeed = 0.0f;
                 xAcc = 0.0f;
@@ -64,7 +64,7 @@ void GegnerSchleuseH::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// SchleuseH explodiert
+// Lock H exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleuseH::GegnerExplode() {}

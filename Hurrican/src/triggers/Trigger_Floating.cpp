@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Die kleine schwebende Plattform
+// The small floating platform
 //
-// Geht ein Stück nach unten, wenn der Hurri draufhopst
-// Je schneller die Fallgeschwindigkeit beim aufkommen, desto weiter geht sie nach unten
+// Goes down a bit when the Hurrican jumps on it
+// The faster the fall velocity comes up, the further it goes down.
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Floating.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFloating::GegnerFloating(int Wert1, int Wert2, bool Light) {
@@ -26,7 +26,7 @@ GegnerFloating::GegnerFloating(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Floating KI
+// Floating AI
 // --------------------------------------------------------------------------------------
 
 void GegnerFloating::DoKI() {
@@ -38,7 +38,7 @@ void GegnerFloating::DoKI() {
         yAcc = -3.0f;
     }
 
-    // Plattform wieder an Ausgangspos ?
+    // Platform back at starting point?
     //
     if (ySpeed < 0.0f && static_cast<int>(yPos) <= Value2) {
         ySpeed = 0.0f;
@@ -46,11 +46,11 @@ void GegnerFloating::DoKI() {
         yPos = static_cast<float>(Value2);
     }
 
-    // Counter für Partikel runterzählen
+    // Counter for particle counting down
     //
     AnimCount -= Timer.sync(1.0f);
 
-    // Partikel erzeugen und counter wieder hochsetzen
+    // Create particles and counter-reset them
     //
     if (AnimCount <= 0.0f) {
         AnimCount = 0.15f;
@@ -59,7 +59,7 @@ void GegnerFloating::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Floating explodiert (nicht)
+// Floating Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerFloating::GegnerExplode() {}

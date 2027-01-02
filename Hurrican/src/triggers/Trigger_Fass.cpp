@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Das Fass
+// The barrel
 //
-// Steht rum und wartet darauf, abgeballert zu werden, worauf es
-// explodiert und feurige Splitter veteilt, die die Gegner verletzen können
+// Stand around waiting to be ballooned, whereupon it explodes and distributes fiery splinters that can
+// hurt enemies
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Fass.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFass::GegnerFass(int Wert1, int Wert2, bool Light) {
@@ -24,14 +24,14 @@ GegnerFass::GegnerFass(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFass::DoKI() {
-    // Feststellen ob der Hurri auf dem Fass steht
+    // Determine if the Hurrican is on the barrel
     PlattformTest(GegnerRect[GegnerArt]);
 
-    // Fass bewegen
+    // Moving barrel
     for (int p = 0; p < NUMPLAYERS; p++)
         if (SpriteCollision(Player[p].xpos, Player[p].ypos, Player[p].CollideRect, xPos, yPos, GegnerRect[GegnerArt]) ==
             true) {
@@ -39,9 +39,9 @@ void GegnerFass::DoKI() {
             Player[p].xpos -= Timer.sync(Player[p].xspeed / 2.0f);
         }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        // Warten auf den Hurri =)
+        // Waiting for the Hurrican =
         case GEGNER::STEHEN: {
             if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
                 ySpeed = 1.0f;
@@ -51,9 +51,9 @@ void GegnerFass::DoKI() {
             }
         } break;
 
-        // Fass fällt nach unten
+        // Fass falls down
         case GEGNER::FALLEN: {
-            // Auf den Boden gecrasht ? Dann explodieren lassen
+            // Crushing to the ground? Then let it explode
             if (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)
 
                 Energy = 0.0f;
@@ -66,7 +66,7 @@ void GegnerFass::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Fass explodiert
+// Barrel exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerFass::GegnerExplode() {
@@ -84,7 +84,7 @@ void GegnerFass::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 2.0f + static_cast<float>(GetRandom(48)),
                                     yPos - 2.0f + static_cast<float>(GetRandom(12)), FUNKE);
 
-    // Flammen-Splitter auswerfen
+    // Eject flame splitters
     for (int i = 0; i < 16; i++)
         Projectiles.PushProjectile(xPos - 24.0f + static_cast<float>(GetRandom(48)),
                                    yPos + static_cast<float>(GetRandom(20)), FLAMME);

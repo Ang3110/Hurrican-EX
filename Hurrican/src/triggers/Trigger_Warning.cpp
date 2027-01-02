@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
 // Warning
 //
-// Blinkt bei erscheinen x mal auf und verursacht Warning Stimme und typisches Hupen
+// Blinks at appear x times and causes Warning voice and typical horn
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Warning.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerWarning::GegnerWarning(int Wert1, int Wert2, bool Light) {
@@ -25,7 +25,7 @@ GegnerWarning::GegnerWarning(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerWarning::DoKI() {

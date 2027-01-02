@@ -1,20 +1,20 @@
 // --------------------------------------------------------------------------------------
-// Die Röhre, aus der (evtl) ein Mutant hopft =)
-// Value 1 gibt an, was genau gerendert werden soll
-//		0 : Röhre ganz
-//		1 : Röhre kaputt
-//		2 : Röhre kaputt nur unten
-//		3 : Röhre kaputt nur oben
-//		4 : Röhre ganz mit Mutant
-//		5 : Röhre ganz mit Mutant der rausspringt
-// Value 2 gibt an, ob Flüssigkeit drinsteht oder nicht
+// The tube from which (possibly) a mutant hops =
+// Value 1 specifies what exactly to render
+//		0 : whole tube
+//		1 : tube broken
+//		2 : tube broken only at the bottom
+//		3 : tube broken only at the top
+//		4 : Tube all with mutant
+//		5 : Tube all with mutant jumping out
+// Value 2 indicates whether liquid is in it or not
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_Tube.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerTube::GegnerTube(int Wert1, int Wert2, bool Light) {
@@ -44,7 +44,7 @@ void GegnerTube::DoDraw() {
             xPos - TileEngine.XOffset - 1.0f,
             yPos - TileEngine.YOffset + 60.0f + static_cast<float>(sin(SinOff)) * 1.8f, 0, 0xFFFFFFFF);
 
-    // Flüssigkeit drin?
+    // Liquid in there?
     if (Value2 == 1) {
         DirectGraphics.SetAdditiveMode();
 
@@ -69,7 +69,7 @@ void GegnerTube::DoDraw() {
         DirectGraphics.SetColorKeyMode();
     }
 
-    // Und Röhre drüber
+    // And tube over it
     int a = Value1 % 4;
 
     if (Value1 == 5)
@@ -79,7 +79,7 @@ void GegnerTube::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerTube::DoKI() {
@@ -88,7 +88,7 @@ void GegnerTube::DoKI() {
     if (SinOff > TWO_PI)
         SinOff = 0.0f;
 
-    // Mutant kann rausspringen?
+    // Mutant can jump out?
     if (Value1 == 5) {
         for (int p = 0; p < NUMPLAYERS; p++)
             if (PlayerAbstand() < 100 && Player[p].ypos > yPos) {
@@ -101,13 +101,13 @@ void GegnerTube::DoKI() {
                 Gegner.PushGegner(xPos - 1.0f, yPos + 60.0f, MUTANT, 1, 0, false);
                 Gegner.PushGegner(xPos + 50.0f - 10.0f, yPos + 150.0f, PARTIKELSPAWN, 11, 80, false);
 
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::GLASSBREAK);
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::GLASSBREAK);
             }
     }
 }
 
 // --------------------------------------------------------------------------------------
-// LuefterGross explodiert
+// LuefterGross Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerTube::GegnerExplode() {}

@@ -1,21 +1,21 @@
 // --------------------------------------------------------------------------------------
 // LightFlare
 //
-// Dreht sich langsam
+// Turns slowly
 // --------------------------------------------------------------------------------------
 
 #include "Trigger_LightFlare.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerLightFlare::GegnerLightFlare(int Wert1, int Wert2, bool Light) {
     Handlung = GEGNER::STEHEN;
     BlickRichtung = DirectionEnum::LINKS;
     Energy = 100;
-    Value1 = Wert1;  // yPos der Plattform
+    Value1 = Wert1;  // yPos of the platform
     Value2 = Wert2;
     ChangeLight = Light;
     Destroyable = false;
@@ -24,7 +24,7 @@ GegnerLightFlare::GegnerLightFlare(int Wert1, int Wert2, bool Light) {
     TestBlock = false;
     OwnDraw = true;
 
-    // Farbe festlegen
+    // Setting the colour
     //
     r = g = b = 0;
 
@@ -68,7 +68,7 @@ GegnerLightFlare::GegnerLightFlare(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerLightFlare::DoDraw() {
@@ -83,14 +83,14 @@ void GegnerLightFlare::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// LightFlare KI
+// LightFlare AI
 // --------------------------------------------------------------------------------------
 
 void GegnerLightFlare::DoKI() {
-    // rotieren
+    // Rotate
     rot += Timer.sync(rotspeed);
 
-    // Spieler "davor?" Dann ausfaden
+    // Players "before?" then spoof
     if (PlayerAbstand(true) < 20) {
         if (Alpha > 128.0f)
             Alpha -= Timer.sync(75.0f);
@@ -105,7 +105,7 @@ void GegnerLightFlare::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// LightFlare explodiert (nicht)
+// LightFlare Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerLightFlare::GegnerExplode() {}
