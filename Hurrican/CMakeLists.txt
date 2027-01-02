@@ -6,6 +6,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty")
 
+option(OPENMPT "Use libopenmpt for ImpulseTracker music file decoding" ON)
+option(HURRICAN_FETCH_SDL3 "Build pinned SDL3 dependencies from source" OFF)
+if(HURRICAN_FETCH_SDL3)
+    include(3rdparty/SDL3.cmake)
+else()
+    find_package(SDL3 3.4 CONFIG REQUIRED)
+    find_package(SDL3_image 3.2 CONFIG REQUIRED)
+    find_package(SDL3_mixer 3.2 CONFIG REQUIRED)
+endif()
+
 if ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU" OR
         "${CMAKE_CXX_COMPILER_ID}" STREQUAL "Clang")
     add_compile_options ("$<$<CONFIG:DEBUG>:-Wall;-Wextra;-pedantic;-Wcast-align;-Wcast-qual;-Wctor-dtor-privacy;-Wdisabled-optimization;-Wformat=2;-Winit-self;-Wmissing-include-dirs;-Wold-style-cast;-Woverloaded-virtual;-Wredundant-decls;-Wshadow;-Wsign-promo;-Wundef;-Wno-unused;-Wno-variadic-macros;-Wno-parentheses;-Wdouble-promotion;-fdiagnostics-show-option>")
@@ -98,7 +108,8 @@ set(HURRICAN_SOURCES
         src/CDragonHack.hpp
         src/Console.cpp
         src/Console.hpp
-        src/creditStrings.hpp
+        src/LoadProgress.hpp
+        src/bosses/MetalHeadJaw.hpp
         src/DataStructures.hpp
         src/DX8Font.cpp
         src/DX8Font.hpp
@@ -523,62 +534,71 @@ if(USE_PRECOMPILED_HEADERS)
     target_precompile_headers(${PROJECT_NAME} PRIVATE src/stdafx.hpp)
 endif()
 
+if(WIN32)
+    set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE OUTPUT_NAME "Hurrican-EX")
+endif()
+
+add_library(hurrican_platform INTERFACE)
+target_link_libraries(${PROJECT_NAME} PRIVATE hurrican_platform)
 find_package(glm CONFIG QUIET)
 if(TARGET glm::glm)
-    target_link_libraries(${PROJECT_NAME} PRIVATE glm::glm)
+    target_link_libraries(hurrican_platform INTERFACE glm::glm)
 else()
     find_path(GLM_INCLUDE_DIR glm/glm.hpp HINTS "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/glm")
     if(NOT GLM_INCLUDE_DIR)
         message(FATAL_ERROR "GLM headers are required. Install the GLM development package.")
     endif()
-    target_include_directories(${PROJECT_NAME} PRIVATE "${GLM_INCLUDE_DIR}")
+    target_include_directories(hurrican_platform INTERFACE "${GLM_INCLUDE_DIR}")
 endif()
 
-option(LEGACY_SDL1 "Use SDL 1.2 on legacy platforms" OFF)
-if(LEGACY_SDL1)
-    set(SDL_BUILDING_LIBRARY TRUE)
-    find_package(SDL REQUIRED)
-    find_package(SDL_image REQUIRED)
-    find_package(SDL_mixer REQUIRED)
-    target_include_directories(${PROJECT_NAME} PRIVATE
-        ${SDL_INCLUDE_DIR} ${SDL_IMAGE_INCLUDE_DIRS} ${SDL_MIXER_INCLUDE_DIRS})
-    target_link_libraries(${PROJECT_NAME} PRIVATE
-        ${SDL_LIBRARY} ${SDL_IMAGE_LIBRARIES} ${SDL_MIXER_LIBRARIES})
-else()
-    find_package(SDL2 2.0.18 CONFIG REQUIRED)
-    find_package(SDL2_image CONFIG REQUIRED)
-    find_package(SDL2_mixer CONFIG REQUIRED)
-    if(WIN32)
-        set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE OUTPUT_NAME "Hurrican-EX")
-        target_link_libraries(${PROJECT_NAME} PRIVATE SDL2::SDL2main)
-    endif()
-    target_link_libraries(${PROJECT_NAME} PRIVATE SDL2::SDL2 SDL2_image::SDL2_image SDL2_mixer::SDL2_mixer)
-endif()
+target_link_libraries(hurrican_platform INTERFACE SDL3::SDL3 SDL3_image::SDL3_image SDL3_mixer::SDL3_mixer)
 
 find_package(LibEpoxy 1.2 REQUIRED)
-target_include_directories(${PROJECT_NAME} PRIVATE ${LibEpoxy_INCLUDE_DIRS})
-target_link_libraries(${PROJECT_NAME} PRIVATE ${LibEpoxy_LIBRARIES})
+target_include_directories(hurrican_platform INTERFACE ${LibEpoxy_INCLUDE_DIRS})
+target_link_libraries(hurrican_platform INTERFACE ${LibEpoxy_LIBRARIES})
 
-option(OPENMPT "Use libopenmpt for ImpulseTracker music file decoding" OFF)
 if(OPENMPT)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(OpenMPT REQUIRED IMPORTED_TARGET libopenmpt)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE USE_OPENMPT)
-    target_link_libraries(${PROJECT_NAME} PRIVATE PkgConfig::OpenMPT)
+    target_compile_definitions(hurrican_platform INTERFACE USE_OPENMPT)
+    target_link_libraries(hurrican_platform INTERFACE PkgConfig::OpenMPT)
 endif()
 
 if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9.1)
-    target_link_libraries(${PROJECT_NAME} PRIVATE stdc++fs)
+    target_link_libraries(hurrican_platform INTERFACE stdc++fs)
 elseif (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 9.0)
-    target_link_libraries(${PROJECT_NAME} PRIVATE c++fs)
+    target_link_libraries(hurrican_platform INTERFACE c++fs)
+endif()
+
+option(HURRICAN_BUILD_TESTS "Build the SDL3 input, image and audio tests" OFF)
+if(HURRICAN_BUILD_TESTS)
+    enable_testing()
+    add_executable(hurrican_gameplay_test tests/gameplay.cpp)
+    target_include_directories(hurrican_gameplay_test PRIVATE src)
+    add_test(NAME gameplay_state COMMAND hurrican_gameplay_test)
+    if(UNIX)
+        add_test(NAME game_help COMMAND hurrican --help)
+        set_tests_properties(game_help PROPERTIES PASS_REGULAR_EXPRESSION "Hurrican EX" TIMEOUT 15)
+    endif()
+    add_executable(hurrican_sdl3_test tests/sdl3.cpp src/DX8Joystick.cpp
+        src/SDLPort/SDL_fmod.cpp src/SDLPort/SDL_port.cpp src/Logdatei.cpp)
+    target_include_directories(hurrican_sdl3_test PRIVATE src src/SDLPort)
+    target_link_libraries(hurrican_sdl3_test PRIVATE hurrican_platform)
+    add_test(NAME sdl3_integration COMMAND hurrican_sdl3_test)
+    set_tests_properties(sdl3_integration PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        ENVIRONMENT "SDL_AUDIO_DRIVER=dummy" TIMEOUT 30)
 endif()
 
 if(UNIX)
     install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin)
     install(DIRECTORY data lang DESTINATION share/hurrican)
-    install(FILES readme.txt DESTINATION share/doc/hurrican)
+    install(FILES Hurrican.ico DESTINATION share/hurrican)
+    install(FILES readme.txt ../LICENSING.md DESTINATION share/doc/hurrican)
+    install(FILES ../README.txt DESTINATION share/doc/hurrican RENAME SOURCE-README.txt)
 else()
     install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION .)
     install(DIRECTORY data lang DESTINATION .)
-    install(FILES readme.txt DESTINATION .)
+    install(FILES readme.txt ../LICENSING.md Hurrican.ico DESTINATION .)
+    install(FILES ../README.txt DESTINATION . RENAME SOURCE-README.txt)
 endif()

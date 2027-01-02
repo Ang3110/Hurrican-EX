@@ -1,3 +1,10 @@
+Hurrican-EX historical document
+This readme accompanied the original installer. For this source release,
+see LICENSING.md and the source release README.txt.
+
+Historisches Dokument zum Original-Installer
+Zur Quellcodeversion siehe LICENSING.md und README.txt.
+
 Content/Inhalt
 
 1. English ReadMe
