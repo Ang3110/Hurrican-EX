@@ -6,16 +6,16 @@
 
 class GegnerUfo : public GegnerClass {
   private:
-    float ShotDelay;    // Schussverzögerung
-    float ActionDelay;  // Wie lange wird die aktuelle Aktion durchgeführt
+    float ShotDelay;    // Delay between shots
+    float ActionDelay;  // How long is the current action carried out
     float SmokeDelay;
 
   public:
     GegnerUfo(int Wert1,
-              int Wert2,  // Konstruktor
+              int Wert2,  // Constructor
               bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
     void DoDraw() override;
 };
 

@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Die riesen Piranha
+// The Giant Piranha
 //
-// im Tempel Level
-// Spuckt kleine Piranhas aus
+// The Temple Level
+// Spitting up little piranhas
 // --------------------------------------------------------------------------------------
 
 #include "Boss_BigFish.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerBigFish::GegnerBigFish(int Wert1, int Wert2, bool Light) :
@@ -33,7 +33,7 @@ GegnerBigFish::GegnerBigFish(int Wert1, int Wert2, bool Light) :
     TestBlock = false;
     OwnDraw = true;
 
-    // Zusatzgrafiken laden
+    // Loading additional graphics
     Maul.LoadImage("bigfishmaul.png", 106, 55, 106, 55, 1, 1);
     FlosseKlein.LoadImage("bigfishflosseklein.png", 66, 38, 66, 38, 1, 1);
     FlosseGross.LoadImage("bigfishflossebig.png", 88, 157, 88, 157, 1, 1);
@@ -42,7 +42,7 @@ GegnerBigFish::GegnerBigFish(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// An neue Position moven
+// Moving to a new position
 // --------------------------------------------------------------------------------------
 
 void GegnerBigFish::MoveTo(float x, float y) {
@@ -98,13 +98,13 @@ void GegnerBigFish::DoMove() {
 }
 
 // --------------------------------------------------------------------------------------
-// Neue Aktion starten
+// Starting a new action
 // --------------------------------------------------------------------------------------
 
 void GegnerBigFish::NewAction() {
     static int lastaction = -1;
 
-    // Spieler rechts vom Fisch? Dann den Fisch bewegen
+    // Player to the right of fish? Then move the fish
     if (pAim->xpos > xPos) {
         const auto arena = TileEngine.HorizontalPlayfieldAt(static_cast<float>(Value1), true);
         const float newx = std::min(pAim->xpos, arena.right - 240.0f);
@@ -112,7 +112,7 @@ void GegnerBigFish::NewAction() {
         MoveTo(newx, static_cast<float>(Value2) + 200.0f);
     }
 
-    // neue Aktion festlegen
+    // Define new action
     int j = GetRandom(3);
 
     while (lastaction == j)
@@ -139,7 +139,7 @@ void GegnerBigFish::NewAction() {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerBigFish::DoDraw() {
@@ -150,39 +150,39 @@ void GegnerBigFish::DoDraw() {
     int const fs2 = static_cast<int>(sin(FlossenSin2) * 10.0f);
     float const YOff = sin(SinOff) * 5.0f;
 
-    // Maul rendern
+    // Mouth rendering
     Maul.RenderSpriteRotatedOffset(xPos - TileEngine.XOffset + 51.0f,
                                    yPos - TileEngine.YOffset + YOff + 94.0f, mw,
                                    12, -17, 0xFFFFFFFF, false);
 
-    // Schwanzflosse rendern
+    // tail fin renderers
     FlosseGross.RenderSpriteScaled(xPos - TileEngine.XOffset + 203.0f,
                                    yPos - TileEngine.YOffset + YOff - 9.0f,
                                    88 + fs2, 157, 0, 0xFFFFFFFF);
 
-    // obere Floße rendern
+    // Upper rafts rendering
     FlosseOben.RenderSpriteScaled(xPos - TileEngine.XOffset + 151.0f,
                                   yPos - TileEngine.YOffset + YOff - 20.0f + fs2, 74,
                                   59 - fs2, 0, 0xFFFFFFFF);
 
-    // untere Floße rendern
+    // Lower rafts rendering
     FlosseUnten.RenderSpriteScaled(xPos - TileEngine.XOffset + 140.0f,
                                    yPos - TileEngine.YOffset + YOff + 120.0f,
                                    97, 72 + fs2, 0, 0xFFFFFFFF);
 
-    // Fisch rendern
+    // Fish rendering
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                            yPos - TileEngine.YOffset + YOff, 0,
                                            0xFFFFFFFF);
 
-    // kleine Floße rendern
+    // Small rafts rendering
     FlosseKlein.RenderSpriteRotatedOffset(xPos - TileEngine.XOffset + 184.0f,
                                           yPos - TileEngine.YOffset + YOff + 80.0f, fs, -28, -9, 0xFFFFFFFF, false);
 
     if (!AlreadyDrawn) {
         DirectGraphics.SetAdditiveMode();
 
-        // Leuchtflare rendern
+        // Rendering flares
 
         int a = static_cast<int>(Energy / 2000.0f * 255.0f);
 
@@ -193,7 +193,7 @@ void GegnerBigFish::DoDraw() {
                                                yPos - TileEngine.YOffset - 22.0f + YOff, 0,
                                                col);
 
-        // Flossen bewegen
+        // Moving fins
         if (AdvanceDrawEffects) {
             float fact = (xSpeed * xSpeed + ySpeed * ySpeed + 20.0f) / 200.0f;
 
@@ -212,7 +212,7 @@ void GegnerBigFish::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerBigFish::DoKI() {
@@ -246,40 +246,40 @@ void GegnerBigFish::DoKI() {
         IsKugel = !IsKugel;
     }
 
-    // Schwimmbewegung
+    // swimming movement
     SinOff += Timer.sync(0.2f);
 
     if (SinOff > TWO_PI)
         SinOff = 0.0f;
 
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(2000, Energy);
 
-    // Levelausschnitt auf den Boss zentrieren, sobald dieser sichtbar wird
+    // Center the level section on the boss as soon as it becomes visible
     if (Active && Handlung != GEGNER::EXPLODIEREN && TileEngine.Zustand == TileStateEnum::SCROLLBAR && Energy > 0.0f) {
-        TileEngine.ScrollBossArena(Value1, Value2);  // Level auf die Faust zentrieren
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);       // Ausfaden und pausieren
+        TileEngine.ScrollBossArena(Value1, Value2);  // Center Level on the Fist
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);       // Fade out and pause
         xPos += 400;
     }
 
-    // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+    // The miniboss flashes for less time than regular enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(100.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(100.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Schon schwer angeschlagen ? Dann blutet der Fish
+    // Already badly hit? then bleeding fish
     if (Energy < 1000 && GetRandom(20) == 0)
         PartikelSystem.PushPartikel(xPos + 40.0f + static_cast<float>(GetRandom(200)),
                                     yPos + 50.0f + static_cast<float>(GetRandom(100)), PIRANHABLUT);
 
-    // Hat der Boss keine Energie mehr ? Dann explodiert er
+    // Trigger the explosion when the boss runs out of health
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
 
-        // zum Spieler scrollen
+        // scroll to the player
         ScrolltoPlayeAfterBoss();
 
         Handlung = GEGNER::EXPLODIEREN;
@@ -292,24 +292,24 @@ void GegnerBigFish::DoKI() {
         Moving = false;
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     if (Moving)
         DoMove();
     else
         switch (Handlung) {
-            case GEGNER::NOTVISIBLE:  // Warten bis der Screen zentriert wurde
+            case GEGNER::NOTVISIBLE:  // Wait for the camera to center on the arena
             {
                 if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                    // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                    // Start the miniboss theme if it is not already playing
                     if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                         SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                    // Und Boss erscheinen lassen
+                    // Bring the boss into view
                     Handlung = GEGNER::EINFLIEGEN;
                 }
             } break;
 
-            case GEGNER::EINFLIEGEN:  // Gegner kommt DAS ERSTE MAL in den Screen geflogen
+            case GEGNER::EINFLIEGEN:  // Enemy is flown THE FIRST time into the screen
             {
                 Energy = 2000;
                 DamageTaken = 0.0f;
@@ -327,11 +327,11 @@ void GegnerBigFish::DoKI() {
                     NewAction();
             } break;
 
-            // einzelne Fische ausspucken
+            // spit out individual fish
             case GEGNER::SCHIESSEN: {
                 static bool shot = false;
 
-                // und Maulbewegung
+                // and mouth movement
                 MaulWinkel += Timer.sync(0.6f);
 
                 if (MaulWinkel > PI && !shot) {
@@ -343,7 +343,7 @@ void GegnerBigFish::DoKI() {
                 if (MaulWinkel > TWO_PI) {
                     shot = false;
                     MaulWinkel = 0.0f;
-                    SoundManager.PlayWave(50, 128, 6000 + GetRandom(500), SOUND::KLONG);
+                    SoundManager.PlayWave(50, 128, 6000 + SDL_rand(500), SOUND::KLONG);
 
                     if (ShotCount <= 0)
                         NewAction();
@@ -351,11 +351,11 @@ void GegnerBigFish::DoKI() {
 
             } break;
 
-            // mehrere Fische ausspucken
+            // Several fish are spit out
             case GEGNER::SPECIAL: {
                 static bool shot = false;
 
-                // und Maulbewegung
+                // and mouth movement
                 MaulWinkel += Timer.sync(0.1f);
 
                 if (MaulWinkel > PI && !shot) {
@@ -370,7 +370,7 @@ void GegnerBigFish::DoKI() {
                 if (MaulWinkel > TWO_PI) {
                     shot = false;
                     MaulWinkel = 0.0f;
-                    SoundManager.PlayWave(50, 128, 6000 + GetRandom(500), SOUND::KLONG);
+                    SoundManager.PlayWave(50, 128, 6000 + SDL_rand(500), SOUND::KLONG);
 
                     if (ShotCount <= 0)
                         NewAction();
@@ -378,7 +378,7 @@ void GegnerBigFish::DoKI() {
 
             } break;
 
-            // Boss fliegt in die Luft
+            // Boss flying into the air
             case GEGNER::EXPLODIEREN: {
                 Energy = 100;
                 if (yPos > Value2 + 300.0f)
@@ -389,7 +389,7 @@ void GegnerBigFish::DoKI() {
                 break;
         }  // switch
 
-    // Testen, ob der Fisch den Spieler berührt hat
+    // Test whether the fish has touched the player
     GegnerRect[BIGFISH].left = 60;
     GegnerRect[BIGFISH].right = 280;
     GegnerRect[BIGFISH].top = 28 + static_cast<int>(sin(SinOff) * 5.0f);
@@ -397,7 +397,7 @@ void GegnerBigFish::DoKI() {
 
     TestDamagePlayers(Timer.sync(8.0f));
 
-    // Normales Cliprect setzen
+    // Setting Normal Cliprect
     GegnerRect[BIGFISH].left = 0;
     GegnerRect[BIGFISH].right = 17;
     GegnerRect[BIGFISH].top = 28 + static_cast<int>(sin(SinOff) * 5.0f);
@@ -405,13 +405,13 @@ void GegnerBigFish::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerBigFish::GegnerExplode() {
     SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
 
-    // Blut
+    // Blood
     for (int i = 0; i < 80; i++)
         PartikelSystem.PushPartikel(xPos + 40.0f + static_cast<float>(GetRandom(200)),
                                     yPos + 50.0f + static_cast<float>(GetRandom(100)), PIRANHABLUT);

@@ -1,12 +1,12 @@
 // --------------------------------------------------------------------------------------
-// Der rollende Mops kam in die Küche, und stahl dem Turri seine Eier
+// The rolling pug came into the kitchen and stole his eggs from the turri.
 // --------------------------------------------------------------------------------------
 
 #include "Boss_Rollmops.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerRollmops::GegnerRollmops(int Wert1, int Wert2, bool Light) {
@@ -39,7 +39,7 @@ GegnerRollmops::GegnerRollmops(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Winkel zum Spieler ausrechnen
+// Calculate angles to the player
 // --------------------------------------------------------------------------------------
 
 void GegnerRollmops::CalcGunWinkel() {
@@ -76,13 +76,13 @@ void GegnerRollmops::CalcGunWinkel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerRollmops::DoDraw() {
     bool mirrored = false;
 
-    // Je nach Handlung andere Grafik rendern
+    // Depending on the action, render other graphics
     //
     switch (Handlung) {
         case GEGNER::AUSSPUCKEN: {
@@ -91,11 +91,11 @@ void GegnerRollmops::DoDraw() {
             float y = ((yPos + 65.0f) - HookY) / NUM_KETTENGLIEDER;
 
             for (int i = 0; i < NUM_KETTENGLIEDER; i++) {
-                // Position setzen
+                // Setting the position
                 pKettenTeile[i]->xPos = HookX + i * x;
                 pKettenTeile[i]->yPos = HookY + i * y;
 
-                // Winkel setzen
+                // Setting angles
                 // DKS - used new macros:
                 // pKettenTeile[i]->AnimCount = 360.0f - (Schwung * 180.0f / PI);
                 pKettenTeile[i]->AnimCount = 360.0f - RadToDeg(Schwung);
@@ -143,12 +143,12 @@ void GegnerRollmops::DoDraw() {
             if (mirrored)
                 xoff = 65.0f;
 
-            // Knarre rendern
+            // Rendering guns
             Gun.RenderSpriteRotatedOffset(xPos - TileEngine.XOffset + 6.0f + xoff,
                                           yPos - TileEngine.YOffset + 38.0f, GunWinkel, 53, 20,
                                           0xFFFFFFFF, mirrored);
 
-            // Mops ohne Knarre rendern
+            // Render Pugs Without a Gun
             Aufklappen.RenderSprite(xPos - TileEngine.XOffset,
                                     yPos - TileEngine.YOffset, 8, 0xFFFFFFFF, mirrored);
         } break;
@@ -156,7 +156,7 @@ void GegnerRollmops::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Neue Aktion festlegen
+// Setting up a new action
 // --------------------------------------------------------------------------------------
 
 void GegnerRollmops::NeueAktion() {
@@ -164,7 +164,7 @@ void GegnerRollmops::NeueAktion() {
 }
 
 // --------------------------------------------------------------------------------------
-// Aufklappen zum Schiessen
+// Unfolding for shooting
 // --------------------------------------------------------------------------------------
 
 void GegnerRollmops::GunAusfahren(bool Auf) {
@@ -196,17 +196,17 @@ void GegnerRollmops::GunAusfahren(bool Auf) {
 }
 
 // --------------------------------------------------------------------------------------
-// Abhopsen am Boden
+// Floor hops
 // --------------------------------------------------------------------------------------
 
 void GegnerRollmops::Abhopsen(float mul) {
     if (ySpeed > 0.0f && yPos > Value2 + RENDERHEIGHT - 100.0f - 40.0f) {
         yPos = Value2 + RENDERHEIGHT - 100.0f - 40.0f;
 
-        SoundManager.PlayWave(100, 128, 8000 + GetRandom(2000), SOUND::LANDEN);
+        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(2000), SOUND::LANDEN);
 
         if (mul != -0.6f)
-            SoundManager.PlayWave(40, 128, 10000 + GetRandom(1000), SOUND::KLONG);
+            SoundManager.PlayWave(40, 128, 10000 + SDL_rand(1000), SOUND::KLONG);
 
         ySpeed *= mul;
 
@@ -221,9 +221,7 @@ void GegnerRollmops::Abhopsen(float mul) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rundherum schiessen
-// single: true  = einzelschuss rundherum
-//		   false = alle gleichzeitig
+// Shooting all around single: true = single shot all around false = all at once
 // --------------------------------------------------------------------------------------
 
 void GegnerRollmops::RoundShot(bool single) {
@@ -250,45 +248,45 @@ void GegnerRollmops::RoundShot(bool single) {
                                        yPos + 50.0f - cos_deg(WinkelCount) * 50.0f, EISZAPFENSHOT);
         }
 
-    SoundManager.PlayWave(50, 128, 16000 + GetRandom(2000), SOUND::STONEFALL);
+    SoundManager.PlayWave(50, 128, 16000 + SDL_rand(2000), SOUND::STONEFALL);
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerRollmops::DoKI() {
     const auto arena = TileEngine.HorizontalPlayfieldAt(static_cast<float>(Value1), true);
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(4000, Energy);
 
-    // Levelausschnitt auf den Mops zentrieren, sobald dieser sichtbar wird
+    // Center level section on the pug as soon as it becomes visible
     if (TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         TileEngine.ScrollBossArena(static_cast<float>(Value1), static_cast<float>(Value2));
 
-        // Mops aus Screen bringen
+        // Bringing Pugs out of Screen
         xPos = arena.right;
         // yPos = Value2 + 100.0f;
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
     }
 
-    // Boss blinkt nicht so lange wie die restlichen Gegner
+    // Boss does not blink as long as the remaining enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(100.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(100.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
     if (Delay > 0.0f) {
         Delay -= Timer.sync(1.0f);
     } else
-        // Je nach Handlung richtig verhalten
+        // Update the current action
         switch (Handlung) {
-            // warten bis Kamera am richtigen Fleck ist, dann reinhopsen lassen
+            // Wait until the camera is in the right spot, then let go of it
             case GEGNER::EINFLIEGEN: {
-                // Kamera an der richtigen Position?
+                // Camera in the right position?
                 if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                    // dann reinhopsen
+                    // Then go straight.
                     xSpeed = -10.0f;
                     yAcc = 4.0f;
                     Handlung = GEGNER::INIT;
@@ -296,14 +294,14 @@ void GegnerRollmops::DoKI() {
                     AnimSpeed = 0.25f;
                     //				NeueAktion();
 
-                    // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                    // Start the miniboss theme if it is not already playing
                     // DKS - Added function SongIsPlaying() to SoundManagerClass:
                     if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                         SoundManager.PlaySong(MUSIC::BOSS, false);
                 }
             } break;
 
-            // Schneekugel hopst rein
+            // Snowballs hopping in
             case GEGNER::INIT: {
                 SimpleAnimation();
 
@@ -311,12 +309,12 @@ void GegnerRollmops::DoKI() {
 
                 Abhopsen();
 
-                // ausrollen
+                // Rolling stock
                 if (ySpeed == 0.0f) {
                     xAcc = 1.0f;
                     AnimSpeed += Timer.sync(0.02f);
 
-                    // ausgerollt? Dann kette ausfahren
+                    // Then pull out the chain.
                     if (xSpeed >= 0.0f) {
                         xAcc = 0.0f;
                         Handlung = GEGNER::STEHEN;
@@ -329,7 +327,7 @@ void GegnerRollmops::DoKI() {
                 }
             } break;
 
-            // Haken nach oben schiessen
+            // Hooks shooting up
             case GEGNER::AUSSPUCKEN: {
                 static bool shot = false;
 
@@ -339,7 +337,7 @@ void GegnerRollmops::DoKI() {
                 HookY -= Timer.sync(40.0f);
 
                 if (HookY < Value2 + 20) {
-                    // evtl schiessen
+                    // Maybe shooting.
                     if (yPos < Value2 + 130 && !shot) {
                         RoundShot(false);
                         shot = true;
@@ -377,18 +375,18 @@ void GegnerRollmops::DoKI() {
 
                         // DKS - Added function WaveIsPlaying() to SoundManagerClass:
                         if (!SoundManager.WaveIsPlaying(SOUND::KLONG))
-                            SoundManager.PlayWave(50, 128, 14000 + GetRandom(2000), SOUND::KLONG);
+                            SoundManager.PlayWave(50, 128, 14000 + SDL_rand(2000), SOUND::KLONG);
                     }
                 }
 
-                // abgeschossen?
+                // Shot down?
                 if (Energy < 2000.0f) {
                     Handlung = GEGNER::WARTEN;
                     ySpeed = -20.0f;
                     yAcc = 6.0f;
                     AnimSpeed = 10.0f;
 
-                    // Kette fliegt weg
+                    // The chain flies away
                     for (int i = 0; i < NUM_KETTENGLIEDER; i++)
                         pKettenTeile[i]->Handlung = GEGNER::SPECIAL;
                 }
@@ -396,15 +394,15 @@ void GegnerRollmops::DoKI() {
 
             case GEGNER::LAUFEN_LINKS:
             case GEGNER::LAUFEN_LINKS2: {
-                // Speed begrenzen
+                // Limiting speed
                 if (xSpeed < -60.0f)
                     xSpeed = -60.0f;
 
-                // Grenze überschritten, ab der abgebremst wird?
+                // Exceeding the limit from which it is braked?
                 if (xPos + 65.0f < arena.left + 135.0f)
                     xAcc = 19.0f;
 
-                // in der Mitte stoppen und abspringen
+                // Stop in the middle and jump off
                 if (Handlung == GEGNER::LAUFEN_LINKS2 && ySpeed == 0.0f) {
                     if (xPos + 65.0f < static_cast<float>(Value1 + 380))
                         xAcc = 23.0f;
@@ -421,7 +419,7 @@ void GegnerRollmops::DoKI() {
                     }
                 }
 
-                // Animphase anpassen
+                // Adapting the animation phase
                 AnimCount -= Timer.sync(xSpeed * 0.1f);
 
                 if (AnimCount > AnimSpeed) {
@@ -432,12 +430,12 @@ void GegnerRollmops::DoKI() {
                 if (AnimPhase > AnimEnde)
                     AnimPhase = 0;
 
-                // Richtung umdrehen?
+                // Turning direction?
                 if (xSpeed > 0.0f) {
                     Handlung = GEGNER::LAUFEN_RECHTS;
                     ShotDelay -= 1.0f;
 
-                    // abspringen?
+                    // Leaving?
                     if (static_cast<int>(ShotDelay) % 3 == 0) {
                         xSpeed = 12.0f;
                         ySpeed = -60.0f;
@@ -455,15 +453,15 @@ void GegnerRollmops::DoKI() {
 
             case GEGNER::LAUFEN_RECHTS:
             case GEGNER::LAUFEN_RECHTS2: {
-                // Speed begrenzen
+                // Limiting speed
                 if (xSpeed > 60.0f)
                     xSpeed = 60.0f;
 
-                // Grenze überschritten, ab der abgebremst wird?
+                // Exceeding the limit from which it is braked?
                 if (xPos + 65.0f > arena.right - 135.0f)
                     xAcc = -19.0f;
 
-                // in der Mitte stoppen und abspringen
+                // Stop in the middle and jump off
                 if (Handlung == GEGNER::LAUFEN_RECHTS2 && ySpeed == 0.0f) {
                     if (xPos + 65.0f > static_cast<float>(Value1 + 300))
                         xAcc = -23.0f;
@@ -480,7 +478,7 @@ void GegnerRollmops::DoKI() {
                     }
                 }
 
-                // Animphase anpassen
+                // Adapting the animation phase
                 AnimCount += Timer.sync(xSpeed * 0.1f);
 
                 if (AnimCount > AnimSpeed) {
@@ -491,12 +489,12 @@ void GegnerRollmops::DoKI() {
                 if (AnimPhase < 0)
                     AnimPhase = AnimEnde;
 
-                // Richtung umdrehen?
+                // Turning direction?
                 if (xSpeed < 0.0f) {
                     Handlung = GEGNER::LAUFEN_LINKS;
                     ShotDelay -= 1.0f;
 
-                    // abspringen?
+                    // Leaving?
                     if (static_cast<int>(ShotDelay) % 3 == 0) {
                         xSpeed = -16.0f;
                         ySpeed = -60.0f;
@@ -570,7 +568,7 @@ void GegnerRollmops::DoKI() {
             case GEGNER::SCHLIESSEN: {
                 bool fertig = false;
 
-                // auf/zuklappen
+                // folding up/folding
                 AnimCount += Timer.sync(1.0f);
 
                 if (AnimCount > AnimSpeed) {
@@ -595,13 +593,13 @@ void GegnerRollmops::DoKI() {
                 if (fertig) {
                     AnimPhase = AnimEnde;
 
-                    // schiessen?
+                    // Shooting?
                     if (Handlung == GEGNER::OEFFNEN) {
                         ShotCount = static_cast<float>(GetRandom(15) + 15);
                         Handlung = GEGNER::VERFOLGEN;
                         Destroyable = true;
                     }
-                    // wieder rollen
+                    // Rolling again
                     else {
                         Destroyable = false;
 
@@ -631,14 +629,14 @@ void GegnerRollmops::DoKI() {
                 }
             } break;
 
-            // Mit der Kanone zielen
+            // Aiming with the cannon
             case GEGNER::VERFOLGEN: {
                 CalcGunWinkel();
 
-                // schiessen
+                // Shooting
                 ShotDelay -= Timer.sync(1.0f);
                 if (ShotDelay < 0.0f) {
-                    SoundManager.PlayWave(50, 128, 16000 + GetRandom(2000), SOUND::STONEFALL);
+                    SoundManager.PlayWave(50, 128, 16000 + SDL_rand(2000), SOUND::STONEFALL);
 
                     float xoff = 0.0f;
 
@@ -652,7 +650,7 @@ void GegnerRollmops::DoKI() {
                     // DKS - support sin/cos lookup table & deg/rad versions of sin/cos
                     /*
                     PartikelSystem.PushPartikel(xPos + xoff + 85 + (float)sin(WinkelUebergabe / 180.0f * PI) * 105.0f,
-                                                  yPos + 46 - (float)cos(WinkelUebergabe / 180.0f * PI) * 90.0f,
+                                                  yPos + 46 - (float)cos(angle transfer / 180.0f * PI) * 90.0f,
                     SNOWFLUSH); Projectiles.PushProjectile(xPos + xoff + 90 + (float)sin(WinkelUebergabe / 180.0f * PI)
                     * 105.0f, yPos + 46 - (float)cos(WinkelUebergabe / 180.0f * PI) * 90.0f, EISZAPFENSHOT);
                     */
@@ -689,7 +687,7 @@ void GegnerRollmops::DoKI() {
                 }
             } break;
 
-            // hochspringen, kreiseln und in alle Richtungen schiessen
+            // Jump up, spin and shoot in all directions
             case GEGNER::SPECIAL3: {
                 Abhopsen(-0.3f);
 
@@ -713,11 +711,11 @@ void GegnerRollmops::DoKI() {
             case GEGNER::EXPLODIEREN: {
                 Abhopsen(-0.3f);
 
-                // animieren
+                // Animate
                 AnimCount += Timer.sync(1.0f);
 
                 while (AnimCount > AnimSpeed) {
-                    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION3);
+                    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION3);
 
                     PartikelSystem.PushPartikel(xPos - 20.0f + static_cast<float>(GetRandom(140)),
                                                 yPos - 20.0f + static_cast<float>(GetRandom(140)),
@@ -744,7 +742,7 @@ void GegnerRollmops::DoKI() {
                 break;
         }  // switch
 
-    // Schnee beim Rollen?
+    // Snow while rolling?
     if (Handlung == GEGNER::LAUFEN_RECHTS || Handlung == GEGNER::LAUFEN_LINKS || Handlung == GEGNER::LAUFEN ||
         Handlung == GEGNER::SPECIAL) {
         if (ySpeed == 0.0f)
@@ -757,14 +755,14 @@ void GegnerRollmops::DoKI() {
         }
     }
 
-    // Testen, ob der Spieler den Boss berührt hat
+    // Test whether the player has touched the boss
     GegnerRect[GegnerArt].top = 20;
     GegnerRect[GegnerArt].left = 20;
     GegnerRect[GegnerArt].right = 80;
     GegnerRect[GegnerArt].bottom = 80;
     TestDamagePlayers(Timer.sync(20.0f));
 
-    // Keine Energie mehr? Dann explodieren
+    // No more energy? Explode
     if (Energy <= 0.0f && Energy > -500.0f && Handlung != GEGNER::EXPLODIEREN) {
         Handlung = GEGNER::EXPLODIEREN;
         xSpeed = 0.0f;
@@ -780,17 +778,17 @@ void GegnerRollmops::DoKI() {
         AnimEnde = 9;
         AnimStart = 0;
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 }
 
 // --------------------------------------------------------------------------------------
-// Rollmops explodiert
+// Rollmops Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerRollmops::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION2);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION2);
 
     for (int i = 0; i < 5; i++)
         PartikelSystem.PushPartikel(xPos - 20.0f + static_cast<float>(GetRandom(140)),

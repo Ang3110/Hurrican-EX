@@ -10,16 +10,16 @@
 class GegnerPharaoKopf : public GegnerClass {
   public:
     GegnerPharaoKopf(int Wert1,
-                     int Wert2,  // Konstruktor
+                     int Wert2,  // Constructor
                      bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update movement using
 
     bool Links();
     bool Rechts();
     bool Unten();
     bool Oben();
-    // eigenen kleinen KI bewegen
+    // this enemy's AI
 };
 
 #endif

@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Spinnenmaschine
+// The spinning machine
 //
-// Öffnet den Topfdeckel und lässt Gegner raus
+// Opens the pot cover and lets enemies out
 // --------------------------------------------------------------------------------------
 
 #include "Boss_Spinnenmaschine.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSpinnenmaschine::GegnerSpinnenmaschine(int Wert1, int Wert2, bool Light) :
@@ -44,7 +44,7 @@ GegnerSpinnenmaschine::GegnerSpinnenmaschine(int Wert1, int Wert2, bool Light) :
     GegnerRect[SPINNENMASCHINE].top = 0;
     GegnerRect[SPINNENMASCHINE].bottom = 300;
 
-    // Zusätzliche Grafiken laden
+    // Load additional sprites
     //
     Display.LoadImage("spinnenmaschine_states.png", 280, 84, 70, 84, 4, 1);
 
@@ -56,7 +56,7 @@ GegnerSpinnenmaschine::GegnerSpinnenmaschine(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerSpinnenmaschine::DoDraw() {
@@ -71,7 +71,7 @@ void GegnerSpinnenmaschine::DoDraw() {
         Color = 0xFFFFFFFF;
 
     if (Handlung != GEGNER::SPECIAL) {
-        // evtl strahl rendern, wenn der deckel aufgeht
+        // Possibly beam rendering when the cover opens
         if (DeckelStatus != DeckelStateEnum::ZU) {
             DirectGraphics.SetAdditiveMode();
             Strahl.RenderSpriteScaled(xPos - TileEngine.XOffset - LightRayCount * 8.0f + 170.0f,
@@ -80,34 +80,34 @@ void GegnerSpinnenmaschine::DoDraw() {
             DirectGraphics.SetColorKeyMode();
         }
 
-        // Oberteil
+        // Upper part
         // DKS - Optimized cos(PI) to be a constant (-1):
         // DeckelOffset = -(static_cast<float>(cos(DeckelCount) * 20.0f) + static_cast<float>(cos(PI) * 20));
         DeckelOffset = -(static_cast<float>(cos(DeckelCount) * 20.0f) - 20.0f);
         pGegnerGrafix[GegnerArt]->RenderMirroredSprite(xPos - TileEngine.XOffset,
                                                yPos - TileEngine.YOffset - DeckelOffset, 0, Color);
 
-        // Anzeige
+        // Display
         Display.RenderMirroredSprite(xPos - TileEngine.XOffset + 133.0f,
                              yPos - TileEngine.YOffset + 263.0f - DeckelOffset, DisplayState, Color);
 
-        // Topfdeckel
+        // pot cover
         Deckel.RenderMirroredSprite(xPos - TileEngine.XOffset + 75.0f,
                             yPos - TileEngine.YOffset + 159.0f - DeckelOffset, DeckelPhase, Color);
     }
 
-    // Unterteil
+    // Lower part
     Unten[AnimUnten].RenderMirroredSprite(xPos - TileEngine.XOffset + 45.0f,
                                   yPos - TileEngine.YOffset + 352.0f, 0, 0xFFFFFFFF);
 }
 
 // --------------------------------------------------------------------------------------
-// Deckel hoch und runterklappen
+// lid up and down
 // --------------------------------------------------------------------------------------
 
 void GegnerSpinnenmaschine::DoDeckel() {
     switch (DeckelStatus) {
-        // deckel ist zu und Counter zählt, wann er auf geht
+        // Deckel is closed and Counter counts when he goes on
         case DeckelStateEnum::ZU: {
             OpenCounter -= Timer.sync(1.0f);
 
@@ -118,7 +118,7 @@ void GegnerSpinnenmaschine::DoDeckel() {
             }
         } break;
 
-        // Deckel öffnet sich gerade
+        // The lid is just opening
         case DeckelStateEnum::OEFFNEN: {
             LightRayCount += Timer.sync(1.0f);
 
@@ -136,7 +136,7 @@ void GegnerSpinnenmaschine::DoDeckel() {
             }
         } break;
 
-        // deckel ist offen und Counter zählt, wann er zugeht
+        // The lid is open and Counter counts when it closes
         case DeckelStateEnum::OFFEN: {
             OpenCounter -= Timer.sync(1.0f);
 
@@ -146,10 +146,10 @@ void GegnerSpinnenmaschine::DoDeckel() {
                 AnimCount = 0.0f;
             }
 
-            // Gegner spawnen
+            // Spawning enemies
             SpawnDelay -= Timer.sync(1.0f);
             if (SpawnDelay < 0.0f) {
-                // Je nach Art der grünen Anzeige vorne einen anderen Gegner spawnen
+                // Depending on the type of green display in front, spawn another enemy
                 switch (DisplayState) {
                     // Climber
                     case 1: {
@@ -159,14 +159,14 @@ void GegnerSpinnenmaschine::DoDeckel() {
                                           false, false);
                     } break;
 
-                    // Dronen
+                    // Drones
                     case 2: {
                         SpawnDelay = 20.0f;
                         Gegner.PushGegner(xPos + 135.0f,
                                           yPos + 190.0f - DeckelOffset, DRONE, 99, 0, false, false);
                     } break;
 
-                    // Spinnenbombe
+                    // Spider bomb
                     case 3: {
                         SpawnDelay = 15.0f;
                         Gegner.PushGegner(xPos + 100.0f + static_cast<float>(GetRandom(80)),
@@ -177,7 +177,7 @@ void GegnerSpinnenmaschine::DoDeckel() {
             }
         } break;
 
-        // Deckel schliesst sich gerade
+        // The cover closes straight
         case DeckelStateEnum::SCHLIESSEN: {
             LightRayCount -= Timer.sync(1.0f);
 
@@ -202,12 +202,12 @@ void GegnerSpinnenmaschine::DoDeckel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Kopf hoch und runterfahren
+// Head up and down
 // --------------------------------------------------------------------------------------
 
 void GegnerSpinnenmaschine::DoHoch() {
     switch (HochStatus) {
-        // Kopf ist unten, Counter zählt, wann er hochgeht
+        // Head is down, Counter counts when it goes up
         case DeckelStateEnum::ZU: {
             HochCounter -= Timer.sync(1.0f);
 
@@ -219,7 +219,7 @@ void GegnerSpinnenmaschine::DoHoch() {
             }
         } break;
 
-        // Kopf fährt gerade hoch
+        // Head is just going up
         case DeckelStateEnum::OEFFNEN: {
             DeckelCount += Timer.sync(0.2f);
 
@@ -243,7 +243,7 @@ void GegnerSpinnenmaschine::DoHoch() {
             }
         } break;
 
-        // Kopf ist oben und Counter zählt, wann er runtergeht
+        // Head is up and Counter counts when he goes down
         case DeckelStateEnum::OFFEN: {
             HochCounter -= Timer.sync(1.0f);
 
@@ -256,19 +256,19 @@ void GegnerSpinnenmaschine::DoHoch() {
 
             ShotDelay -= Timer.sync(1.0f);
 
-            // schuss abgeben
+            // Give a shot
             if (ShotDelay <= 0.0f) {
                 ShotDelay = 15.0f;
 
                 Projectiles.PushProjectile(xPos + 230.0f, yPos + 310.0f, PHARAOLASER, pAim);
 
-                // Sound ausgeben
+                // Play the sound
                 SoundManager.PlayWave(50, 128, 22050, SOUND::PHARAODIE);
                 SoundManager.PlayWave(70, 128, 11025, SOUND::LASERSHOT);
             }
         } break;
 
-        // Kopf geht wieder runter
+        // Head goes down again
         case DeckelStateEnum::SCHLIESSEN: {
             DeckelCount -= Timer.sync(0.2f);
 
@@ -277,7 +277,7 @@ void GegnerSpinnenmaschine::DoHoch() {
                 HochStatus = DeckelStateEnum::ZU;
                 HochCounter = TIME_TILL_HOCH;
 
-                // Rauch
+                // Smoke
                 for (int i = 1; i < 10; i++)
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(i * 25), yPos + 330.0f, SMOKEBIG);
 
@@ -291,31 +291,31 @@ void GegnerSpinnenmaschine::DoHoch() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSpinnenmaschine::DoKI() {
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::SPECIAL && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(4000, Energy);
 
-    // Boss aktivieren und Mucke laufen lassen
+    // Activate the boss and start the music
     //
     if (Active == true && Handlung != GEGNER::SPECIAL && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         if (PlayerAbstandHoriz() < 450) {
             TileEngine.ScrollLevel(static_cast<float>(Value1), static_cast<float>(Value2),
-                                   TileStateEnum::SCROLLTOLOCK);             // Level auf den Boss zentrieren
-            SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+                                   TileStateEnum::SCROLLTOLOCK);             // Center the camera on the boss
+            SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
         }
     }
 
-    // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+    // The miniboss flashes for less time than regular enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(50.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(50.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Hat die Maschine keine Energie mehr ? Dann explodiert sie
+    // Does the machine run out of energy?
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN && Handlung != GEGNER::SPECIAL) {
         Handlung = GEGNER::EXPLODIEREN;
         SpawnDelay = 0.0f;
@@ -329,22 +329,22 @@ void GegnerSpinnenmaschine::DoKI() {
 
         TileEngine.MaxOneUps++;
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
-    // Bei Damage dampfen lassen
+    // Steaming at Damage
     if (Handlung != GEGNER::SPECIAL)
         SmokeDelay2 -= Timer.sync(1.0f);
 
     if (SmokeDelay2 < 0.0f) {
         SmokeDelay2 = 0.3f;
 
-        // Links oben rausdampfen lassen
+        // The left side of the top.
         if (Energy < 3800)
             PartikelSystem.PushPartikel(xPos + 45.0f, yPos + 200.0f - DeckelOffset, SMOKE3_LO);
 
-        // Am Schlauch dampfen lassen
+        // Allow to steam on the hose
         if (Energy < 3600)
             PartikelSystem.PushPartikel(xPos + 247.0f, yPos + 278.0f - DeckelOffset, SMOKE3_RO);
 
@@ -370,25 +370,25 @@ void GegnerSpinnenmaschine::DoKI() {
             PartikelSystem.PushPartikel(xPos + 108.0f, yPos + 389.0f, SMOKE3_LU);
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        // Warten bis der Screen zentriert wurde
+        // Wait for the camera to center on the arena
         case GEGNER::INIT: {
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 //
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS)) {
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                    // Und Boss erscheinen lassen
+                    // Bring the boss into view
                     //
                     Handlung = GEGNER::EINFLIEGEN;
                 }
             }
         } break;
 
-        case GEGNER::EINFLIEGEN:  // Gegner kommt in den Screen geflogen
+        case GEGNER::EINFLIEGEN:  // Fly into view
         {
             Energy = 4000;
             DamageTaken = 0.0f;
@@ -400,9 +400,9 @@ void GegnerSpinnenmaschine::DoKI() {
 
         } break;
 
-        // Kopf hoch- /runterfahren
+        // Head up/down
         case GEGNER::STEHEN: {
-            // Abhandeln, wann der Kopf hochfährt
+            // Treat when the head goes up
             DoHoch();
 
             if (AktionFertig == true) {
@@ -417,9 +417,9 @@ void GegnerSpinnenmaschine::DoKI() {
             }
         } break;
 
-        // Deckel öffnen
+        // Opening the cover
         case GEGNER::LAUFEN: {
-            // Deckel abhandeln
+            // Treat the lid
             DoDeckel();
 
             if (AktionFertig == true) {
@@ -455,7 +455,7 @@ void GegnerSpinnenmaschine::DoKI() {
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(xo),
                                             yPos + static_cast<float>(yo), EXPLOSION_MEDIUM2);
 
-                // ggf. Rauch
+                // Smoke, if any
                 if (GetRandom(2) == 0)
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(300)),
                                                 yPos + static_cast<float>(GetRandom(400)), SMOKEBIG);
@@ -467,9 +467,9 @@ void GegnerSpinnenmaschine::DoKI() {
 
                 // ggf. Sound
                 if (GetRandom(3) == 0)
-                    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION3 + GetRandom(2));
+                    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION3 + GetRandom(2));
 
-                // ggf. Splitter erzeugen
+                // If necessary, generate splitters
                 if (yo > 100 && GetRandom(5) == 0)
                     for (int i = 0; i < 10; i++)
                         PartikelSystem.PushPartikel(xPos + static_cast<float>(xo - 10 + GetRandom(20)),
@@ -479,7 +479,7 @@ void GegnerSpinnenmaschine::DoKI() {
 
             DeathCount -= Timer.sync(1.0f);
 
-            // fertig explodiert? Dann ganz zerlegen, Unterteil bleibt stehen
+            // Then it's completely disassembled, the bottom part stops.
             if (DeathCount < 0.0f) {
                 Handlung = GEGNER::SPECIAL;
                 Energy = 1.0f;
@@ -491,7 +491,7 @@ void GegnerSpinnenmaschine::DoKI() {
 
                 ShakeAtCenter(5.0f);
 
-                // Splitter und Große Explosionen
+                // Splitters and Great Explosions
                 for (int i = 0; i < 10; i++) {
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(300)),
                                                 yPos + static_cast<float>(GetRandom(400)), SPIDERSPLITTER);
@@ -499,7 +499,7 @@ void GegnerSpinnenmaschine::DoKI() {
                                                 yPos + 100.0f + static_cast<float>(GetRandom(300)), EXPLOSION_TRACE);
                 }
 
-                // Explosionen und Rauch
+                // Explosions and smoke
                 for (int i = 0; i < 50; i++) {
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(300)),
                                                 yPos + 100.0f + static_cast<float>(GetRandom(300)), EXPLOSION_MEDIUM2);
@@ -507,12 +507,12 @@ void GegnerSpinnenmaschine::DoKI() {
                                                 yPos + 100.0f + static_cast<float>(GetRandom(300)), SMOKEBIG);
                 }
 
-                // Funken
+                // Sparks
                 for (int i = 0; i < 300; i++)
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(300)),
                                                 yPos + 100.0f + static_cast<float>(GetRandom(300)), FUNKE);
 
-                // Unterteilanim == kaputt
+                // Subpart anime == Defective
                 AnimUnten = 1;
             }
         } break;
@@ -521,8 +521,8 @@ void GegnerSpinnenmaschine::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler die Spinnenmaschine berührt hat
-    // dafür nehmen wir ein anderes Rect, weil das normale GegnerRect nur das Auge ist, wo man den Gegner treffen kann
+    // Testing whether the player touched the spider machine for this we take a different rect because the
+    // normal enemy rect is only the eye where you can hit the enemy
     //
     // RECT_struct rect;
 
@@ -535,7 +535,7 @@ void GegnerSpinnenmaschine::DoKI() {
     //					pPlayer->xpos, pPlayer->ypos, pPlayer->CollideRect) == true)
     //	pPlayer->DamagePlayer(static_cast<float>(Timer.sync(4.0)));
 
-    // Deckel zu? Dann kann der Boss nicht getroffen werden
+    // Closed cover? Then the boss can't be hit
     if (HochStatus == DeckelStateEnum::ZU) {
         GegnerRect[GegnerArt].left = 0;
         GegnerRect[GegnerArt].top = 0;
@@ -545,7 +545,7 @@ void GegnerSpinnenmaschine::DoKI() {
         Destroyable = false;
     }
 
-    // andererseits kann man ihn am Auge treffen
+    // On the other hand, you can see him in the eye.
     else if (Handlung != GEGNER::SPECIAL) {
         GegnerRect[GegnerArt].left = 204;
         GegnerRect[GegnerArt].top = 350 - static_cast<int>(DeckelOffset);
@@ -555,7 +555,7 @@ void GegnerSpinnenmaschine::DoKI() {
         Destroyable = true;
     }
 
-    // Spieler kommt nicht dran vorbei
+    // The player does not get past it
     if (Handlung != GEGNER::SPECIAL)
         for (int p = 0; p < NUMPLAYERS; p++)
             if (Player[p].xpos < xPos + 250.0f) {
@@ -569,7 +569,7 @@ void GegnerSpinnenmaschine::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Spinnenmaschine explodiert nicht, sondern bleibt kaputt stehen
+// Spinning machine does not explode, but remains broken
 // --------------------------------------------------------------------------------------
 
 void GegnerSpinnenmaschine::GegnerExplode() {}

@@ -18,31 +18,31 @@ enum class DeckelStateEnum {
 
 class GegnerSpinnenmaschine : public GegnerClass {
   private:
-    int DisplayState;     // Was ist auf dem Monitor zu sehen?
-    int OldDisplayState;  // Was ist auf dem Monitor zu sehen?
-    int DeckelPhase;      // AnimPhase des Deckels
-    int AnimUnten;  // Aktuelle Animphase für das Unterteil
+    int DisplayState;     // What can be seen on the monitor?
+    int OldDisplayState;  // What can be seen on the monitor?
+    int DeckelPhase;      // AnimPhase of the cover
+    int AnimUnten;  // Current animation phase for the lower part
 
-    DeckelStateEnum DeckelStatus;     // Aktueller Status (siehe #defines)
-    DeckelStateEnum HochStatus;     // Status des Kopfs (siehe #defines)
+    DeckelStateEnum DeckelStatus;     // Current status (see #defines)
+    DeckelStateEnum HochStatus;     // Status of the head (see #defines)
 
-    float DeckelCount;    // Counter für Sinusbewegung des Hochgehenden Deckels
-    float DeckelOffset;   // Tatsächlicher Offset (=sin(DeckelCount) * X)
+    float DeckelCount;    // Counter for sinusoidal movement of the raised lid
+    float DeckelOffset;   // Actual offset (=sin(DeckelCount)*X)
     float SizeCount;
-    float OpenCounter;  // Cunter wann der Deckel aufgeht
-    float HochCounter;  // Conter wann der Kopf hochfährt
+    float OpenCounter;  // Cunter when the lid opens
+    float HochCounter;  // Conter when the head goes up
     float ShotDelay;
 
-    float SpawnDelay;  // Delay zum Gegner ausspucken
+    float SpawnDelay;  // Delay to spit out enemy
 
-    float SmokeDelay;   // Rauchcounter
-    float SmokeDelay2;  // Rauchcounter für Damage-Rauch
+    float SmokeDelay;   // Smoke counters
+    float SmokeDelay2;  // Smoke counter for damage smoke
 
-    float LightRayCount;  // Counter, wie breit der Lichtkegel ist
+    float LightRayCount;  // Counter how wide the light cone is
 
     float DeathCount;
 
-    bool AktionFertig;  // Aktion fertig (Deckel öffnen, hoch/runter fahren)
+    bool AktionFertig;  // Action finished (open the cover, drive up/down)
 
     DirectGraphicsSprite Deckel;
     DirectGraphicsSprite Unten[2];
@@ -51,13 +51,13 @@ class GegnerSpinnenmaschine : public GegnerClass {
 
   public:
     GegnerSpinnenmaschine(int Wert1,
-                          int Wert2,  // Konstruktor
+                          int Wert2,  // Constructor
                           bool Light);
     void DoDeckel();
     void DoHoch();
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
-    void DoDraw() override;         // Gegner individuell rendern
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
+    void DoDraw() override;         // Draw this enemy
 };
 
 #endif

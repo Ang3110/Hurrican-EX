@@ -1,7 +1,7 @@
 // --------------------------------------------------------------------------------------
-// Der Lava Golem
+// The Lava Golem
 //
-// wirft Steinbroken und lässt die Höhle schaukeln
+// Sheds stone brokens and makes the cave rock
 // --------------------------------------------------------------------------------------
 
 #include "Boss_Golem.hpp"
@@ -19,7 +19,7 @@ constexpr int ARMSIZEX = 193;
 constexpr int ARMSIZEY = 179;
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerGolem::GegnerGolem(int Wert1, int Wert2, bool Light) :
@@ -47,7 +47,7 @@ GegnerGolem::GegnerGolem(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// Winkel zum Spieler
+// Angle to player
 // --------------------------------------------------------------------------------------
 
 float GegnerGolem::WinkelToPlayer() {
@@ -64,17 +64,17 @@ float GegnerGolem::WinkelToPlayer() {
 }
 
 // --------------------------------------------------------------------------------------
-// Golem beim laufen wackeln lassen
+// Golem wagging while walking
 // --------------------------------------------------------------------------------------
 
 void GegnerGolem::Wackeln() {
-    // yoff bewegen
+    // Move yoff
     if (Wackel > 0.0f)
         yoff = Wackel * 8.0f;
     else
         yoff = -Wackel * 8.0f;
 
-    // grenze überschritten?
+    // Crossed the boundary?
     if ((WackelDir > 0.0f && Wackel > WACKELMAX) || (WackelDir < 0.0f && Wackel < -WACKELMAX)) {
         WackelDir *= -1.0f;
         Wackel = WACKELMAX * -WackelDir;
@@ -82,13 +82,13 @@ void GegnerGolem::Wackeln() {
         if (Handlung == GEGNER::EINFLIEGEN || Handlung == GEGNER::LAUFEN || Handlung == GEGNER::LAUFEN2 ||
             Handlung == GEGNER::LAUFEN3 || Handlung == GEGNER::LAUFEN4) {
             ShakeAtCenter(4.0f);
-            SoundManager.PlayWave(100, 128, 15000 + GetRandom(2000), SOUND::DOORSTOP);
+            SoundManager.PlayWave(100, 128, 15000 + SDL_rand(2000), SOUND::DOORSTOP);
         }
     }
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerGolem::DoDraw() {
@@ -106,11 +106,11 @@ void GegnerGolem::DoDraw() {
     // Wert /= 2;
     // Color2 = D3DCOLOR_RGBA(128, Wert, Wert, 255);
 
-    // Rotationsmatrizen erstellen
+    // Creating rotary matrices
     RECT_struct itsRect;
     glm::mat4x4 matRotBody, matRotArm, matTransBody, matTransArm, matTrans2Body, matTrans2Arm;
 
-    // Körper
+    // Body
     int offx = 0;
     int offy = 80;
     float x = xPos - TileEngine.XOffset;
@@ -121,43 +121,43 @@ void GegnerGolem::DoDraw() {
     D3DXMatrixTranslation(&matTransBody, -x - (itsRect.right - itsRect.left) / 2.0f - offx,
                           -y - (itsRect.bottom - itsRect.top) / 2.0f - offy, 0.0f);
 
-    // Transformation wieder zurück
+    // Undo the transform
     D3DXMatrixTranslation(&matTrans2Body, x + (itsRect.right - itsRect.left) / 2.0f + offx,
                           y + (itsRect.bottom - itsRect.top) / 2.0f + offy, 0.0f);
 
     matRotArm = glm::rotate(glm::mat4x4(1.0f), rotarm2 - 0.5f, glm::vec3(0.0f, 0.0f, 1.0f));
 
-    // arm bewegen
+    // Moving poorly
     offx = 0;
     offy = 80;
     x = xPos + ARMX - TileEngine.XOffset;
     y = yPos + ARMY - TileEngine.YOffset;
     D3DXMatrixTranslation(&matTransArm, -x - 205, -y - 10, 0.0f);
 
-    // Transformation wieder zurück
+    // Undo the transform
     D3DXMatrixTranslation(&matTrans2Arm, x + 120, y + 80, 0.0f);
 
     matWorld = glm::mat4x4(1.0f);
-    matWorld = matTransArm * matWorld;    // rotieren (Körper)
-    matWorld = matRotArm * matWorld;      // rotieren (Arm)
-    matWorld = matTrans2Arm * matWorld;   // und wieder zurück verschieben
-    matWorld = matTransBody * matWorld;   // rotieren (Körper)
-    matWorld = matRotBody * matWorld;     // rotieren (Arm)
-    matWorld = matTrans2Body * matWorld;  // und wieder zurück verschieben
+    matWorld = matTransArm * matWorld;    // Rotate the body
+    matWorld = matRotArm * matWorld;      // Rotate the arm
+    matWorld = matTrans2Arm * matWorld;   // Translate back to the original position
+    matWorld = matTransBody * matWorld;   // Rotate the body
+    matWorld = matRotBody * matWorld;     // Rotate the arm
+    matWorld = matTrans2Body * matWorld;  // Translate back to the original position
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
     load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
 #endif
 
-    // Arm hinten zeichnen
+    // Drawing the arm at the back
     arm[0].RenderSprite(xPos - TileEngine.XOffset + wackel,
                         yPos - TileEngine.YOffset + yoff, Color);
 
-    // Körper zeichnen
+    // Drawing bodies
     matWorld = glm::mat4x4(1.0f);
-    matWorld = matTransBody * matWorld;   // rotieren (Körper)
-    matWorld = matRotBody * matWorld;     // rotieren (Arm)
-    matWorld = matTrans2Body * matWorld;  // und wieder zurück verschieben
+    matWorld = matTransBody * matWorld;   // Rotate the body
+    matWorld = matRotBody * matWorld;     // Rotate the arm
+    matWorld = matTrans2Body * matWorld;  // Translate back to the original position
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
     load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
@@ -179,36 +179,36 @@ void GegnerGolem::DoDraw() {
 
     matRotArm = glm::rotate(glm::mat4x4(1.0f), rotarm1 - 0.3f, glm::vec3(0.0f, 0.0f, 1.0f));
 
-    // arm bewegen
+    // Moving poorly
     D3DXMatrixTranslation(&matTransArm, -x - 180, -y - 50, 0.0f);
 
-    // Transformation wieder zurück
+    // Undo the transform
     D3DXMatrixTranslation(&matTrans2Arm, x + 175, y + 95, 0.0f);
 
     matWorld = glm::mat4x4(1.0f);
-    matWorld = matTransArm * matWorld;    // rotieren (Körper)
-    matWorld = matRotArm * matWorld;      // rotieren (Arm)
-    matWorld = matTrans2Arm * matWorld;   // und wieder zurück verschieben
-    matWorld = matTransBody * matWorld;   // rotieren (Körper)
-    matWorld = matRotBody * matWorld;     // rotieren (Arm)
-    matWorld = matTrans2Body * matWorld;  // und wieder zurück verschieben
+    matWorld = matTransArm * matWorld;    // Rotate the body
+    matWorld = matRotArm * matWorld;      // Rotate the arm
+    matWorld = matTrans2Arm * matWorld;   // Translate back to the original position
+    matWorld = matTransBody * matWorld;   // Rotate the body
+    matWorld = matRotBody * matWorld;     // Rotate the arm
+    matWorld = matTrans2Body * matWorld;  // Translate back to the original position
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
     load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
 #endif
 
-    // Arm zeichnen
+    // Drawing the arm
     arm[1].RenderSprite(xPos - TileEngine.XOffset + wackel,
                         yPos - TileEngine.YOffset + yoff, Color);
 
-    // Normale Projektions-Matrix wieder herstellen
+    // Restore the projection matrix
     matWorld = glm::mat4x4(1.0f);
     g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
     load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
 #endif
 
-    // Blockrect setzen
+    // Setting up Blockrect
     GegnerRect[GOLEM].left = 42;
     GegnerRect[GOLEM].right = 138 + static_cast<int>(yoff);
     GegnerRect[GOLEM].top = 29;
@@ -219,7 +219,7 @@ void GegnerGolem::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Wert gegen Null gehen lassen mit speed
+// Let value go to zero with speed
 // --------------------------------------------------------------------------------------
 bool GegnerGolem::GoToZero(float &Value, float speed) {
     bool fertig = true;
@@ -242,34 +242,34 @@ bool GegnerGolem::GoToZero(float &Value, float speed) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerGolem::DoKI() {
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(8000, Energy);
 
-    // Levelausschnitt auf den Golem zentrieren, sobald dieser sichtbar wird
+    // Center level section on the Golem as soon as it becomes visible
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
-        // verstecken
+        // Hidden
         xPos += 400;
 
-        // hinscrollen
+        // Scrolling
         TileEngine.ScrollLevel(static_cast<float>(Value1),
                                static_cast<float>(Value2), TileStateEnum::SCROLLTOLOCK);
 
-        // Ausfaden und pausieren
+        // Fade out and pause
         SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);
     }
 
-    // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+    // The miniboss flashes for less time than regular enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(100.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(100.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Hat der Golem keine Energie mehr ? Dann explodiert er
+    // Does the golem have no energy? then it explodes
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Destroyable = false;
         Handlung = GEGNER::EXPLODIEREN;
@@ -280,79 +280,79 @@ void GegnerGolem::DoKI() {
         AnimCount = 1.0f;
         ShotDelay = 30.0f;
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::NOTVISIBLE:  // Warten bis der Screen zentriert wurde
+        case GEGNER::NOTVISIBLE:  // Wait for the camera to center on the arena
         {
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                // Und Boss erscheinen lassen
+                // Bring the boss into view
                 Handlung = GEGNER::EINFLIEGEN;
                 SoundManager.PlayWave(100, 128, 7000, SOUND::MUTANT);
             }
         } break;
 
-        // Gegner läuft am Anfang langsam nach links
+        // The enemy starts to run slowly to the left
         case GEGNER::EINFLIEGEN: {
             Energy = 8000;
             DamageTaken = 0.0f;
-            xPos -= Timer.sync(10.0f);  // Faust nach unten bewegen
+            xPos -= Timer.sync(10.0f);  // Move the fist down
             Wackel += Timer.sync(WackelDir * 0.025f);
             rotarm1 -= Timer.sync(WackelDir * 0.2f);
             rotarm2 += Timer.sync(WackelDir * 0.2f);
             Wackeln();
-            if (xPos <= TileEngine.ScrolltoX + 380)  // Weit genug oben ?
+            if (xPos <= TileEngine.ScrolltoX + 380)  // Far enough up?
             {
                 xPos = static_cast<float>(TileEngine.ScrolltoX + 380);
                 Handlung = GEGNER::SPECIAL;
             }
         } break;
 
-        // Gegner läuft am Anfang langsam nach links
+        // The enemy starts to run slowly to the left
         case GEGNER::LAUFEN: {
             xPos -= Timer.sync(10.0f);
             Wackel += Timer.sync(WackelDir * 0.025f);
             rotarm1 -= Timer.sync(WackelDir * 0.2f);
             rotarm2 += Timer.sync(WackelDir * 0.2f);
             Wackeln();
-            if (xPos <= TileEngine.ScrolltoX + 380.0f)  // Weit genug in Mitte  ?
+            if (xPos <= TileEngine.ScrolltoX + 380.0f)  // Far enough in the middle?
             {
                 xPos = TileEngine.ScrolltoX + 380.0f;
                 Handlung = GEGNER::SPECIAL;
             }
         } break;
 
-        // Gegner läuft nach rechts
+        // Enemy runs to the right
         case GEGNER::LAUFEN2: {
             xPos += Timer.sync(10.0f);
             Wackel += Timer.sync(WackelDir * 0.025f);
             rotarm1 -= Timer.sync(WackelDir * 0.2f);
             rotarm2 += Timer.sync(WackelDir * 0.2f);
             Wackeln();
-            if (xPos >= TileEngine.ScrolltoX + 540.0f)  // Weit genug rechts ?
+            if (xPos >= TileEngine.ScrolltoX + 540.0f)  // Far enough to the right?
             {
-                // zurücklaufen?
+                // Running back?
                 xPos = TileEngine.ScrolltoX + 540.0f;
                 Handlung = GEGNER::SPECIAL;
             }
         } break;
 
-        // Gegner läuft ganz nach links zur mauer
+        // Enemy runs all the way to the left of the wall
         case GEGNER::LAUFEN3: {
             xPos -= Timer.sync(10.0f);
             Wackel += Timer.sync(WackelDir * 0.025f);
             rotarm1 -= Timer.sync(WackelDir * 0.2f);
             rotarm2 += Timer.sync(WackelDir * 0.2f);
             Wackeln();
-            if (xPos <= TileEngine.ScrolltoX + 100.0f)  // Weit genug links ?
+            if (xPos <= TileEngine.ScrolltoX + 100.0f)  // Far enough to the left?
             {
                 xPos = TileEngine.ScrolltoX + 100.0f;
                 Handlung = GEGNER::SPECIAL2;
@@ -362,21 +362,21 @@ void GegnerGolem::DoKI() {
             }
         } break;
 
-        // von links zur mitte laufen
+        // Run from left to center
         case GEGNER::LAUFEN4: {
             xPos += Timer.sync(10.0f);
             Wackel += Timer.sync(WackelDir * 0.025f);
             rotarm1 -= Timer.sync(WackelDir * 0.2f);
             rotarm2 += Timer.sync(WackelDir * 0.2f);
             Wackeln();
-            if (xPos >= TileEngine.ScrolltoX + 380.0f)  // Weit genug in Mitte  ?
+            if (xPos >= TileEngine.ScrolltoX + 380.0f)  // Far enough in the middle?
             {
                 xPos = TileEngine.ScrolltoX + 380.0f;
                 Handlung = GEGNER::SPECIAL;
             }
         } break;
 
-        // gegen die wand bollern und lavabälle spawnen
+        // against the wall bollers and lava balls spawning
         case GEGNER::SPECIAL2: {
             switch (state2) {
                 case ArmState::SENKEN: {
@@ -391,7 +391,7 @@ void GegnerGolem::DoKI() {
                     if (rotarm2 > 1.0f) {
                         state2 = ArmState::HEBEN;
                         ShakeAtCenter(3.0f);
-                        SoundManager.PlayWave(75, 128, 15000 + GetRandom(2000), SOUND::DOORSTOP);
+                        SoundManager.PlayWave(75, 128, 15000 + SDL_rand(2000), SOUND::DOORSTOP);
 
                         Gegner.PushGegner(TileEngine.XOffset + 100.0f + static_cast<float>(GetRandom(540)),
                                           TileEngine.YOffset + RENDERHEIGHT, LAVABALL, 50 + GetRandom(10), 0,
@@ -411,7 +411,7 @@ void GegnerGolem::DoKI() {
                     if (rotarm1 > 1.0f) {
                         state2 = ArmState::SENKEN;
                         ShakeAtCenter(3.0f);
-                        SoundManager.PlayWave(75, 128, 15000 + GetRandom(2000), SOUND::DOORSTOP);
+                        SoundManager.PlayWave(75, 128, 15000 + SDL_rand(2000), SOUND::DOORSTOP);
 
                         Gegner.PushGegner(pAim->xpos - 20.0f + static_cast<float>(GetRandom(70)),
                                           TileEngine.YOffset + RENDERHEIGHT, LAVABALL, 50 + GetRandom(10), 0,
@@ -429,10 +429,10 @@ void GegnerGolem::DoKI() {
             }
         } break;
 
-        // Ausgangsposition für Aktionen herstellen
+        // Establishing a starting point for actions
         case GEGNER::SPECIAL: {
 
-            // zuende wackeln
+            // wobbles to be worn
             Wackeln();
 
             bool fertig0 = GoToZero(Wackel);
@@ -442,9 +442,9 @@ void GegnerGolem::DoKI() {
             if (fertig0 && fertig1 && fertig2) {
                 // int j = 0; // PICKLE not used
 
-                // Golem steht gerade rechts?
+                // Golem is on the right?
                 if (xPos > TileEngine.ScrolltoX + 400.0f) {
-                    // Dann Steine werfen
+                    // Then throw stones.
                     if (GetRandom(2) == 0) {
                         Handlung = GEGNER::CRUSHEN;
                         last = GEGNER::CRUSHEN;
@@ -452,7 +452,7 @@ void GegnerGolem::DoKI() {
                         StoneCount = GetRandom(2) + 2;
                     }
 
-                    // oder auf die lava dreschen
+                    // Or to the lava.
                     else {
                         Handlung = GEGNER::BOMBARDIEREN;
                         state2 = ArmState::HEBEN;
@@ -460,18 +460,18 @@ void GegnerGolem::DoKI() {
                     }
                 }
 
-                // Golem steht gerade in der Mitte?
+                // Golem is standing in the middle?
                 else if (xPos > TileEngine.ScrolltoX + 120.0f) {
-                    // Weiterlaufen?
+                    // Continuing to run?
                     if (GetRandom(3) > 0) {
-                        // Die Aktion ausführen, die eben nicht dran war
+                        // Performing the action that wasn’t
                         if (last == GEGNER::SPECIAL2)
                             Handlung = GEGNER::LAUFEN2;
                         else
                             Handlung = GEGNER::LAUFEN3;
                     }
 
-                    // oder Suschuss schiessen
+                    // Or shooting it.
                     else {
                         Handlung = GEGNER::AUSSPUCKEN;
                         ShotDelay = 80.0f;
@@ -480,7 +480,7 @@ void GegnerGolem::DoKI() {
                     }
                 }
 
-                // Golem steht schon links? Dann zurück zur Mitte
+                // Golem is already left? Then back to the center
                 else if (xPos <= TileEngine.ScrolltoX + 120.0f) {
                     Handlung = GEGNER::LAUFEN4;
                 }
@@ -488,7 +488,7 @@ void GegnerGolem::DoKI() {
 
         } break;
 
-        // Grüne Rotzbobel schiessen
+        // Shooting green snotbobels
         case GEGNER::AUSSPUCKEN: {
             if (ShotDelay > 10.0f) {
                 Wackel += Timer.sync(0.03f);
@@ -503,21 +503,21 @@ void GegnerGolem::DoKI() {
             ShotDelay -= Timer.sync(10.0f);
 
             if (ShotDelay < 0.0f) {
-                // Suchschuss erzeugen
+                // Creating a search shot
                 WinkelUebergabe = WinkelToPlayer() + 180.0f;
                 Projectiles.PushProjectile(xPos + 35.0f, yPos + yoff + 35.0f, FIREBALL_BIG, pAim);
 
                 PartikelSystem.PushPartikel(xPos - 60.0f, yPos + yoff - 70.0f, GRENADEFLARE);
 
-                // Sound ausgeben
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::FIREBALL);
+                // Play the sound
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::FIREBALL);
 
                 ShotDelay = 80.0f;
 
-                // Schusszahl verringern
+                // Reduce projectile number
                 count -= 1.0f;
 
-                // kein schuss mehr? dann neue aktion
+                // no more shot? then new action
                 if (count <= 0.0f) {
                     Handlung = GEGNER::WARTEN;
                     ShotDelay = 10.0f;
@@ -529,7 +529,7 @@ void GegnerGolem::DoKI() {
             }
         } break;
 
-        // nach dem Schiessen kurz warten bis zur nächsten Aktion
+        // After the shooting, wait until the next action
         case GEGNER::WARTEN: {
             ShotDelay -= Timer.sync(1.0f);
 
@@ -537,10 +537,10 @@ void GegnerGolem::DoKI() {
                 Handlung = GEGNER::SPECIAL;
         } break;
 
-        // stein raufholen und werfen
+        // Retrieve stone and throw it
         case GEGNER::CRUSHEN: {
             switch (state2) {
-                // absenken und stein holen
+                // Lower and get stone
                 case ArmState::SENKEN: {
                     Wackel -= Timer.sync(0.05f);
                     rotarm1 += Timer.sync(0.1f);
@@ -550,7 +550,7 @@ void GegnerGolem::DoKI() {
                         state2 = ArmState::HEBEN;
                 } break;
 
-                // wieder aufrichten
+                // re-establishing the position
                 case ArmState::HEBEN: {
                     yoff -= Timer.sync(5.0f);
                     Wackel += Timer.sync(0.05f);
@@ -564,7 +564,7 @@ void GegnerGolem::DoKI() {
                     }
                 } break;
 
-                // Stein nach hinten nehmen
+                // Take stone backwards
                 case ArmState::UEBERKOPF: {
                     // yoff += Timer.sync(5.0f);
                     Wackel += Timer.sync(0.04f);
@@ -572,11 +572,11 @@ void GegnerGolem::DoKI() {
 
                     if (Wackel >= 0.35f) {
                         state2 = ArmState::WERFEN;
-                        SoundManager.PlayWave(100, 128, 6000 + GetRandom(2000), SOUND::MUTANT);
+                        SoundManager.PlayWave(100, 128, 6000 + SDL_rand(2000), SOUND::MUTANT);
                     }
                 } break;
 
-                // Stein werfen
+                // Throwing stone
                 case ArmState::WERFEN: {
                     if (Wackel > 0.0f)
                         Wackel -= Timer.sync(0.1f);
@@ -590,15 +590,15 @@ void GegnerGolem::DoKI() {
                                           true);
                         Gegner.PushGegner(xPos - 40.0f, yPos + 30.0f, BOULDER, -(GetRandom(40) + 10), -(GetRandom(10) + 10),
                                           true);
-                        SoundManager.PlayWave(100, 128, 14000 + GetRandom(4000), SOUND::STONEFALL);
+                        SoundManager.PlayWave(100, 128, 14000 + SDL_rand(4000), SOUND::STONEFALL);
                         state2 = ArmState::SENKEN2;
                     }
                 } break;
 
-                // wieder in wurf ausgangsposition
+                // back into the throw starting position
                 case ArmState::SENKEN2: {
 
-                    // zuende wackeln
+                    // wobbles to be worn
                     Wackeln();
 
                     bool fertig0 = GoToZero(Wackel, 0.5f);
@@ -617,18 +617,18 @@ void GegnerGolem::DoKI() {
             }
         } break;
 
-        // Feuer spucken
+        // Spitting fire
         case GEGNER::SCHIESSEN: {
             count += Timer.sync(1.0f);
 
-            // vorbeugen
+            // Prevention
             if (count < 10.0f) {
                 Wackel += Timer.sync(1.0f);
             }
 
-            // schiessen
+            // Shooting
             else {
-                // einmalig Sound abspielen
+                // Playing a unique sound
                 if (ShotDelay == 3.0f)
                     SoundManager.PlayWave(100, 128, 11025, SOUND::FEUERFALLE);
 
@@ -648,9 +648,9 @@ void GegnerGolem::DoKI() {
 
         //
         case GEGNER::BOMBARDIEREN: {
-            // arm heben
+            // Raise the arm
             switch (state2) {
-                // schnell heben
+                // lift quickly
                 case ArmState::HEBEN: {
                     rotarm1 += Timer.sync(0.3f);
                     rotarm2 += Timer.sync(0.2f);
@@ -661,31 +661,31 @@ void GegnerGolem::DoKI() {
                     }
                 } break;
 
-                // schnell absenken
+                // Lowering quickly
                 case ArmState::SENKEN: {
                     rotarm1 -= Timer.sync(0.8f);
                     rotarm2 -= Timer.sync(0.7f);
 
-                    // Lava berührt?
+                    // Touching lava?
                     if (rotarm1 < 0.7f) {
                         rotarm1 = 0.7f;
                         rotarm2 = 0.7f;
                         state2 = ArmState::SENKEN2;
 
-                        // Spritzer
+                        // Sprinklers
                         for (int i = 0; i < 48; i++)
                             PartikelSystem.PushPartikel(xPos - 80.0f + static_cast<float>(GetRandom(50)),
                                                         yPos + 245.0f, LAVA_SPRITZER2);
 
                         SoundManager.PlayWave3D(static_cast<int>(xPos) + 30, static_cast<int>(yPos) + 30,
-                                                10000 + GetRandom(2050), SOUND::WATERIN);
+                                                10000 + SDL_rand(2050), SOUND::WATERIN);
 
                         Projectiles.PushProjectile(xPos - 90.0f, yPos + 300.0f, GOLEMSAEULE);
                     }
 
                 } break;
 
-                // langsam wieder ein stück hoch federn
+                // Slowly return a bit high feathers
                 case ArmState::SENKEN2: {
                     rotarm1 += Timer.sync(0.25f);
                     rotarm2 += Timer.sync(0.25f);
@@ -715,10 +715,10 @@ void GegnerGolem::DoKI() {
             if (AnimCount <= 0.0f) {
                 AnimCount = 0.5f;
 
-                // brodeln lassen
+                // Let's seedle
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(160)),
                                             yPos + static_cast<float>(GetRandom(300)) + yoff, EXPLOSION_MEDIUM2);
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
                 if (GetRandom(2) == 0)
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(160)),
@@ -735,13 +735,13 @@ void GegnerGolem::DoKI() {
             break;
     }  // switch
 
-    // Hat der Golem den Hurri berührt ?
+    // Did the Golem touch the Hurrican?
     if (Handlung != GEGNER::EXPLODIEREN)
         TestDamagePlayers(Timer.sync(5.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Golem explodiert
+// Golem Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerGolem::GegnerExplode() {
@@ -772,7 +772,7 @@ void GegnerGolem::GegnerExplode() {
 
     Player[0].Score += 8000;
 
-    // Plattform spawnen, damit der Spieler weiterkommt =)
+    // Platform spawning so that the player gets ahead =)
     Gegner.PushGegner(6760, 2500, PLATTFORM, 6, 0, false);
 
     ScrolltoPlayeAfterBoss();

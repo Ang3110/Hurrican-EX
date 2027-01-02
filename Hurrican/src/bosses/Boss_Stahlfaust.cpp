@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Die riesige Stahlfaust - Zwischenboss
+// The Giant Steel Fist - Intermediate Boss
 //
-// fliegt über dem Spieler und versucht, diesen zu zerquetschen
-// fliegt ab und zu nach oben aus dem Screen und donnert auf den Hurri runter
+// flies above the player and tries to crush it flies up from the screen every now and then and thunders
+// down on the Hurrican
 // --------------------------------------------------------------------------------------
 
 #include "Boss_Stahlfaust.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerStahlfaust::GegnerStahlfaust(int Wert1, int Wert2, bool Light) {
@@ -20,42 +20,42 @@ GegnerStahlfaust::GegnerStahlfaust(int Wert1, int Wert2, bool Light) {
     Value2 = Wert2;
     AnimPhase = 0;
     ChangeLight = Light;
-    AnimCount = 70.0f;  // Counter für Spezial Aktion
+    AnimCount = 70.0f;  // Counter for Special Action
     Destroyable = true;
     TestBlock = false;
     SmokeDelay = 0.0f;
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerStahlfaust::DoKI() {
     const auto arena = TileEngine.HorizontalPlayfieldAt(static_cast<float>(Value1), true);
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(4000, Energy);
 
-    // Levelausschnitt auf die Faust zentrieren, sobald dieses sichtbar wird
+    // Center level detail on the fist as soon as it becomes visible
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
-        TileEngine.ScrollBossArena(static_cast<float>(Value1), static_cast<float>(Value2));  // Level auf die Faust zentrieren
-        yPos -= 300;                                   // und Faust aus dem Screen setzen
+        TileEngine.ScrollBossArena(static_cast<float>(Value1), static_cast<float>(Value2));  // Center Level on the Fist
+        yPos -= 300;                                   // and put fist out of the screen
         Handlung = GEGNER::INIT;
 
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
     }
 
-    // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+    // The miniboss flashes for less time than regular enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(100.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(100.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Schon schwer angeschlagen ? Dann raucht die Faust =)
+    // Already badly hit? then the fist smokes =
     if (Energy < 2000 && GetRandom(2) == 0)
         PartikelSystem.PushPartikel(xPos + GetRandom(200) + 20, yPos + GetRandom(200) + 60, SMOKE);
 
-    // Hat die Faust keine Energie mehr ? Dann explodiert sie
+    // Does the fist run out of energy? Then it explodes
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Handlung = GEGNER::EXPLODIEREN;
         xSpeed = 0.0f;
@@ -65,64 +65,64 @@ void GegnerStahlfaust::DoKI() {
         AnimCount = 50.0f;
         SmokeDelay = 1.0f;
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::INIT:  // Warten bis der Screen zentriert wurde
+        case GEGNER::INIT:  // Wait for the camera to center on the arena
         {
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                // Und Boss erscheinen lassen
+                // Bring the boss into view
                 Handlung = GEGNER::EINFLIEGEN2;
             }
         } break;
 
-        case GEGNER::EINFLIEGEN2:  // Gegner kommt DAS ERSTE MAL in den Screen geflogen
+        case GEGNER::EINFLIEGEN2:  // Enemy is flown THE FIRST time into the screen
         {
             Energy = 4000;
             DamageTaken = 0.0f;
 
-            yPos += Timer.sync(8.0f);           // Faust nach unten bewegen
-            if (yPos >= TileEngine.ScrolltoY)  // Weit genug unten ?
+            yPos += Timer.sync(8.0f);           // Move the fist down
+            if (yPos >= TileEngine.ScrolltoY)  // Far enough down?
             {
                 Handlung = GEGNER::LAUFEN;
                 xAcc = -8.0f;
             }
         } break;
 
-        case GEGNER::EINFLIEGEN:  // Gegner kommt in den Screen geflogen
+        case GEGNER::EINFLIEGEN:  // Fly into view
         {
-            yPos += Timer.sync(8.0f);           // Faust nach unten bewegen
-            if (yPos >= TileEngine.ScrolltoY)  // Weit genug unten ?
+            yPos += Timer.sync(8.0f);           // Move the fist down
+            if (yPos >= TileEngine.ScrolltoY)  // Far enough down?
             {
                 Handlung = GEGNER::LAUFEN;
                 xAcc = -8.0f;
             }
         } break;
 
-        case GEGNER::LAUFEN:  // Über dem Spieler schweben und ggf runtersausen
+        case GEGNER::LAUFEN:  // hovering over the player and possibly whizzing down
         {
             AnimCount -= Timer.getSpeedFactor();
 
-            // Rechts vom Spieler oder zu nahe am rechten Rand ?
+            // To the right of the player or too close to the right?
             if (pAim->xpos + pAim->CollideRect.right < xPos || xPos > arena.right - 160.0f)
-                xAcc = -8.0f;  // Dann nach Links fliegen
+                xAcc = -8.0f;  // Then fly to the left
 
-            // Links vom Spieler oder zu nahe am linken Rand ?
+            // To the left of the player or too close to the left?
             if (pAim->xpos > xPos + GegnerRect[GegnerArt].right || xPos < arena.left - 90.0f)
-                xAcc = 8.0f;  // Dann nach Rechts fliegen
+                xAcc = 8.0f;  // Then fly to the right
 
-            // Speed nicht zu hoch werde lassen
+            // Speed will not be too high
             xSpeed = std::clamp(xSpeed, -18.0f, 18.0f);
 
-            // Spieler unter der Faust ? Dann crushen
+            // Players under the fist? Then crush
             if (pAim->xpos < xPos + GegnerRect[GegnerArt].right - 115 &&
                 pAim->xpos + pAim->CollideRect.right > xPos + 155 && GetRandom(2) == 0) {
                 Handlung = GEGNER::CRUSHEN;
@@ -132,9 +132,9 @@ void GegnerStahlfaust::DoKI() {
                 xAcc = 0.0f;
             }
 
-            // Faust Spezial Aktion und oben rausfliegen ?
+            // fist special action and fly out of the top?
             if (AnimCount <= 0.0f) {
-                AnimCount = 70.0f;  // Nächste Spezial Aktion planen
+                AnimCount = 70.0f;  // Planning the next special action
                 Handlung = GEGNER::SPRINGEN;
                 xAcc = 0.0f;
                 xSpeed = 0.0f;
@@ -144,35 +144,35 @@ void GegnerStahlfaust::DoKI() {
 
         } break;
 
-        // Faust zerquetscht den Hurri
+        // fist crushes the hurri
         case GEGNER::CRUSHEN: {
             blocku = TileEngine.BlockUnten(xPos, yPos, xPos, yPos, GegnerRect[GegnerArt]);
 
-            // Auf den Boden gecrashed ?
+            // Crashed to the floor?
             if (blocku & BLOCKWERT_WAND) {
-                // Sound ausgeben
+                // Play the sound
                 SoundManager.PlayWave(100, 128, 6000, SOUND::EXPLOSION1);
                 SoundManager.PlayWave(100, 128, 6000, SOUND::LANDEN);
 
-                // Rauch am Boden erzeugen
+                // Creating smoke on the ground
                 for (int i = 0; i < 25; i++)
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(200)),
                                                 yPos + static_cast<float>(GegnerRect[GegnerArt].bottom - 20), SMOKE);
 
-                // Beschleunigung und Geschwindigkeit wieder richtig setzen um hochzufliegen
+                // Reset acceleration and speed to fly high
                 yAcc = -1.5f;
                 ySpeed = 0.0f;
 
-                // Screen Wackeln lassen
+                // Shake the camera
                 ShakeAtCenter(2.5);
 
                 Handlung = GEGNER::CRUSHENERHOLEN;
             }
         } break;
 
-        // Faust fliegt nach dem Crushen wieder nach oben
+        // fist flies back up after crushing
         case GEGNER::CRUSHENERHOLEN: {
-            // Nach dem nach oben fliegen wieder ganz oben ?
+            // After flying up again at the top?
             if (ySpeed < 0.0f && yPos <= TileEngine.ScrolltoY) {
                 Handlung = GEGNER::LAUFEN;
                 ySpeed = 0.0f;
@@ -182,9 +182,9 @@ void GegnerStahlfaust::DoKI() {
             }
         } break;
 
-        // Faust fliegt oben raus
+        // The fist exits at the top
         case GEGNER::SPRINGEN: {
-            // Oben umkehren ?
+            // Turning back on top?
             if (yPos <= TileEngine.ScrolltoY - 280.0f) {
                 Handlung = GEGNER::FALLEN;
                 AnimPhase = 1;
@@ -194,32 +194,32 @@ void GegnerStahlfaust::DoKI() {
             }
         } break;
 
-        // Faust fällt auf den Hurri drauf und fliegt dann wieder oben raus
+        // fist falls on the Hurrican and then flies back upstairs
         case GEGNER::FALLEN: {
             blocku = TileEngine.BlockUnten(xPos, yPos, xPos, yPos, GegnerRect[GegnerArt]);
 
-            // Auf den Boden gecrashed ?
+            // Crashed to the floor?
             if (blocku & BLOCKWERT_WAND) {
-                // Sound ausgeben
+                // Play the sound
                 SoundManager.PlayWave(100, 128, 6000, SOUND::EXPLOSION1);
                 SoundManager.PlayWave(100, 128, 6000, SOUND::LANDEN);
 
-                // Rauch am Boden erzeugen
+                // Creating smoke on the ground
                 for (int i = 0; i < 25; i++)
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(180) + 30),
                                                 yPos + static_cast<float>(GegnerRect[GegnerArt].bottom - 20),
                                                 SMOKE);
 
-                // Beschleunigung und Geschwindigkeit wieder richtig setzen um hochzufliegen
+                // Reset acceleration and speed to fly high
                 yAcc = -0.5f;
                 ySpeed = 0.0f;
 
-                // Screen Wackeln lassen
+                // Shake the camera
                 ShakeAtCenter(5);
 
                 Handlung = GEGNER::STEHEN;
 
-                // Spieler auch als Rad verwunden
+                // Players also wounded as a wheel
                 for (int i = 0; i < NUMPLAYERS; i++)
                     if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[i].xpos, Player[i].ypos,
                                         Player[i].CollideRect))
@@ -227,11 +227,11 @@ void GegnerStahlfaust::DoKI() {
             }
         } break;
 
-        // Faust fliegt nach dem Crushen wieder nach oben raus
+        // fist flies back upstairs after crushing
         case GEGNER::STEHEN: {
-            // Nach dem nach oben fliegen wieder ganz oben ?
+            // After flying up again at the top?
             if (yPos <= TileEngine.ScrolltoY - 280.0f) {
-                AnimPhase = 0;  // Wieder Faust von der Seite
+                AnimPhase = 0;  // Fist from the side again
                 Handlung = GEGNER::EINFLIEGEN;
                 ySpeed = 0.0f;
                 yAcc = 0.0f;
@@ -239,7 +239,7 @@ void GegnerStahlfaust::DoKI() {
             }
         } break;
 
-        // Faust fliegt in die Luft
+        // fist flies into the air
         case GEGNER::EXPLODIEREN: {
             AnimCount -= Timer.sync(1.0f);
             SmokeDelay -= Timer.sync(1.0f);
@@ -251,7 +251,7 @@ void GegnerStahlfaust::DoKI() {
 
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(200)),
                                             yPos + 20.0f + static_cast<float>(GetRandom(200)), EXPLOSION_MEDIUM2);
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
                 if (GetRandom(8) == 0)
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(200)),
@@ -262,7 +262,7 @@ void GegnerStahlfaust::DoKI() {
                                                 yPos + 60.0f + static_cast<float>(GetRandom(100)), SPLITTER);
             }
 
-            // Fertig explodiert ? Dann wird sie ganz zerlegt
+            // Finished exploding? Then it's completely disassembled.
             if (AnimCount <= 0.0f)
                 Energy = 0.0f;
         } break;
@@ -271,19 +271,19 @@ void GegnerStahlfaust::DoKI() {
             break;
     }  // switch
 
-    // Hat die Faust den Hurri getroffen ?
+    // Did the fist hit the Hurrican?
     if (Handlung != GEGNER::EXPLODIEREN)
         TestDamagePlayers(Timer.sync(5.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Stahlfaust explodiert
+// Steel Fist Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerStahlfaust::GegnerExplode() {
     SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
 
-    // Splitter
+    // Shards
     for (int i = 0; i < 20; i++)
         PartikelSystem.PushPartikel(xPos + 60.0f + static_cast<float>(GetRandom(60)),
                                     yPos + 80.0f + static_cast<float>(GetRandom(40)), SPLITTER);

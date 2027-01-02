@@ -1,8 +1,7 @@
 // --------------------------------------------------------------------------------------
-// Der eklige Bratklops
+// The nasty Bratklops
 //
-// kommt von der Seite reingefahren und kotzt maden
-// schiesst ab und zu grünen laser
+// comes in from the side and pukes maggots shoots green laser every now and then
 // --------------------------------------------------------------------------------------
 
 #include "Boss_Bratklops.hpp"
@@ -13,12 +12,12 @@
 //      the bratklopslaser.png sprite below had unusual dimensions compared to its
 //      on-disk dimensions (16x16 vs. 30x60 on-disk). Furthermore, bratklopsshot had
 //      two frames in its sprite in code, but on-disk only one frame. Even further,
-//      in Gegner_Helper.cpp, bratklops0000.png is loaded wi.hpp 323x400 dimensions
+//      in opponent_Helper.cpp, bratklops0000.png is loaded wi.hpp 323x400 dimensions
 //      but its on-disk dimensions are 232x400. All in all, I think this points to
 //      the entire Bratklops enemy being a candidate for removal from the game (TODO).
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerBratklops::GegnerBratklops(int Wert1, int Wert2, bool Light) :
@@ -41,7 +40,7 @@ GegnerBratklops::GegnerBratklops(int Wert1, int Wert2, bool Light) :
     TestBlock = false;
     OwnDraw = true;
 
-    // Zusätzliche Grafiken laden
+    // Load additional sprites
     //
     for (int i = 0; i < 6; i++)
         pGfx[i] = new DirectGraphicsSprite();
@@ -65,12 +64,12 @@ GegnerBratklops::GegnerBratklops(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerBratklops::DoDraw() {
-    // Gegner rendern
-    // Animation existiert nur von 1-5, danach läuft sie rückwärts
+    // Render enemies
+    // Animation exists only from 1-5, after which it runs backwards
     //
 
     int a = AnimPhase;
@@ -80,7 +79,7 @@ void GegnerBratklops::DoDraw() {
     pGfx[a]->RenderSprite(xPos - TileEngine.XOffset,
                           yPos - TileEngine.YOffset, 0xFFFFFFFF);
 
-    // Laser rendern ?
+    // Laser rendering?
     //
     if (FlareDelay > 0.0f) {
         int c;
@@ -103,7 +102,7 @@ void GegnerBratklops::DoDraw() {
                                     yPos - TileEngine.YOffset + 122.0f,
                                     FlareDelay * 2.0f, Color);
 
-        // Laser rendern
+        // Laser rendering
         //
         if (FlareDelay > 150.0f &&
             ((Handlung == GEGNER::SPECIAL && static_cast<int>(FlareDelay) % 90 < 60) || Handlung == GEGNER::SPECIAL3)) {
@@ -111,19 +110,19 @@ void GegnerBratklops::DoDraw() {
             if (!SoundManager.WaveIsPlaying(SOUND::BRATLASER))
                 SoundManager.PlayWave(100, 128, 11025, SOUND::BRATLASER);
 
-            VERTEX2D TriangleStrip[4];  // Strip für ein Sprite
+            VERTEX2D TriangleStrip[4];  // Strip for a Sprite
             int Winkel = static_cast<int>((FlareDelay - 128.0f) / 4.5f) - 20;
 
             while (Winkel < 0)
                 Winkel += 360;
 
-            // Vertice Koordinaten
-            float l = xPos - TileEngine.XOffset + 140.0f - 0.5f;  // Links
-            float o = yPos - TileEngine.YOffset + 215.0f - 0.5f;  // Oben
-            float r = xPos - TileEngine.XOffset + 170.0f + 0.5f;  // Rechts
-            float u = yPos - TileEngine.YOffset + 800.0f + 0.5f;  // Unten
+            // Vertex coordinates
+            float l = xPos - TileEngine.XOffset + 140.0f - 0.5f;  // Left
+            float o = yPos - TileEngine.YOffset + 215.0f - 0.5f;  // Top
+            float r = xPos - TileEngine.XOffset + 170.0f + 0.5f;  // Right
+            float u = yPos - TileEngine.YOffset + 800.0f + 0.5f;  // Bottom
 
-            // Textur Koordinaten
+            // Texture coordinates
             float tl = 0.0f;
             float tr = 1.0f;
             float to = 0.0f;
@@ -148,17 +147,17 @@ void GegnerBratklops::DoDraw() {
             TriangleStrip[3].tu = tr;
             TriangleStrip[3].tv = tu;
 
-            // Textur setzen
+            // Setting up texture
             DirectGraphics.SetTexture(pLaser->itsTexIdx);
 
-            // Blitz rotieren lassen
+            // Rotate flashes
             glm::mat4x4 matTrans, matTrans2;
 
-            glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), DegreetoRad[360 - Winkel], glm::vec3(0.0f, 0.0f, 1.0f));  // Rotationsmatrix
-            D3DXMatrixTranslation(&matTrans, -l - 15, -o, 0.0f);      // Transformation zum Ursprung
-            D3DXMatrixTranslation(&matTrans2, l + 15, o, 0.0f);       // Transformation wieder zurück
-            /*glm::mat4x4*/ matWorld = matRot * matTrans;        // Verschieben und rotieren
-            matWorld = matTrans2 * matWorld;     // und wieder zurück
+            glm::mat4x4 matRot = glm::rotate(glm::mat4x4(1.0f), DegreetoRad[360 - Winkel], glm::vec3(0.0f, 0.0f, 1.0f));  // Rotation matrix
+            D3DXMatrixTranslation(&matTrans, -l - 15, -o, 0.0f);      // Translate to the origin
+            D3DXMatrixTranslation(&matTrans2, l + 15, o, 0.0f);       // Undo the transform
+            /*glm::mat4x4*/ matWorld = matRot * matTrans;        // Displacement and rotation
+            matWorld = matTrans2 * matWorld;     // and back again
             g_matModelView = matWorld * g_matView;
 #if defined(USE_GL1)
             load_matrix(GL_MODELVIEW, glm::value_ptr(g_matModelView));
@@ -166,13 +165,13 @@ void GegnerBratklops::DoDraw() {
 
             DirectGraphics.SetFilterMode(true);
 
-            // Blitzstrahl zeichnen
+            // Drawing flashes
             //
             DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 
             DirectGraphics.SetFilterMode(false);
 
-            // Normale Projektions-Matrix wieder herstellen
+            // Restore the projection matrix
             //
             matWorld = glm::mat4x4(1.0f);
             g_matModelView = matWorld * g_matView;
@@ -182,11 +181,11 @@ void GegnerBratklops::DoDraw() {
 
             DirectGraphics.SetColorKeyMode();
 
-            // Kollisionsabfrage mit Spieler durch rotierte Rechtecke (wie beim Spielerblitz)
+            // Collision query with players through rotated rectangles (as in the player flash)
             //
-            RECT_struct Rect;  // Rechteck für die Kollisionserkennung
-            // ein Laser-Stück wird grob durch
-            Rect.left = 0;  // ein 24x24 Rechteck abgeschätzt
+            RECT_struct Rect;  // rectangle for collision detection
+            // A laser piece is roughly
+            Rect.left = 0;  // A 24x24 rectangle estimated
             Rect.top = 0;
             Rect.right = 24;
             Rect.bottom = 24;
@@ -194,16 +193,16 @@ void GegnerBratklops::DoDraw() {
             float xstart = xPos + 145.0f;
             float ystart = yPos + 203.0f;
 
-            // Rechtecke für die Kollisionsabfrage rotieren lassen
+            // Rotate rectangles for collision interrogation
             for (int i = 0; i < 25; i++) {
-            // Zum anzeigen der Rects, die geprüft werden
+            // To show the rects that are checked
 #ifndef NDEBUG
                 if (DebugMode == true)
                     RenderRect(xstart - TileEngine.XOffset, ystart - TileEngine.YOffset, 24, 24,
                                0x80FFFFFF);
 #endif  //NDEBUG
 
-                // Laser auf Kollision mit dem Spieler prüfen
+                // Check laser for collision with player
                 //
 
                 float xs = xstart;
@@ -214,7 +213,7 @@ void GegnerBratklops::DoDraw() {
                         Player[j].DamagePlayer(Timer.sync(10.0f));
                     }
 
-                // Und nächstes Rechteck
+                // And the next rectangle
                 //
                 // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
                 // xstart += static_cast<float>(24*cos(PI * (360 - Winkel + 90) / 180));
@@ -223,7 +222,7 @@ void GegnerBratklops::DoDraw() {
                 ystart += 24.0f * sin_deg(360 - Winkel + 90);
 
                 if (TileEngine.BlockUnten(xs, ys, xs, ys, Rect) & BLOCKWERT_WAND) {
-                    // Funken und Rauch am Boden
+                    // Sparks and smoke on the ground
                     //
                     if (GetRandom(2) == 0)
                         PartikelSystem.PushPartikel(xs + static_cast<float>(GetRandom(24)),
@@ -244,7 +243,7 @@ void GegnerBratklops::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerBratklops::DoKI() {
@@ -262,72 +261,72 @@ void GegnerBratklops::DoKI() {
     D3DXMatrixOrthoOffCenterLH(&swap, 0, RENDERWIDTH, c, 480 - c, 0.0f, 1.0f);
     lpD3DDevice->SetTransform(D3DTS_PROJECTION, &swap); */
 
-    // Schneller wabbeln
+    // Faster waddling
     //
     AnimSpeed = Energy / 8000.0f * 1.8f;
 
-    if (AnimEnde > 0)  // Soll überhaupt anmiert werden ?
+    if (AnimEnde > 0)  // Is animation enabled?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                AnimPhase = AnimStart;  // Restart the animation
         }
-    }  // animieren
+    }  // Animate
 
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(8000, Energy);
 
-    // Boss aktivieren und Mucke laufen lassen
+    // Activate the boss and start the music
     //
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         TileEngine.ScrollLevel(static_cast<float>(Value1), static_cast<float>(Value2),
-                               TileStateEnum::SCROLLTOLOCK);  // Level auf den Boss zentrieren
-        xPos -= 232;                                   // und Boss aus dem Screen setzen
+                               TileStateEnum::SCROLLTOLOCK);  // Center the camera on the boss
+        xPos -= 232;                                   // and put boss out of the screen
 
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
     }
 
-    // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+    // The miniboss flashes for less time than regular enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(50.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(50.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Hat der Boss keine Energie mehr ? Dann explodiert er
+    // Trigger the explosion when the boss runs out of health
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Handlung = GEGNER::EXPLODIEREN;
         FlareDelay = 0.0f;
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::NOTVISIBLE:  // Warten bis der Screen zentriert wurde
+        case GEGNER::NOTVISIBLE:  // Wait for the camera to center on the arena
         {
             // xPos = Value1 - 232;
 
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 //
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS)) {
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                    // Und Boss erscheinen lassen
+                    // Bring the boss into view
                     //
                     Handlung = GEGNER::EINFLIEGEN;
                 }
             }
         } break;
 
-        case GEGNER::EINFLIEGEN:  // Gegner kommt in den Screen geflogen
+        case GEGNER::EINFLIEGEN:  // Fly into view
         {
             Energy = 8000;
             DamageTaken = 0.0f;
@@ -343,13 +342,13 @@ void GegnerBratklops::DoKI() {
         case GEGNER::STEHEN: {
             static int oldaction = 0;
 
-            // Auf nächste Aktion warten
+            // Waiting for next action
             //
             ActionDelay -= Timer.sync(1.0f);
             if (ActionDelay <= 0.0f) {
                 int j;
 
-                // Keine Aktion doppelt
+                // No action double
                 //
                 do {
                     j = GetRandom(6);
@@ -357,7 +356,7 @@ void GegnerBratklops::DoKI() {
 
                 oldaction = j;
 
-                // Ballern
+                // Ballers
                 //
                 switch (j) {
                     case 0: {
@@ -367,28 +366,28 @@ void GegnerBratklops::DoKI() {
                         SoundManager.PlayWave(100, 128, 8000, SOUND::GRANATE);
                         Shots = GetRandom(3) + 3;
                     } break;
-                    // Kotzen
+                    // Pukes
                     //
                     case 1: {
                         Handlung = GEGNER::SCHIESSEN;
                         ShotDelay = 1.0f;
                         SoundManager.PlayWave(100, 128, 11025, SOUND::KOTZEN);
                     } break;
-                    // Laser
+                    // Lasers
                     //
                     case 2: {
                         Handlung = GEGNER::SPECIAL;
                         FlareDelay = 0.0f;
                         SoundManager.PlayWave(100, 128, 8000, SOUND::SPIDERSCREAM);
                     } break;
-                    // FettBoller
+                    // large bollards
                     //
                     case 3: {
                         Handlung = GEGNER::SPECIAL2;
                         FlareDelay = 0.0f;
                         SoundManager.PlayWave(100, 128, 8000, SOUND::SPIDERSCREAM);
                     } break;
-                    // Laser von Rechts nach Links
+                    // Laser from right to left
                     //
                     case 4: {
                         Handlung = GEGNER::SPECIAL3;
@@ -404,7 +403,7 @@ void GegnerBratklops::DoKI() {
             }
         } break;
 
-        // Gegner ballert grüne Rotzbollen
+        // Enemy balloons green snotbolts
         //
         case GEGNER::BOMBARDIEREN: {
             ActionDelay -= Timer.sync(1.0f);
@@ -419,13 +418,13 @@ void GegnerBratklops::DoKI() {
             }
         } break;
 
-        // Laser schiessen, der am Boden entlang wandert (von links nach rechts)
+        // Shooting laser that wanders along the ground (from left to right)
         //
         case GEGNER::SPECIAL: {
             FlareDelay += Timer.sync((10000.0f - Energy) / 1000.0f);
         } break;
 
-        // Laser schiessen, der am Boden entlang wandert (von rechts nach links)
+        // Shooting laser that wanders along the ground (from right to left)
         //
         case GEGNER::SPECIAL3: {
             FlareDelay -= Timer.sync((10000.0f - Energy) / 750.0f);
@@ -436,7 +435,7 @@ void GegnerBratklops::DoKI() {
             }
         } break;
 
-        // Laser aufladen und dann drei Fett Boller schiessen
+        // Laser charge and then shoot three large Bollers
         //
         case GEGNER::SPECIAL2: {
             FlareDelay += Timer.sync((10000.0f - Energy) / 1000.0f);
@@ -464,7 +463,7 @@ void GegnerBratklops::DoKI() {
         case GEGNER::EXPLODIEREN: {
             Energy = 100.0f;
 
-            // Explodieren
+            // Explode
             //
             if (GetRandom(5) == 0)
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(180)),
@@ -473,18 +472,18 @@ void GegnerBratklops::DoKI() {
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(150)),
                                             yPos + 100.0f + static_cast<float>(GetRandom(200)) , MADEBLUT);
             if (GetRandom(8) == 0)
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
             xPos -= Timer.sync(3.0f);
 
-            // Fertig explodiert ? Dann wird der Spacko ganz zerlegt
+            // Finished exploding? Then the spacko is completely disassembled
             //
             if (xPos - TileEngine.XOffset <= -300)
                 Energy = 0.0f;
         } break;
 
         case GEGNER::SCHIESSEN: {
-            // Aktion vorbei ?
+            // Action over?
             //
             // DKS - Added function WaveIsPlaying() to SoundManagerClass:
             // if (SoundManager.its_Sounds [SOUND::KOTZEN]->isPlaying == false)
@@ -493,7 +492,7 @@ void GegnerBratklops::DoKI() {
                 Handlung = GEGNER::STEHEN;
             }
 
-            // Made kotzen
+            // Made pukes
             //
             ShotDelay -= Timer.sync(1.0f);
             if (ShotDelay <= 0.0f) {
@@ -513,9 +512,8 @@ void GegnerBratklops::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Bratklops berührt hat
-    // dafür nehmen wir ein anderes Rect, weil das normale GegnerRect nur das Grüne Auge ist, wo man den Gegner treffen
-    // kann
+    // Test whether the player touched the Bratklops for this we take another rect because the normal enemy
+    // rect is only the green eye where you can hit the enemy
     //
     // RECT_struct rect;
 
@@ -535,13 +533,13 @@ void GegnerBratklops::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Braktklops explodiert
+// Braktklops exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerBratklops::GegnerExplode() {
     SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
 
-    // Zusäzliche Grafiken freigeben
+    // Release additional graphics
     //
     for (int i = 0; i < 6; i++)
         delete (pGfx[i]);

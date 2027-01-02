@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Flugboss
+// The Flying Boss
 //
-// Muss noch erfunden werden ;)
+// Must still be invented ;
 // --------------------------------------------------------------------------------------
 
 #include "Boss_FlugBoss.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFlugBoss::GegnerFlugBoss(int Wert1, int Wert2, bool Light) {
@@ -42,7 +42,7 @@ GegnerFlugBoss::GegnerFlugBoss(int Wert1, int Wert2, bool Light) {
     yHit = 100.0f;
     dHit = -1.0f;
 
-    // Zusätzliche Grafiken laden
+    // Load additional sprites
     //
     SchieneL.LoadImage("flugboss_schiene_l.png", 320, 73, 320, 73, 1, 1);
     SchieneR.LoadImage("flugboss_schiene_r.png", 320, 73, 320, 73, 1, 1);
@@ -59,32 +59,32 @@ GegnerFlugBoss::GegnerFlugBoss(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerFlugBoss::DoDraw() {
-    // Schienen
+    // Rails
     SchieneL.RenderSprite(-SchienePos, yPos - TileEngine.YOffset + 161.0f, 0xFFFFFFFF);
 
     SchieneR.RenderSprite(320 + SchienePos, yPos - TileEngine.YOffset + 161.0f, 0xFFFFFFFF);
 
-    // Fette Kanone
+    // large cannon
     Kanone_big.RenderSprite(-TileEngine.XOffset + xPos + 121.0f,
                             -TileEngine.YOffset + yPos + 249.0f - yKanone[0], 0xFFFFFFFF);
 
-    // Medium Kanone
+    // Medium cannon
     Kanone_medium.RenderSprite(-TileEngine.XOffset + xPos + 148.0f,
                                -TileEngine.YOffset + yPos + 254.0f - yKanone[1], 0xFFFFFFFF);
 
-    // Mini Kanone 1
+    // Mini Cannon 1
     Kanone_small.RenderSprite(-TileEngine.XOffset + xPos + 68.0f,
                               -TileEngine.YOffset + yPos + 261.0f - yKanone[2], 0xFFFFFFFF);
 
-    // Mini Kanone 2
+    // Mini Cannon 2
     Kanone_small.RenderSprite(-TileEngine.XOffset + xPos + 78.0f,
                               -TileEngine.YOffset + yPos + 251.0f - yKanone[3], 0xFFFFFFFF);
 
-    // Schatten
+    // Shadow
     RenderRect(xPos - TileEngine.XOffset + 255.0f,
                yPos - TileEngine.YOffset + 161.0f,
                18, 80, 0x88000000);
@@ -104,19 +104,19 @@ void GegnerFlugBoss::DoDraw() {
     GegnerRect[GegnerArt].top = static_cast<int>(380.0f + TileEngine.YOffset - yPos + yHit);
     GegnerRect[GegnerArt].bottom = GegnerRect[GegnerArt].top + 100;
 
-    // Geschuetz
+    // Turret
     Geschuetz.RenderSpriteRotated(xKanone - 62, -TileEngine.YOffset + yPos + 160.0f, Winkel[0], 0,
                                   0xFFFFFFFF);
 
-    // Geschuetz
+    // Turret
     Geschuetz.RenderSpriteRotated(RENDERWIDTH - xKanone, -TileEngine.YOffset + yPos + 160.0f, Winkel[1], 0,
                                   0xFFFFFFFF);
 
-    // Auge
+    // Eye
     if (AdvanceDrawEffects)
         alphaAuge += Timer.sync(alphaSpeed * alphaDir);
 
-    // Grenzen für Alpha checken
+    // Limits for Alpha Checking
     if (alphaAuge > 255.0f) {
         alphaAuge = 255.0f;
         alphaDir = -1.0f;
@@ -132,63 +132,63 @@ void GegnerFlugBoss::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFlugBoss::DoKI() {
     /*
         BlickRichtung	= LINKS;
 
-        // Energie anzeigen
+        // Draw the health bar
         if (Handlung != GEGNER::INIT && Handlung != GEGNER::EXPLODIEREN)
             HUD.ShowBossHUD(6000, Energy);
 
-        // Animieren
-        if (AnimEnde > 0)						// Soll überhaupt anmiert werden ?
+        // Animate
+        if (AnimEnde > 0)						// Is animation enabled?
         {
-            AnimCount += Timer.getSpeedFactor();			// Animationscounter weiterzählen
-            if (AnimCount > AnimSpeed)			// Grenze überschritten ?
+            AnimCount += Timer.getSpeedFactor();			// Advance the animation timer
+            if (AnimCount > AnimSpeed)			// Reached the limit?
             {
-                AnimCount = 0;					// Dann wieder auf Null setzen
-                AnimPhase++;					// Und nächste Animationsphase
-                if (AnimPhase >= AnimEnde)		// Animation von zu Ende	?
-                    AnimPhase = AnimStart;		// Dann wieder von vorne beginnen
+                AnimCount = 0;					// Reset the counter
+                AnimPhase++;					// Advance to the next animation frame
+                if (AnimPhase >= AnimEnde)		// Has the animation finished?
+                    AnimPhase = AnimStart;		// Restart the animation
             }
-        } // animieren
+        } // Animate
 
-        // Levelausschnitt auf den Boss zentrieren, sobald dieser sichtbar wird
+        // Center the level section on the boss as soon as it becomes visible
         if (Active == true && TileEngine.Zustand == ZUSTAND_SCROLLBAR)
         {
             TileEngine.ScrollLevel(static_cast<float>(Value1),
-                                     static_cast<float>(Value2), ZUSTAND_SCROLLTOLOCK);		// Level auf den Boss
-       zentrieren
+                                     static_cast<float>(Value2), ZUSTAND_SCROLLTOLOCK);		// Level to the boss
+       Centering
 
-            SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+            SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
 
             yPos -= 480;
         }
 
-        // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+        // The miniboss flashes for less time than regular enemies
         if (DamageTaken > 0.0f)
-            DamageTaken -= Timer.sync(100-0f);				// Rotwerden langsam ausfaden lassen
+            DamageTaken -= Timer.sync(100-0f);				// Fade the red damage flash
         else
-            DamageTaken = 0.0f;						// oder ganz anhalten
+            DamageTaken = 0.0f;						// or clear it completely
 
-        // Hat der Boss keine Energie mehr ? Dann explodiert er
+        // Trigger the explosion when the boss runs out of health
         //
         if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN)
         {
             Handlung  = GEGNER::EXPLODIEREN;
 
-            // Endboss-Musik ausfaden und abschalten
+            // Fade out and stop the boss music
             SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
         }
 
-        // Je nach Handlung richtig verhalten
+        // Update the current action
         //
         switch (Handlung)
         {
-            case GEGNER::INIT:			// Warten bis der Screen zentriert wurde
+            case GEGNER::INIT:			// Wait for the camera to center on the arena
             {
                 if (TileEngine.Zustand == ZUSTAND_LOCKED)
                 {
@@ -201,9 +201,9 @@ void GegnerFlugBoss::DoKI() {
             } break;
 
 
-            // von oben einfliegen
+            // Enter from above
             //
-            case GEGNER::INIT2 :
+            case GEGNER:INIT2 :
             {
                 tempSpeed -= Timer.sync(1.35f);
 
@@ -212,7 +212,7 @@ void GegnerFlugBoss::DoKI() {
 
                 yPos += Timer.sync(tempSpeed);
 
-                // Endposition erreicht? Dann Schienen einfahren
+                // Reached final position? Then retract the rails
                 //
                 if (yPos >= float (Value2 - 60))
                 {
@@ -227,9 +227,9 @@ void GegnerFlugBoss::DoKI() {
 
             } break;
 
-            // Schienen einfahren
+            // Entering rails
             //
-            case GEGNER::INIT3:
+            case GEGNER:INIT3:
             {
                 tempSpeed -= Timer.sync(0.2f);
 
@@ -249,7 +249,7 @@ void GegnerFlugBoss::DoKI() {
                     SoundManager.PlayWave (100, 128, 11000, SOUND::ROCKET);
                     tempSpeed = 12.0f;
 
-                    // Boss-Musik abspielen, sofern diese noch nicht gespielt wird
+                    // Play boss music if it is not yet played
                     //
                     if (MUSIC::IsPlaying(SoundManager.its_Songs[MUSIC::BOSS]->SongData) == false)
                         SoundManager.PlaySong(MUSIC::BOSS, false);
@@ -257,9 +257,9 @@ void GegnerFlugBoss::DoKI() {
 
             } break;
 
-            // Geschütze reinfahren
+            // Enter guns
             //
-            case GEGNER::EINFAHREN:
+            case GEGNER:REPACT:
             {
                 tempSpeed -= Timer.sync(0.5f);
 
@@ -280,9 +280,9 @@ void GegnerFlugBoss::DoKI() {
 
             } break;
 
-            // Geschütze rausfahren
+            // Getting guns out
             //
-            case GEGNER::AUSFAHREN:
+            case GEGNER::EXTERMINATION:
             {
                 tempSpeed += Timer.sync(0.5f);
 
@@ -304,22 +304,22 @@ void GegnerFlugBoss::DoKI() {
 
             } break;
 
-            // Mit Geschützen ballern
+            // Ballers with guns
             //
-            case GEGNER::SPECIAL:
+            case GEGNER:SPECIAL:
             {
-                // Kanonen ausrichten
+                // Directing cannons
                 //
                 float dx, dy;
                 float w, winkel;
 
-                // Kanone Links
+                // Cannon on the left
 
-                // Abstände berechnen
+                // Compute the distances
                 dx = (xPos - 120) - (pPlayer->xpos + 35);
                 dy = (yPos + 194) - (pPlayer->ypos + 40);
 
-                // Division durch Null verhinden
+                // Prevent division by zero
                 if (dy == 0.0f)
                     dy = 0.01f;
 
@@ -336,13 +336,13 @@ void GegnerFlugBoss::DoKI() {
                     Winkel[0] += Timer.sync(5.0f);
                 if (Winkel[0] > winkel)	Winkel[0] -= Timer.sync(5.0f);
 
-                // Kanone rechts
+                // Cannon on the right
 
-                // Abstände berechnen
+                // Compute the distances
                 dx = (xPos + 370) - (pPlayer->xpos + 35);
                 dy = (yPos + 194) - (pPlayer->ypos + 40);
 
-                // Division durch Null verhinden
+                // Prevent division by zero
                 if (dy == 0.0f)
                     dy = 0.01f;
 
@@ -359,7 +359,7 @@ void GegnerFlugBoss::DoKI() {
                     Winkel[1] += Timer.sync(5.0f);
                 if (Winkel[1] > winkel)	Winkel[1] -= Timer.sync(5.0f);
 
-                // Schiessen lassen
+                // Let's shoot
                 //
                 ShotDelay -= Timer.sync(1.0f);
 
@@ -389,7 +389,7 @@ void GegnerFlugBoss::DoKI() {
 
             } break;
 
-            case GEGNER::EXPLODIEREN:
+            case GEGNER:EXPLODING:
             {
                 //Energy = 100.0f;
                 AnimCount -= Timer.sync(1.0f);
@@ -397,15 +397,15 @@ void GegnerFlugBoss::DoKI() {
                 if (AnimCount < 0.0f)
                 {
                     PartikelSystem.PushPartikel(xPos + rand()%500, yPos + rand()%300, EXPLOSION_MEDIUM2);
-                    SoundManager.PlayWave(100, 128, 8000 + rand()%4000, SOUND::EXPLOSION1);
+                    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
                     AnimCount = 1.0f;
                 }
             }
 
-            // Wait Counter runterzählen und neue Aktion bestimmen
+            // Wait Counter count down and determine new action
             //
-            case GEGNER::LAUFEN:
+            case GEGNER:LAUFEN:
             {
                 AnimCount -= Timer.sync(1.0f);
 
@@ -413,7 +413,7 @@ void GegnerFlugBoss::DoKI() {
                 {
                     AnimCount = 0.0f;
 
-                    // neue Aktion festlegen
+                    // Define new action
                     //
                     int j = rand ()% 3;
 
@@ -421,7 +421,7 @@ void GegnerFlugBoss::DoKI() {
 
                     switch (j)
                     {
-                        // aus den zwei kleinen Geschützen ballern?
+                        // from the two small guns?
                         //
                         case 0 :
                         {
@@ -432,7 +432,7 @@ void GegnerFlugBoss::DoKI() {
                             xSpeed    = -10.0f;
                         } break;
 
-                        // Geschütze einfahren und ballern
+                        // Enter guns and balloon
                         //
                         case 1 :
                         {
@@ -452,9 +452,9 @@ void GegnerFlugBoss::DoKI() {
 
                 } break;
 
-                // Boss schiesst mit den zwei kleinen Kanonen
+                // Boss shoots with the two small cannons
                 //
-                case GEGNER::SCHIESSEN:
+                case GEGNER:SHIFTING:
                 {
                     ShotDelay -= Timer.sync(1.0f);
 
@@ -496,7 +496,7 @@ void GegnerFlugBoss::DoKI() {
             default : break;
         } // switch
 
-        // Kanonen wieder zurückziehen, wenn sie geschossen haben
+        // Cannons retreat when they have fired
         //
         for (int i = 0; i < 4; i++)
         {
@@ -506,7 +506,7 @@ void GegnerFlugBoss::DoKI() {
                 yKanone[i] = 0.0f;
         }*/
 
-    // Kanone reindrehen
+    // Turn the cannon in
     //
     if (xKanone < 150.0f) {
         /*Winkel[0] = xKanone + 180.0f * 1.4f;
@@ -518,7 +518,7 @@ void GegnerFlugBoss::DoKI() {
         Winkel[1] = 360.0f - Winkel[0];*/
     }
 
-    // Hitzone erscheinen lassen
+    // The Hitzone Appears
     //
     yHit += Timer.sync(dHit);
 
@@ -535,11 +535,11 @@ void GegnerFlugBoss::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// FlugBoss explodiert
+// Flight Boss Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerFlugBoss::GegnerExplode() {
-    // Splitter
+    // Shards
     for (int i = 0; i < 20; i++)
         PartikelSystem.PushPartikel(xPos + 30.0f + static_cast<float>(GetRandom(500)),
                                     yPos + 30.0f + static_cast<float>(GetRandom(2000)), SPLITTER);
@@ -547,9 +547,8 @@ void GegnerFlugBoss::GegnerExplode() {
     Player[0].Score += 6000;
 
     /*
-        // Level wieder zum Spieler scrollen und dann weiterscrollen lassen
-        // dabei aufpassen, dass der Spieler nicht zu weit links fliegt und der Scrollbereich im
-        // negativen liegt, da sonst das Spiel hängenbleibt =)
+        // Level scroll back to the player and then continue scrolling, making sure that the player does
+        // not fly too far left and the scroll area is in the negative, otherwise the game gets stuck =)
         //
         if (pPlayer->xpos - 300 <= 0)
             TileEngine.ScrollLevel(0,
@@ -560,6 +559,6 @@ void GegnerFlugBoss::GegnerExplode() {
                                      pPlayer->ypos - 280, ZUSTAND_SCROLLTOPLAYER);
                                      */
 
-    // Level Musik wieder einfaden lassen (aus Pause Zustand)
+    // Let level music re-enter (from break state)
     SoundManager.FadeSong(MUSIC::STAGEMUSIC, 2.0f, 100, true);
 }

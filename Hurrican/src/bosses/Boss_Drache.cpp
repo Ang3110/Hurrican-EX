@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die riesige Stahldrache
+// The Giant Steel Dragon
 //
-// fliegt Links und rechts vom Screen über den Hurri und schmeisst dabei Sachen ab
+// flies left and right of the screen over the Hurrican and throws things off
 // --------------------------------------------------------------------------------------
 
 #include "Boss_Drache.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerDrache::GegnerDrache(int Wert1, int Wert2, bool Light) :
@@ -40,7 +40,7 @@ GegnerDrache::GegnerDrache(int Wert1, int Wert2, bool Light) :
     OwnDraw = true;
     AlreadyDrawn = false;
 
-    // Value2 != 0? Dann Starten die Spieler auf dem Rücken des Drachen!
+    // A nonzero Value2 starts both players on the dragon's back.
     if (Value2 != 0) {
         Handlung = GEGNER::EINFLIEGEN;
         Attack = GEGNER::LAUFEN;
@@ -69,7 +69,7 @@ GegnerDrache::GegnerDrache(int Wert1, int Wert2, bool Light) :
 }
 
     // --------------------------------------------------------------------------------------
-    // Eigene Draw Funktion
+    // Custom rendering
     // --------------------------------------------------------------------------------------
 
 constexpr int NUM_TAILS = 20;
@@ -83,7 +83,7 @@ void GegnerDrache::UpdatePose() {
     GegnerRect[DRACHE].left = left ? -50 : 40;
     GegnerRect[DRACHE].right = left ? 161 : 250;
 
-    // Kopf kann man treffen?
+    // Can you hit the head?
     if (Handlung == GEGNER::LAUFEN3) {
         GegnerRect[DRACHE].top = 20 + static_cast<int>(HeadY);
         GegnerRect[DRACHE].bottom = 130 + static_cast<int>(HeadY);
@@ -96,7 +96,7 @@ void GegnerDrache::UpdatePose() {
             GegnerRect[DRACHE].right = 270 + static_cast<int>(HeadX);
         }
     } else
-        // Spieler kann draufhopsen?
+        // Can the player jump on it?
         if (Handlung == GEGNER::WARTEN || Handlung == GEGNER::AUSFAHREN || Handlung == GEGNER::EINFLIEGEN) {
         GegnerRect[DRACHE].left = 50;
         GegnerRect[DRACHE].right = 150;
@@ -117,19 +117,19 @@ void GegnerDrache::DoDraw() {
 
     const int mirrored = Direction::asInt(BlickRichtung);
 
-    // Hinteres Bein rendern
+    // Rear leg rendering
     //
     Leg.RenderSpriteRotatedOffset(xPos - TileEngine.XOffset - 140.0f - static_cast<float>(mirrorOffset * 270),
                                   yPos - TileEngine.YOffset + 95.0f + DrawYOffset,
                                   static_cast<float>(cos(AnimWinkel)) * 10.0f, 87, -25, 0xFF888888, (mirrored < 0));
 
-    // Hinterer Arm rendern
+    // Rear arm rendering
     //
     Arm.RenderSpriteRotatedOffset(xPos - TileEngine.XOffset + 140.0f + static_cast<float>(mirrorOffset * 210),
                                   yPos - TileEngine.YOffset + 100.0f + DrawYOffset,
                                   static_cast<float>(sin(AnimWinkel)) * 10.0f, -42, -35, 0xFF888888, (mirrored < 0));
 
-    // Halswirbel?
+    // Cervical vertebrae?
     if ((Handlung == GEGNER::LAUFEN3 || Handlung == GEGNER::EXPLODIEREN) && Attack != GEGNER::EINFLIEGEN &&
         Attack != GEGNER::SCHIESSEN) {
         float xoff = 0.0f;
@@ -155,7 +155,7 @@ void GegnerDrache::DoDraw() {
                 xPos - TileEngine.XOffset + 200.0f + static_cast<float>(mirrorOffset * 220) +
                     xoff * static_cast<float>(Direction::asInt(Position)),
                 yPos - TileEngine.YOffset + 60.0f + yoff + DrawYOffset, winkel, 0xFFFFFFFF);
-            // ein wirbel weiter
+            // One more whirlwind
             if (Position == DirectionEnum::LINKS) {
                 xoff -= xadd;
                 yoff += yadd;
@@ -169,18 +169,18 @@ void GegnerDrache::DoDraw() {
         }
     }
 
-    // Körper rendern
+    // Body rendering
     //
     pGegnerGrafix[GegnerArt]->RenderSpriteRotated(xPos - TileEngine.XOffset,
                                                   yPos - TileEngine.YOffset + DrawYOffset, 0, 0,
                                                   0xFFFFFFFF, (mirrored < 0));
 
-    // Knubbel am Hals rendern
+    // Give the knobs on your neck
     pGegnerGrafix[MINIDRAGON]->RenderSprite(xPos - TileEngine.XOffset + 170 + mirrorOffset * 210,
                                             yPos - TileEngine.YOffset + 55 + DrawYOffset, 4,
                                             0xFFFFFFFF);
 
-    // Schwanz rendern
+    // Tail rendering
     //
     int i = 0;
     float tempx = xPos - TileEngine.XOffset + 10.0f - static_cast<float>(mirrorOffset * 165);
@@ -193,7 +193,7 @@ void GegnerDrache::DoDraw() {
         tempx -= (12 - i / 4) * mirrored;
     }
 
-    // Schwanz Spitze
+    // Tail tip
     //
     bool isMirrored = (mirrored < 0);
     Spitze.RenderSprite(tempx - 37 - mirrorOffset * 37.0f,
@@ -201,26 +201,26 @@ void GegnerDrache::DoDraw() {
                             static_cast<float>(sin(TailSinus + static_cast<float>(i) / 7.0f) * i) + 36.0f + DrawYOffset,
                         0, 0xFFFFFFFF, isMirrored);
 
-    // Unterkiefer
+    // Lower jaws
     //
     Head[1].RenderSpriteRotatedOffset(xPos - TileEngine.XOffset + 190.0f + static_cast<float>(mirrorOffset * 276) + HeadX,
                                       yPos - TileEngine.YOffset + 50.0f + HeadY + DrawYOffset,
                                       static_cast<float>(HeadWinkel + sin(KieferWinkel) * 10.0f) - 10.0f, -40, -10,
                                       0xFFFFFFFF, (mirrored < 0));
-    // Kopf
+    // Head
     //
     Head[0].RenderSpriteRotatedOffset(xPos - TileEngine.XOffset + 180.0f + static_cast<float>(mirrorOffset * 276) + HeadX,
                                       yPos - TileEngine.YOffset + 15.0f + HeadY + DrawYOffset,
                                       static_cast<float>(HeadWinkel - sin(KieferWinkel) * 10.0f) + 10.0f, -35, 15,
                                       0xFFFFFFFF, (mirrored < 0));
 
-    // Vorderes Bein rendern
+    // Fore leg rendering
     //
     Leg.RenderSpriteRotatedOffset(xPos - TileEngine.XOffset - 140.0f - static_cast<float>(mirrorOffset * 270),
                                   yPos - TileEngine.YOffset + 85 + DrawYOffset,
                                   static_cast<float>(sin(AnimWinkel)) * 12.0f, 87, -25, 0xFFFFFFFF, (mirrored < 0));
 
-    // Vorderer Arm rendern
+    // Forearm rendering
     //
     Arm.RenderSpriteRotatedOffset(xPos - TileEngine.XOffset + 140.0f + static_cast<float>(mirrorOffset * 210),
                                   yPos - TileEngine.YOffset + 90.0f + DrawYOffset,
@@ -241,7 +241,7 @@ void GegnerDrache::DoDraw() {
                 DirectGraphics.SetColorKeyMode();
             }
 
-    // Pfeile anzeigen
+    // Show arrows
     if (Handlung == GEGNER::WARTEN) {
         if (AdvanceDrawEffects)
             ArrowCount -= Timer.sync(0.2f);
@@ -257,7 +257,7 @@ void GegnerDrache::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Winkel des Kopfes zum Spieler hin ausrechnen
+// Calculate the angle of the head towards the player
 // --------------------------------------------------------------------------------------
 
 void GegnerDrache::ComputeHeadWinkel() {
@@ -284,7 +284,7 @@ void GegnerDrache::ComputeHeadWinkel() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerDrache::DoKI() {
@@ -296,24 +296,24 @@ void GegnerDrache::DoKI() {
     const float exitRight = arena.right + 360.0f;
     // The rider surface and attack hitbox follow simulation even when both cameras look away.
     UpdatePose();
-    // Energie anzeigen
+    // Draw the health bar
     if (Value2 == 0 && Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(7000, Energy);
 
-    // Levelausschnitt auf den Drache zentrieren, sobald dieser sichtbar wird
+    // Center level detail on the dragon as soon as it becomes visible
     if (Value2 == 0 && Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         TileEngine.ScrollBossArena(static_cast<float>(Value1), yPos);
         xPos = exitLeft;
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
     }
 
-    // Boss blinkt nicht so lange wie die restlichen Gegner
+    // Boss does not blink as long as the remaining enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(100.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(100.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Hat der Drache keine Energie mehr ? Dann explodiert er
+    // Does the dragon have no more energy? then it explodes
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN && Destroyable == true) {
         Player[0].Score += 10000;
         Handlung = GEGNER::EXPLODIEREN;
@@ -324,13 +324,13 @@ void GegnerDrache::DoKI() {
         Energy = 100.0f;
         HeadLocked = true;
 
-        // Alle übrigen Mini-Drachen zerstören
+        // Destroy all the other mini-dragons
         for (auto& enemy: Gegner.enemies) {
             if (enemy->GegnerArt == MINIDRAGON)
                 enemy->Energy = 0.0f;
         }
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
@@ -340,12 +340,12 @@ void GegnerDrache::DoKI() {
     while (AnimWinkel > TWO_PI)
         AnimWinkel -= TWO_PI;
 
-    // Headwinkel ausrechnen
+    // Calculate head angles
     ComputeHeadWinkel();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        // warten, bis der Hurri aufspringt
+        // Wait until the Hurrican jumps up
         case GEGNER::WARTEN: {
             if (KieferWinkel > HALF_PI)
                 KieferWinkel -= Timer.sync(5.0f);
@@ -357,7 +357,7 @@ void GegnerDrache::DoKI() {
             else
                 HeadWinkel = -50;
 
-            // Rauchen
+            // Smoking
             AnimCount -= 1.0f;
             if (AnimCount < 0.0f) {
                 AnimCount = 5.0f;
@@ -368,10 +368,10 @@ void GegnerDrache::DoKI() {
             AnimWinkel = 0;
             BlickRichtung = DirectionEnum::LINKS;
 
-            // testen ob spieler draufsteht
+            // Check if the player is on it
             PlattformTest(GegnerRect[GegnerArt]);
 
-            // warten, bis alle Spieler draufstehen
+            // Wait until all players stand on it
             bool alledrauf = true;
 
             for (int p = 0; p < NUMPLAYERS; p++)
@@ -426,7 +426,7 @@ void GegnerDrache::DoKI() {
             }
         } break;
 
-        // Spieler stehen zu Beginn auf Drache drauf
+        // Players are initially on Dragon
         case GEGNER::EINFLIEGEN: {
             if (Attack != GEGNER::STEHEN) {
                 for (int p = 0; p < NUMPLAYERS; p++) {
@@ -437,7 +437,7 @@ void GegnerDrache::DoKI() {
                 }
             }
 
-            // Rauchen
+            // Smoking
             if (PlayerAbstand(true) < 1000)
                 AnimCount -= 1.0f;
 
@@ -453,12 +453,12 @@ void GegnerDrache::DoKI() {
                     PartikelSystem.PushPartikel(xPos - 120.0f + static_cast<float>(GetRandom(300)),
                                                 yPos + static_cast<float>(GetRandom(100)) + DrawYOffset,
                                                 EXPLOSION_MEDIUM2);
-                    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+                    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
                 }
             }
 
             switch (Attack) {
-                // normal fliegen
+                // Normally flying
                 case GEGNER::LAUFEN: {
                     static float off = 0.0f;
 
@@ -477,7 +477,7 @@ void GegnerDrache::DoKI() {
                     }
                 } break;
 
-                // abstürzen
+                // Falling
                 case GEGNER::LAUFEN2: {
                     if (DrawYOffset > 0.0f)
                         DrawYOffset -= Timer.sync(1.0f);
@@ -493,7 +493,7 @@ void GegnerDrache::DoKI() {
                                                         yPos + 120.0f - static_cast<float>(GetRandom(10)),
                                                         SNOWFLUSH);
 
-                        // nicht weiter abspringen?
+                        // Not to jump further?
                         if (ySpeed > -0.5f) {
                             ySpeed = 0.0f;
                             yAcc = 0.0f;
@@ -505,7 +505,7 @@ void GegnerDrache::DoKI() {
                     }
                 } break;
 
-                // rutschen
+                // Slides
                 case GEGNER::LAUFEN3: {
                     if (KieferWinkel < HALF_PI)
                         KieferWinkel += Timer.sync(0.1f);
@@ -525,7 +525,7 @@ void GegnerDrache::DoKI() {
                                                     yPos + 120.0f, SNOWFLUSH);
                     }
 
-                    // liegenbleiben?
+                    // Remaining?
                     if (xSpeed > 0.0f) {
                         xSpeed = 0.0f;
                         xAcc = 0.0f;
@@ -538,7 +538,7 @@ void GegnerDrache::DoKI() {
                     }
                 } break;
 
-                // liegen bleiben und rauchen
+                // Stay there and smoke
                 case GEGNER::STEHEN: {
                     if (KieferWinkel > HALF_PI)
                         KieferWinkel -= Timer.sync(0.1f);
@@ -554,17 +554,17 @@ void GegnerDrache::DoKI() {
 
         } break;
 
-        // explodieren lassen
+        // Explosive
         case GEGNER::EXPLODIEREN: {
             AnimWinkel = 0.0f;
             Energy = 100.0f;
 
-            // Explosionen
+            // Explosions
             ShotDelay -= Timer.sync(1.0f);
             if (ShotDelay < 0.0f) {
                 ShotDelay = 0.5f;
 
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
                 PartikelSystem.PushPartikel(xPos - 100.0f + static_cast<float>(GetRandom(500)),
                                             yPos + 20.0f + static_cast<float>(GetRandom(80)), EXPLOSION_MEDIUM2);
 
@@ -575,20 +575,20 @@ void GegnerDrache::DoKI() {
 
             switch (Attack) {
                 case GEGNER::LAUFEN: {
-                    // Kopf nach unten und Maul öffnen
+                    // Head down and mouth open
                     if (HeadWinkel > -70.0f)
                         HeadWinkel -= Timer.sync(5.0f);
 
                     if (KieferWinkel < 30.0f)
                         HeadWinkel += Timer.sync(1.0f);
 
-                    // xSpeed verringern
+                    // xReduction in speed
                     if (xSpeed < 0.0f)
                         xAcc = 1.0f;
                     if (xSpeed > 0.0f)
                         xAcc = -1.0f;
 
-                    // weit genug oben? Dann runterfallen lassen
+                    // Far enough upstairs? then drop down
                     if (yPos < StartPosY - 400.0f) {
                         xPos = Value1 + 450.0f;
                         xAcc = 0.0f;
@@ -608,7 +608,7 @@ void GegnerDrache::DoKI() {
                 case GEGNER::LAUFEN2: {
                     BlickRichtung = DirectionEnum::LINKS;
 
-                    // Runtergefallen? Dann warten, bis der Hurri aufsteigt
+                    // Then wait for the Hurrican to rise.
                     if (yPos > StartPosY + 295.0f && ySpeed > 0.0f) {
                         for (int i = 0; i < 30; i++)
                             PartikelSystem.PushPartikel(xPos - 120.0f + static_cast<float>(GetRandom(300)),
@@ -629,30 +629,30 @@ void GegnerDrache::DoKI() {
             }  // switch (Attacke)
         } break;
 
-        case GEGNER::NOTVISIBLE:  // Warten bis der Screen zentriert wurde
+        case GEGNER::NOTVISIBLE:  // Wait for the camera to center on the arena
         {
             StartPosY = yPos - 25.0f;
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                // Und Boss erscheinen lassen
+                // Bring the boss into view
                 Handlung = GEGNER::EINFLIEGEN2;
             }
         } break;
 
-        case GEGNER::EINFLIEGEN2:  // Gegner kommt DAS ERSTE MAL in den Screen geflogen
+        case GEGNER::EINFLIEGEN2:  // Enemy is flown THE FIRST time into the screen
         {
             Energy = 7000;
             DamageTaken = 0.0f;
 
-            // mindestens einmal vorbeigeflogen?
+            // Flying by at least once?
             if (TileEngine.pDragonHack->GetState() == DragonState::FLY)
                 seenFlyby = true;
 
-            // Hinten vorbeigeflogen?
+            // Flying past behind?
             if (TileEngine.pDragonHack->GetState() == DragonState::WAIT && seenFlyby) {
                 delete TileEngine.pDragonHack;
                 TileEngine.pDragonHack = nullptr;
@@ -661,15 +661,15 @@ void GegnerDrache::DoKI() {
             }
         } break;
 
-        // Auswählen, welche Aktion gemacht wird
+        // Select which action is made
         case GEGNER::AUSWAHL: {
             HeadLocked = false;
 
-            // Was macht unser kleiner Drache denn als Nächstes?
+            // What does our little dragon do next?
             int newmove = GetRandom(3);
 
             switch (newmove) {
-                // Spieler überfliegen und dabei eine Aktion ausfühern?
+                // Flying over players and doing an action?
                 case 0: {
                     Handlung = GEGNER::LAUFEN;
 
@@ -684,18 +684,18 @@ void GegnerDrache::DoKI() {
                     ySpeed = 5.0f;
                     yAcc = -0.1f;
 
-                    // Handlung festlegen, was er während dem Überfliegen macht
+                    // Determine what he does while flying over
                     int j = GetRandom(2);
 
                     switch (j) {
-                        // Feuer spucken
+                        // Spitting fire
                         case 0: {
                             Attack = GEGNER::SCHIESSEN;
                             KieferWinkel = 0.0;
                             AnimCount = PI - 1.0f;
                         } break;
 
-                        // Eier legen =)
+                        // Lay eggs =
                         case 1: {
                             Attack = GEGNER::BOMBARDIEREN;
                             KieferWinkel = 0.0;
@@ -704,7 +704,7 @@ void GegnerDrache::DoKI() {
                     }
                 } break;
 
-                // Vorbeizischen und Dinge abwerfen =)
+                // Passing and throwing things off =
                 case 1: {
                     Handlung = GEGNER::LAUFEN2;
 
@@ -721,14 +721,14 @@ void GegnerDrache::DoKI() {
 
                     // FIXME
 #if 0
-                    // Handlung festlegen, was er während dem Überfliegen macht
+                    // Determine what he does while flying over
                     int j = GetRandom(2);
 #else
                     // REMOVE
                     int j = 0;
 #endif
                     switch (j) {
-                        // Suchgegner werden
+                        // Become a searcher.
                         case 0: {
                             Attack = GEGNER::BOMBARDIEREN;
                             KieferWinkel = 0.0;
@@ -741,7 +741,7 @@ void GegnerDrache::DoKI() {
                     }
                 } break;
 
-                // An der Seite reinkommen
+                // Come in at the side
                 case 2: {
                     Handlung = GEGNER::LAUFEN3;
                     Attack = GEGNER::EINFLIEGEN;
@@ -765,9 +765,9 @@ void GegnerDrache::DoKI() {
         } break;
 
         case GEGNER::LAUFEN: {
-            // Je nach "Unterhandlung" anders verhalten
+            // Behaviour different depending on the "negotiation"
             switch (Attack) {
-                // Feuerbälle schiessen
+                // Shooting fireballs
                 case GEGNER::SCHIESSEN: {
                     KieferWinkel += Timer.sync(0.75f);
                     while (KieferWinkel > TWO_PI)
@@ -788,12 +788,12 @@ void GegnerDrache::DoKI() {
                                                        yPos + 50.0f - HeadWinkel / 2.0f, FIREBALL_BIG);
                         }
 
-                        SoundManager.PlayWave(100, 128, 8000 + GetRandom(2000), SOUND::FIREBALL);
+                        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(2000), SOUND::FIREBALL);
                     }
 
                 } break;
 
-                // Feuerbälle schiessen
+                // Shooting fireballs
                 case GEGNER::BOMBARDIEREN: {
                     if (xPos + 100.0f - mirrorOffset > arena.left &&
                         xPos + 100.0f - mirrorOffset < arena.right)
@@ -806,19 +806,19 @@ void GegnerDrache::DoKI() {
                 } break;
             }
 
-            // Am Rand angekommen? Dann wieder neue Aktion wählen
+            // Arriving at the edge? Then choose another action again
             if ((xSpeed > 0.0f && xPos > exitRight) || (xSpeed < 0.0f && xPos < exitLeft))
                 Handlung = GEGNER::AUSWAHL;
 
         } break;
 
-        // Vorbeiflitzen?
+        // Do you slip by?
         case GEGNER::LAUFEN2: {
-            // Je nach "Unterhandlung" anders verhalten
+            // Behaviour different depending on the "negotiation"
             switch (Attack) {
-                // Suchgegner werden
+                // Become a searcher.
                 case GEGNER::BOMBARDIEREN: {
-                    // Raketen gegner abwerfen
+                    // Missiles dropping enemy
                     if (xPos + 100.0f - mirrorOffset > arena.left + 50.0f &&
                         xPos + 100.0f - mirrorOffset < arena.right - 40.0f)
                         ShotDelay -= Timer.sync(1.0f);
@@ -828,7 +828,7 @@ void GegnerDrache::DoKI() {
                         Gegner.PushGegner(xPos + 100.0f - mirrorOffset, yPos + 80.0f, FETTERAKETE, 0, 99, false, false);
                     }
 
-                    // Blätter spawnen
+                    // Leaves of spawn
                     AnimCount -= Timer.sync(1.0f);
                     if (AnimCount < 0.0f) {
                         AnimCount = 0.3f;
@@ -857,17 +857,17 @@ void GegnerDrache::DoKI() {
                 } break;
             }
 
-            // Am Rand angekommen? Dann wieder neue Aktion wählen
+            // Arriving at the edge? Then choose another action again
             if ((xSpeed > 0.0f && xPos > exitRight) || (xSpeed < 0.0f && xPos < exitLeft))
                 Handlung = GEGNER::AUSWAHL;
 
         } break;
 
-        // An der Seite reinkommen
+        // Come in at the side
         case GEGNER::LAUFEN3: {
-            // Welchen Angriff genau macht der Drache?
+            // What attack exactly does the dragon make?
             switch (Attack) {
-                // Reinkommen?
+                // Come in?
                 case GEGNER::EINFLIEGEN: {
                     if (Position == DirectionEnum::RECHTS) {
                         xPos = arena.left - 300.0f;
@@ -877,9 +877,9 @@ void GegnerDrache::DoKI() {
                         xPos -= static_cast<float>(sin(AnimCount)) * 150.0f;
                     }
 
-                    // Angekommen?
+                    // Arrive?
                     if (AnimCount >= HALF_PI) {
-                        // schon genau am richtigen Punkt? Dann auf Angriff umschalten
+                        // Already at exactly the right point? Then switch to attack
                         if (AnimCount == HALF_PI) {
                             Attack = GEGNER::SCHIESSEN;
                         } else
@@ -888,11 +888,11 @@ void GegnerDrache::DoKI() {
                         AnimCount += Timer.sync(0.075f);
                 } break;
 
-                // Kiefer öffnen
+                // Opening jaws
                 case GEGNER::SCHIESSEN: {
                     KieferWinkel -= Timer.sync(0.5f);
 
-                    // Kiefer offen? Dann Kopf losschiessen
+                    // Open jaws? then shoot heads
                     if (KieferWinkel < -HALF_PI) {
                         KieferWinkel = -HALF_PI;
                         Attack = GEGNER::VERFOLGEN;
@@ -913,7 +913,7 @@ void GegnerDrache::DoKI() {
                     }
                 } break;
 
-                // Kopf schiesst auf Spieler zu
+                // Head shoots at players
                 case GEGNER::VERFOLGEN: {
                     RECT_struct colliderect;
 
@@ -935,7 +935,7 @@ void GegnerDrache::DoKI() {
                             Player[p].DamagePlayer(500.0f);
                         }
 
-                    // Kopf am Boden? Dann sound, funken, speed umdrehen und kurz warten
+                    // Head on the floor? Then sound, spark, speed flip and just wait.
                     if ((HeadYSpeed > 0.0f && yPos + 50 + HeadY > StartPosY + 380.0f) ||
                         (HeadXSpeed > 0.0f && xPos + HeadX > arena.right - 240.0f) ||
                         (HeadXSpeed < 0.0f && xPos + HeadX < arena.left + 100.0f) ||
@@ -943,7 +943,7 @@ void GegnerDrache::DoKI() {
                         Attack = GEGNER::SCHLIESSEN;
                         AnimCount = 4.0f;
                         KieferWinkel = HALF_PI;
-                        SoundManager.PlayWave(100, 128, 10000 + GetRandom(1000), SOUND::KLONG);
+                        SoundManager.PlayWave(100, 128, 10000 + SDL_rand(1000), SOUND::KLONG);
                         HeadYSpeed *= -1;
                         HeadXSpeed *= -1;
 
@@ -964,18 +964,18 @@ void GegnerDrache::DoKI() {
                         HeadX += Timer.sync(HeadXSpeed);
                         HeadY += Timer.sync(HeadYSpeed);
 
-                        // Kopf wieder an Ausgansposition?
+                        // Head back to starting position?
                         if (HeadY < 0.0f &&
                             ((HeadXSpeed < 0.0f && HeadX < 0.0f) || (HeadXSpeed > 0.0f && HeadX > 0.0f))) {
                             HeadLocked = false;
 
-                            // noch einmal zuschnappen?
+                            // Snap it again?
                             ShotCount--;
 
                             if (ShotCount > 0)
                                 Attack = GEGNER::SCHIESSEN;
                             else
-                            // oder wieder zurückziehen?
+                            // Or withdraw again?
                             {
                                 AnimCount = HALF_PI;
                                 Attack = GEGNER::EINFLIEGEN2;
@@ -993,7 +993,7 @@ void GegnerDrache::DoKI() {
                         xPos -= static_cast<float>(sin(AnimCount)) * 150.0f;
                     }
 
-                    // Angekommen?
+                    // Arrive?
                     AnimCount -= Timer.sync(0.075f);
                     if (AnimCount <= -HALF_PI)
                         Handlung = GEGNER::AUSWAHL;
@@ -1006,12 +1006,12 @@ void GegnerDrache::DoKI() {
             break;
     }  // switch
 
-    // Hat der Drache den Hurri getroffen ?
-    // Testen, ob der Spieler den Boss berührt hat
+    // Did the dragon hit the Hurrican?
+    // Test whether the player has touched the boss
     if (Destroyable == true)
         TestDamagePlayers(Timer.sync(5.0f));
 
-    // Partikel an der Düse erzeugen
+    // Generate particles at the nozzle
     SmokeCount -= Timer.sync(1.0f);
 
     if (Handlung != GEGNER::EINFLIEGEN || (Handlung == GEGNER::EINFLIEGEN && Attack == GEGNER::LAUFEN))
@@ -1029,12 +1029,12 @@ void GegnerDrache::DoKI() {
                 }
             }
 
-    // Flare drehen
+    // Turning flares
     FlareRot += Timer.sync(1.0f);
 
     clampAngle(FlareRot);
 
-    // Schwanz animieren
+    // Tail animation
     if (!(Handlung == GEGNER::EINFLIEGEN && Attack == GEGNER::STEHEN))
         TailSinus += Timer.sync(1.0f);
 
@@ -1043,7 +1043,7 @@ void GegnerDrache::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Drache explodiert
+// Dragon Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerDrache::GegnerExplode() {}

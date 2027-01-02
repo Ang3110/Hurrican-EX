@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Riesen Raupe
+// The Giant Caterpillar
 //
-// kriecht auf den Spieler zu und schiesst 2 Suchschüsse bei richtigem Abstand
+// creeps towards the player and shoots 2 search shots at the right distance
 // --------------------------------------------------------------------------------------
 
 #include "Boss_RiesenRaupe.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerRiesenRaupe::GegnerRiesenRaupe(int Wert1, int Wert2, bool Light) {
@@ -25,18 +25,18 @@ GegnerRiesenRaupe::GegnerRiesenRaupe(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerRiesenRaupe::DoKI() {
-    // animieren
-    AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    // Animate
+    AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;  // Dann wieder auf Null setzen
-        AnimPhase++;    // Und nächste Animationsphase
+        AnimCount = 0;  // Reset the counter
+        AnimPhase++;    // Advance to the next animation frame
 
-        if (AnimPhase > AnimEnde)  // Animation zu Ende	?
+        if (AnimPhase > AnimEnde)  // Has the animation finished?
         {
             AnimPhase = AnimStart;
             xSpeed = 0.0f;
@@ -47,10 +47,10 @@ void GegnerRiesenRaupe::DoKI() {
                 AnimSpeed = 1.5f;
             }
 
-            // evtl schiessen?
+            // Maybe shooting?
             //
             else {
-                // evtl schiessen wenn Spieler zu nahe
+                // Shooting if players are too close
                 ShotCount--;
 
                 AnimPhase = 10;
@@ -75,7 +75,7 @@ void GegnerRiesenRaupe::DoKI() {
             xSpeed = 1.0f;
     }
 
-    // runterfallen ?
+    // Falling down?
     if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
         yAcc = 3.0f;
 
@@ -86,7 +86,7 @@ void GegnerRiesenRaupe::DoKI() {
         yAcc = 0.0f;
     }
 
-    // umdrehen ?
+    // Turn around?
     if ((blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND) && xSpeed < 0.0f) {
         BlickRichtung = DirectionEnum::RECHTS;
         xSpeed *= -1;
@@ -97,16 +97,16 @@ void GegnerRiesenRaupe::DoKI() {
         xSpeed *= -1;
     }
 
-    // Testen, ob der Spieler die Raupe berührt hat
+    // Test whether the player has touched the caterpillar
     TestDamagePlayers(Timer.sync(5.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// RiesenRaupe explodiert
+// Giant crawler exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerRiesenRaupe::GegnerExplode() {
-    // Explosionen erzeugen
+    // Creating explosions
     for (int i = 0; i < 10; i++) {
         PartikelSystem.PushPartikel(xPos - 30.0f + static_cast<float>(GetRandom(180)),
                                     yPos - 30.0f + static_cast<float>(GetRandom(60)), EXPLOSION_BIG);
@@ -122,7 +122,7 @@ void GegnerRiesenRaupe::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(180)),
                                     yPos + static_cast<float>(GetRandom(50)), ROCKETSMOKE);
 
-    SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::EXPLOSION3);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::EXPLOSION3);  // Play the sound
 
     Player[0].Score += 250;
 }

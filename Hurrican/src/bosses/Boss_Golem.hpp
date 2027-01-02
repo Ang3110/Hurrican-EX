@@ -29,15 +29,15 @@ class GegnerGolem : public GegnerClass {
 
   public:
     GegnerGolem(int Wert1,
-                int Wert2,  // Konstruktor
+                int Wert2,  // Constructor
                 bool Light);
     float WinkelToPlayer();
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
-    void DoDraw() override;         // Gegner individuell rendern
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
+    void DoDraw() override;         // Draw this enemy
     void Wackeln();
     bool GoToZero(float &Value, float speed = 0.1f);
-    // wackeln lassen beim Laufen
+    // Wiggle while walking
 };
 
 #endif

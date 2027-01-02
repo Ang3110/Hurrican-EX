@@ -8,17 +8,17 @@ class GegnerSkull : public GegnerClass {
   private:
     GegnerClass *pMachine;
     int ShotCount;
-    float mxPos, myPos;  // Koordinaten der Bossmaschine
+    float mxPos, myPos;  // Coordinates of the boss machine
     float SmokeDelay;
     float ShotDelay;
     float Disappear;
 
   public:
     GegnerSkull(int Wert1,
-                int Wert2,  // Konstruktor
+                int Wert2,  // Constructor
                 bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
 };
 
 #endif

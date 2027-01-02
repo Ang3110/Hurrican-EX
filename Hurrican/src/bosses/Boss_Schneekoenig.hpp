@@ -11,7 +11,7 @@ class GegnerSchneeKoenig : public GegnerClass {
     int Action;
     float ySave;
     float LastEnergy;
-    float SmokeDelay;  // Rauchcounter
+    float SmokeDelay;  // Smoke counters
     float yOffset;
     float KnarreWinkel;
     float KnarreY;
@@ -29,11 +29,11 @@ class GegnerSchneeKoenig : public GegnerClass {
 
   public:
     GegnerSchneeKoenig(int Wert1,
-                       int Wert2,  // Konstruktor
+                       int Wert2,  // Constructor
                        bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
-    void DoDraw() override;         // Gegner individuell rendern
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
+    void DoDraw() override;         // Draw this enemy
     void NextAction(int NewAction = -1);
 };
 

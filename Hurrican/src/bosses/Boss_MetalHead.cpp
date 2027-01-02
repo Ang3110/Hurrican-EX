@@ -1,11 +1,10 @@
 // --------------------------------------------------------------------------------------
-// Der Robo Schädel
+// Metal Head
 //
-// liegt auf dem Schrotthaufen in dem Cave Level rum erhebt sich daraus.
-// Schmeisst ab und zu die Turbine an, um Hurri einzusaugen
+// The skull rises from the scrap heap in the cave.
+// The turbine can draw the player toward the skull.
 //
-// Der Hals des Viehs wird wie in den Konsolenspielen durch mehrere einzelne Teile
-// dargestellt. Hammer, was eine schweine Arbeit, echt :D
+// The neck uses separate segments, as in the console games.
 // --------------------------------------------------------------------------------------
 
 #include "Boss_MetalHead.hpp"
@@ -13,12 +12,11 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerMetalHead::GegnerMetalHead(int Wert1, int Wert2, bool Light) :
     ShotCount(0),
-    Akt(SK_AUSGANG),
     KieferSpeed(10.0f),
     KieferPos(0.0f),
     TurbineOff(0.0f),
@@ -26,7 +24,6 @@ GegnerMetalHead::GegnerMetalHead(int Wert1, int Wert2, bool Light) :
     Eye_Winkel(0.0f),
     SmokeCount(0.0f),
     GunWinkel(0.0f),
-    MoveSpeed(5.0f),
     Moving(false),
     Turbine_dran(true)
 {
@@ -44,7 +41,7 @@ GegnerMetalHead::GegnerMetalHead(int Wert1, int Wert2, bool Light) :
 
     g_Fahrstuhl_Speed = 0.0f;
 
-    // Zusätzliche Grafiken laden
+    // Load additional sprites
     //
     Kiefer.LoadImage("metalhead_kiefer.png", 102, 153, 102, 153, 1, 1);
     Kiefer2.LoadImage("metalhead_kiefer2.png", 131, 88, 131, 88, 1, 1);
@@ -55,7 +52,7 @@ GegnerMetalHead::GegnerMetalHead(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 // Keep the 25 breakup points in world space. Space the visible ribs along
@@ -81,9 +78,9 @@ void GegnerMetalHead::DoDraw() {
     if (AlreadyDrawn == true)
         return;
 
-    // am explodieren? Dann nicht rendern
+    // Skip the intact sprite during the explosion
     if (Handlung == GEGNER::EXPLODIEREN) {
-        // Kopf wirbelt herum
+        // Spin the detached head
         //
         if (AnimEnde > MAXWIRBEL - 5)
             pGegnerGrafix[GegnerArt]->RenderSpriteRotated(xPos - TileEngine.XOffset,
@@ -130,10 +127,10 @@ void GegnerMetalHead::DoDraw() {
     }
     DrawNeck(MAXWIRBEL - 1);
 
-    // Turbine läuft? Dann Orange leuchten lassen
+    // Draw the orange glow while the turbine runs
     //
     if (Handlung == GEGNER::SPECIAL2) {
-        // Anglühen und abglühen lassen
+        // Fade the glow in and out
         //
         int a = AnimPhase;
 
@@ -168,7 +165,7 @@ void GegnerMetalHead::DoDraw() {
     Kiefer2.RenderSprite(xPos - TileEngine.XOffset + 78.0f, yPos - TileEngine.YOffset + 180.0f + KieferPos,
                          Color);
 
-    // Corona des Auges rendern
+    // Draw the glow around the eye
     if (AlreadyDrawn == false) {
         int a = static_cast<int>(Eye_Alpha);
         DirectGraphics.SetAdditiveMode();
@@ -181,12 +178,18 @@ void GegnerMetalHead::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Neuen MoveTo Punkt setzen
+// Choose the next attack position
 // --------------------------------------------------------------------------------------
 
-void GegnerMetalHead::MoveToNewPoint(float x, float y, float s, int Aktion) {
+void GegnerMetalHead::MoveToAttack(float x, float y, Attack next) {
+    // A slam can interrupt any part of the previous volley.
+    attack = next;
+    jaw.reset();
+    KieferPos = TurbineOff = 0.0f;
+    ShotCount = 0;
+    ShotDelay = 0.0f;
+    Destroyable = !Turbine_dran;
     Moving = true;
-
     NewX = x;
     NewY = y;
 
@@ -201,11 +204,11 @@ void GegnerMetalHead::MoveToNewPoint(float x, float y, float s, int Aktion) {
     if (yPos > y)
         ySpeed = -10.0f;
 
-    Handlung = Aktion;
+    Handlung = GEGNER::SCHIESSEN;
 }
 
 // --------------------------------------------------------------------------------------
-// GunWinkel ausrechnen
+// Compute the gun angle
 // --------------------------------------------------------------------------------------
 
 void GegnerMetalHead::WinkelToPlayer() {
@@ -219,7 +222,7 @@ void GegnerMetalHead::WinkelToPlayer() {
     // neww = (float)atan(ydiv / xdiv) * 180.0f / PI;
     float neww;
 
-    if (Akt != GEGNER::SCHIESSEN)
+    if (jaw.phase() != MetalHeadJaw::Phase::Firing)
         neww = 0.0f;
     else {
         neww = RadToDeg(atanf(ydiv / xdiv));
@@ -272,7 +275,7 @@ void GegnerMetalHead::DoMove() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerMetalHead::DoKI() {
@@ -295,41 +298,40 @@ void GegnerMetalHead::DoKI() {
         GegnerRect[METALHEAD].bottom = 130;
     }
 
-    // Spieler unter Kopf? Dann runtercrashen
-    if (Handlung != GEGNER::CRUSHENERHOLEN && Handlung != GEGNER::EINFLIEGEN && Handlung != GEGNER::EXPLODIEREN &&
-        Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::CRUSHEN && Handlung != GEGNER::CRUSHEN2 &&
-        yPos < static_cast<float>(Value2 + 230))
-        for (int p = 0; p < NUMPLAYERS; p++) {
+    // Slam down when a player moves under the head
+    // Only an active attack may be interrupted. A second co-op player
+    // under the jaw must not restart the same slam.
+    if (Handlung == GEGNER::SCHIESSEN && yPos < static_cast<float>(Value2 + 230)) {
+        for (int p = 0; p < NUMPLAYERS; ++p) {
             if (Player[p].xpos + 35 < xPos + 200) {
                 ySpeed = 50.0f;
                 Handlung = GEGNER::CRUSHEN;
-
                 SoundManager.PlayWave(100, 128, 11025, SOUND::STONEFALL);
                 yAcc = 10.0f;
-
                 Moving = false;
+                break;
             }
         }
+    }
 
-    // Energie anzeigen
     if (Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(4000, Energy);
 
-    // Boss aktivieren und Mucke laufen lassen
+    // Activate the boss and start the music
     //
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         TileEngine.ScrollLevel(static_cast<float>(Value1), static_cast<float>(Value2),
-                               TileStateEnum::SCROLLTOLOCK);  // Level auf den Boss zentrieren
+                               TileStateEnum::SCROLLTOLOCK);  // Center the camera on the boss
 
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
     }
 
-    // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+    // The miniboss flashes for less time than regular enemies
     if (DamageTaken > 0.0f) {
-        // Turbine noch dran? Dann verliert Sie Energie, nicht der Gegner
+        // The attached turbine absorbs the hit
         //
         if (Turbine_dran == true) {
-            // Turbine kaputt? Dann wegfliegen lassen
+            // Launch the broken turbine
             //
             if (Energy < 2000.0f) {
                 Turbine_dran = false;
@@ -346,11 +348,11 @@ void GegnerMetalHead::DoKI() {
             }
         }
 
-        DamageTaken -= Timer.sync(10.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(10.0f);  // Fade the red damage flash
     } else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Wenig Energie? Dann Hals dampfen lassen und ggf Funken erzeugen
+    // Emit smoke and occasional sparks from the neck at low health
     if (Energy < 2500 && Handlung != GEGNER::EXPLODIEREN) {
         SmokeCount -= Timer.sync(1.0f);
 
@@ -364,7 +366,7 @@ void GegnerMetalHead::DoKI() {
                 PartikelSystem.PushPartikel(xPos + 40.0f + static_cast<float>(GetRandom(10)),
                                             yPos + 140.0f + static_cast<float>(GetRandom(4)), SMOKEBIG);
 
-            // Zufällig funken sprühen
+            // Emit a random spray of sparks
             if (GetRandom(10) == 0) {
                 for (int i = 0; i < 16; i++) {
                     PartikelSystem.PushPartikel(xPos + 55.0f + static_cast<float>(GetRandom(15)),
@@ -382,13 +384,14 @@ void GegnerMetalHead::DoKI() {
         }
     }
 
-    // Zielpunkt für die Turbine-Partikel setzen
+    // Set the target for turbine particles
     PartikelSystem.SetTarget(xPos + 20.0f + 110.0f, yPos + 130.0f + 55.0f);
 
-    // Hat der Boss keine Energie mehr ? Dann explodiert er
+    // Trigger the explosion when the boss runs out of health
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Destroyable = false;
         Energy = 100.0f;
+        Moving = false;
         Handlung = GEGNER::EXPLODIEREN;
         AnimEnde = MAXWIRBEL - 1;
         xSpeed = 20.0f;
@@ -402,10 +405,10 @@ void GegnerMetalHead::DoKI() {
             if (Player[p].AufPlattform == this)
                 Player[p].AufPlattform = nullptr;
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
 
-        // Kopf fliegt wech (mit Explosion)
+        // Launch the head in an explosion
         for (int i = 0; i < 60; i++)
             PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(10)),
                                         yPos + 90.0f + static_cast<float>(GetRandom(10)), FUNKE);
@@ -415,27 +418,27 @@ void GegnerMetalHead::DoKI() {
         SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
     }
 
-    // Corona des Auges drehen
+    // Rotate the eye glow
     Eye_Winkel = static_cast<float>(static_cast<int>(yPos) % 10 % 360);
 
-    // Bei diversen Handlungen den Kiefer bewegen
+    // Animate the jaw during special attacks
     //
     if (Handlung == GEGNER::SPECIAL || Handlung == GEGNER::SPECIAL2 || Handlung == GEGNER::SPECIAL3) {
         KieferSpeed -= Timer.sync(2.0f);
         KieferPos += Timer.sync(KieferSpeed);
 
-        // Oben umdrehen?
+        // Reverse at the top?
         //
         if (KieferPos < 0 && KieferSpeed < 0.0f) {
             KieferSpeed = 10.0f;
-            SoundManager.PlayWave(25, 128, 10000 + GetRandom(2000), SOUND::KLONG);
+            SoundManager.PlayWave(25, 128, 10000 + SDL_rand(2000), SOUND::KLONG);
 
             for (int i = 0; i < 10; i++)
                 PartikelSystem.PushPartikel(xPos + 130.0f + static_cast<float>(i * 4), yPos + 160.0f, LONGFUNKE);
         }
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     if (Moving)
         DoMove();
@@ -450,10 +453,7 @@ void GegnerMetalHead::DoKI() {
                 if (GunWinkel < 0.0f)
                     GunWinkel += Timer.sync(50.0f);
 
-                if (KieferPos > 0.0f)
-                    KieferPos -= Timer.sync(50.0f);
-                else
-                    KieferPos = 0.0f;
+                KieferPos = std::max(0.0f, KieferPos - Timer.sync(50.0f));
 
                 if (yPos > Value2 + 200) {
                     xSpeed = 0.0f;
@@ -464,7 +464,7 @@ void GegnerMetalHead::DoKI() {
                     ShakeAtCenter(5.0f);
                     SoundManager.PlayWave(100, 128, 11025, SOUND::STONEEXPLODE);
 
-                    // Schleimboller spawnen?
+                    // Spawn a slime ball?
                     if (Handlung == GEGNER::CRUSHEN2) {
                         int size = 32;
 
@@ -485,7 +485,7 @@ void GegnerMetalHead::DoKI() {
                         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(180)),
                                                     yPos + 200.0f, SMOKEBIG);
 
-                    // Spieler noch drunter? Dann wars das
+                    // Crush any player still under the head
                     for (int p = 0; p < NUMPLAYERS; p++)
                         if (Player[p].xpos + 35.0f < xPos + 200.0f)
                             Player[p].DamagePlayer(500.0f);
@@ -496,34 +496,28 @@ void GegnerMetalHead::DoKI() {
                 if (ySpeed < 0.0f && yPos < Value2 + 50) {
                     ySpeed = 0.0f;
                     yAcc = 0.0f;
-                    MoveToNewPoint(static_cast<float>(Value1 + 130),
-                                   static_cast<float>(Value2 + 0), 10.0f, GEGNER::SCHIESSEN);
-                    ShotArt = 1;
+                    MoveToAttack(Value1 + 130.0f, static_cast<float>(Value2), Attack::Spread);
                 }
             } break;
 
-            case GEGNER::NOTVISIBLE:  // Warten bis der Screen zentriert wurde
+            case GEGNER::NOTVISIBLE:  // Wait for the camera to center on the arena
             {
                 Handlung = GEGNER::INIT;
             } break;
 
-            case GEGNER::INIT:  // Warten bis der Screen zentriert wurde
+            case GEGNER::INIT:  // Wait for the camera to center on the arena
             {
                 if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                    // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                    // Start the miniboss theme if it is not already playing
                     //
                     // DKS - Added function SongIsPlaying() to SoundManagerClass:
-                    if (!SoundManager.SongIsPlaying(MUSIC::BOSS)) {
+                    if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                         SoundManager.PlaySong(MUSIC::BOSS, false);
-
-                        // Und Boss erscheinen lassen
-                        //
-                        Handlung = GEGNER::EINFLIEGEN;
-                    }
+                    Handlung = GEGNER::EINFLIEGEN;
                 }
             } break;
 
-            case GEGNER::EINFLIEGEN:  // Kopf erhebt sich aus dem Schrotthaufen
+            case GEGNER::EINFLIEGEN:  // Raise the skull from the scrap heap
             {
                 Energy = 4000;
                 DamageTaken = 0.0f;
@@ -533,17 +527,12 @@ void GegnerMetalHead::DoKI() {
                 if (Eye_Alpha > 255.0f) {
                     Eye_Alpha = 255.0f;
 
-                    MoveToNewPoint(static_cast<float>(Value1 + 70),
-                                   static_cast<float>(Value2 + 130), 10.0f, GEGNER::SCHIESSEN);
-
-                    ShotArt = 0;
-                    Akt = GEGNER::OEFFNEN;
-                    SinCount = 0.0f;
+                    MoveToAttack(Value1 + 70.0f, Value2 + 130.0f, Attack::Aimed);
                 }
             } break;
 
             case GEGNER::SCHIESSEN: {
-                if (ShotArt == 2) {
+                if (attack == Attack::Bomb) {
                     if (GunWinkel > 0.0f)
                         GunWinkel -= Timer.sync(50.0f);
 
@@ -552,29 +541,25 @@ void GegnerMetalHead::DoKI() {
                 } else
                     WinkelToPlayer();
 
-                if (ShotArt == 1) {
+                if (attack == Attack::Spread) {
                     yPos += Timer.sync(1.5f);
                     xPos -= Timer.sync(1.0f);
                 }
 
-                KieferPos = static_cast<float>(sin(SinCount)) * 50.0f;
-
-                switch (Akt) {
-                    case GEGNER::OEFFNEN: {
-                        TurbineOff = static_cast<float>(sin(SinCount)) * 30.0f;
-                        SinCount += Timer.sync(0.2f);
-
-                        if (SinCount >= HALF_PI) {
+                switch (jaw.phase()) {
+                    case MetalHeadJaw::Phase::Opening: {
+                        const bool opened = jaw.open(Timer.sync(0.2f));
+                        KieferPos = jaw.amount() * 50.0f;
+                        TurbineOff = jaw.amount() * 30.0f;
+                        if (opened) {
                             Destroyable = true;
-                            GegnerRect[GegnerArt].left = static_cast<int>(85.0f + TurbineOff);
-                            GegnerRect[GegnerArt].top = 210;
-                            GegnerRect[GegnerArt].right = GegnerRect[GegnerArt].left + Turbine.itsXFrameSize;
-                            GegnerRect[GegnerArt].bottom = GegnerRect[GegnerArt].top + Turbine.itsYFrameSize + 20;
-
-                            Akt = GEGNER::SCHIESSEN;
-
                             if (Turbine_dran) {
-                                if (ShotArt == 0)
+                                GegnerRect[GegnerArt].left = static_cast<int>(85.0f + TurbineOff);
+                                GegnerRect[GegnerArt].top = 210;
+                                GegnerRect[GegnerArt].right = GegnerRect[GegnerArt].left + Turbine.itsXFrameSize;
+                                GegnerRect[GegnerArt].bottom = GegnerRect[GegnerArt].top + Turbine.itsYFrameSize + 20;
+
+                                if (attack == Attack::Aimed)
                                     ShotCount = GetRandom(4) + 4;
                                 else
                                     ShotCount = 15;
@@ -588,7 +573,7 @@ void GegnerMetalHead::DoKI() {
 
                     } break;
 
-                    case GEGNER::SCHIESSEN: {
+                    case MetalHeadJaw::Phase::Firing: {
                         // DKS - sin(pi/2) is 1.0, so I am optimizing this math:
                         // if (TurbineOff < (float)sin(PI / 2.0f) * 30.0f)
                         //    TurbineOff += Timer.sync(5.0f);
@@ -603,15 +588,15 @@ void GegnerMetalHead::DoKI() {
 
                         if (ShotDelay <= 0.0f) {
                             if (ShotCount <= 0) {
-                                Akt = GEGNER::SCHLIESSEN;
-                                Destroyable = !(Turbine_dran == true);
+                                jaw.finishVolley();
+                                Destroyable = !Turbine_dran;
                             } else {
                                 if (Turbine_dran) {
-                                    SoundManager.PlayWave(100, 128, 8000 + GetRandom(2000), SOUND::FIREBALL);
+                                    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(2000), SOUND::FIREBALL);
 
                                     ShotDelay = 9.0f;
 
-                                    if (ShotArt == 0) {
+                                    if (attack == Attack::Aimed) {
                                         WinkelUebergabe = GunWinkel + 90;
 
                                         // DKS - Support new trig sin/cos lookup table and use deg/rad versions of
@@ -624,8 +609,8 @@ void GegnerMetalHead::DoKI() {
                                                                    yPos + 195.0f + cos_deg(w) * 70.0f, FIREBALL_BIG);
                                     }
 
-                                    if (ShotArt == 1) {
-                                        SoundManager.PlayWave(100, 128, 14000 + GetRandom(2000), SOUND::FIREBALL);
+                                    if (attack == Attack::Spread) {
+                                        SoundManager.PlayWave(100, 128, 14000 + SDL_rand(2000), SOUND::FIREBALL);
 
                                         for (int i = -40; i <= 40; i += 40) {
                                             WinkelUebergabe = GunWinkel + 90 + i;
@@ -643,8 +628,8 @@ void GegnerMetalHead::DoKI() {
                                             ShotCount = 0;
                                     }
 
-                                    if (ShotArt == 2) {
-                                        SoundManager.PlayWave(100, 128, 14000 + GetRandom(2000), SOUND::FIREBALL);
+                                    if (attack == Attack::Bomb) {
+                                        SoundManager.PlayWave(100, 128, 14000 + SDL_rand(2000), SOUND::FIREBALL);
                                         Projectiles.PushProjectile(xPos + 180.0f, yPos + 195.0f, FIREBALL_BOMB, pAim);
                                     }
 
@@ -652,7 +637,7 @@ void GegnerMetalHead::DoKI() {
                                 } else {
                                     ShotDelay = 0.5f;
 
-                                    if (ShotArt == 1)
+                                    if (attack == Attack::Spread)
                                         Projectiles.PushProjectile(xPos + 95.0f,
                                                                    yPos + 185.0f + static_cast<float>(GetRandom(5)),
                                                                    WALKERFIRE,
@@ -676,82 +661,38 @@ void GegnerMetalHead::DoKI() {
                         }
                     } break;
 
-                    case GEGNER::SCHLIESSEN: {
-                        TurbineOff = static_cast<float>(sin(SinCount)) * 30.0f;
+                    case MetalHeadJaw::Phase::Closing: {
+                        const bool closed = jaw.close(Timer.sync(0.2f));
+                        KieferPos = jaw.amount() * 50.0f;
+                        TurbineOff = jaw.amount() * 30.0f;
+                        if (!closed)
+                            break;
 
-                        SinCount -= Timer.sync(0.2f);
+                        Attack next;
+                        do {
+                            next = static_cast<Attack>(GetRandom(Energy < 2000.0f ? 4 : 3));
+                        } while (next == attack);
 
-                        if (SinCount <= 0) {
-                            int j;
-
-                            if (Energy < 2000.0f)
-                                j = GetRandom(4);
-                            else
-                                j = GetRandom(3);
-
-                            while (j == ShotArt) {
-                                if (Energy < 2000.0f)
-                                    j = GetRandom(4);
-                                else
-                                    j = GetRandom(3);
-                            }
-
-                            ShotArt = j;
-
-                            if (ShotArt == 2) {
-                                Akt = GEGNER::OEFFNEN;
-                                MoveToNewPoint(static_cast<float>(Value1 + 10),
-                                               static_cast<float>(Value2 + 0), 10.0f, GEGNER::SCHIESSEN);
-                            } else if (ShotArt == 1) {
-                                Akt = GEGNER::OEFFNEN;
-                                MoveToNewPoint(static_cast<float>(Value1 + 130),
-                                               static_cast<float>(Value2 + 0), 10.0f, GEGNER::SCHIESSEN);
-                            } else if (ShotArt == 0) {
-                                Akt = GEGNER::OEFFNEN;
-                                MoveToNewPoint(static_cast<float>(Value1 + 70),
-                                               static_cast<float>(Value2 + 80), 10.0f, GEGNER::SCHIESSEN);
-                            } else {
+                        switch (next) {
+                            case Attack::Aimed:
+                                MoveToAttack(Value1 + 70.0f, Value2 + 80.0f, next);
+                                break;
+                            case Attack::Spread:
+                                MoveToAttack(Value1 + 130.0f, static_cast<float>(Value2), next);
+                                break;
+                            case Attack::Bomb:
+                                MoveToAttack(Value1 + 10.0f, static_cast<float>(Value2), next);
+                                break;
+                            case Attack::Slam:
                                 ySpeed = 50.0f;
                                 Handlung = GEGNER::CRUSHEN2;
-
                                 SoundManager.PlayWave(100, 128, 11025, SOUND::STONEFALL);
                                 yAcc = 10.0f;
-
                                 Moving = false;
-
-                                Akt = GEGNER::OEFFNEN;
-                                SinCount = 0.0f;
-                            }
+                                break;
                         }
                     } break;
                 }
-            }
-                [[fallthrough]];
-
-            // Head flies towards xto/yto
-            case GEGNER::STEHEN: {
-                // Open jaw when headbanging
-                //
-                // FIXME
-                // Akt is initialized to SK_AUSGANG
-                // and then only assigned values GEGNER::OEFFNEN, GEGNER::SCHLIESSEN and GEGNER::SCHIESSEN
-                // Something's broken here...
-                if (Akt == SK_BANGEN) {
-                    if (KieferPos < 60.0f)
-                        KieferPos += Timer.sync(5.0f);
-                    else
-                        KieferPos = 60.0f;
-                }
-
-                // Close again when pulling back into the starting position
-                //
-                if (Akt == SK_AUSGANG) {
-                    if (KieferPos > 0.0f)
-                        KieferPos -= Timer.sync(5.0f);
-                    else
-                        KieferPos = 0.0f;
-                }
-
             } break;
 
             case GEGNER::EXPLODIEREN: {
@@ -763,7 +704,7 @@ void GegnerMetalHead::DoKI() {
 
                 AnimCount -= Timer.sync(1.0f);
 
-                // Ein weiterer Halswirbel explodiert und fliegt weg
+                // Detach and explode the next neck segment
                 //
                 if (AnimCount < 0.0f) {
                     PartikelSystem.PushPartikel(Hals[AnimEnde].x,
@@ -777,11 +718,11 @@ void GegnerMetalHead::DoKI() {
                             Hals[AnimEnde].x + static_cast<float>(GetRandom(20) - 20),
                             Hals[AnimEnde].y + static_cast<float>(GetRandom(20) - 20), FUNKE);
 
-                    SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::EXPLOSION1);
+                    SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::EXPLOSION1);
                     AnimCount = 2.5f;
                     AnimEnde--;
 
-                    // Herumfliegender Kopf explodiert vollständig, nachdem 5 Halswirbel fehlen
+                    // Destroy the head after five neck segments break off
                     //
                     if (AnimEnde == MAXWIRBEL - 5) {
                         for (int i = 0; i < 20; i++)
@@ -818,7 +759,7 @@ void GegnerMetalHead::DoKI() {
                 break;
         }  // switch
 
-    // Testen, ob der Spieler den Schädel berührt hat
+    // Check for contact with the skull
     //
     RECT_struct r;
     r.top = 0;
@@ -830,7 +771,7 @@ void GegnerMetalHead::DoKI() {
         if (Handlung != GEGNER::EXPLODIEREN &&
             SpriteCollision(xPos + 50.0f, yPos + 130.0f, r,
                             Player[p].xpos, Player[p].ypos, Player[p].CollideRect) == true) {
-            // Beim Ansaugen gleich viel abziehen und Ansaugen beenden
+            // Stop suction after a direct hit on the player
             //
             if (Handlung == GEGNER::SPECIAL2 &&
                     Player[p].Handlung != PlayerActionEnum::RADELN &&
@@ -843,7 +784,7 @@ void GegnerMetalHead::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// MetalHead explodiert
+// MetalHead Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerMetalHead::GegnerExplode() {

@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die riesen Qualle
+// The Great Jellyfish
 //
-// Schwabbelt unter Wasser rum in Richtung Spieler
+// Swabbing underwater towards the player
 // --------------------------------------------------------------------------------------
 
 #include "Boss_RiesenQualle.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerRiesenQualle::GegnerRiesenQualle(int Wert1, int Wert2, bool Light) {
@@ -28,34 +28,34 @@ GegnerRiesenQualle::GegnerRiesenQualle(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerRiesenQualle::DoKI() {
-    // animieren
-    AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    // Animate
+    AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;             // Dann wieder auf Null setzen
-        AnimPhase++;               // Und nächste Animationsphase
-        if (AnimPhase > AnimEnde)  // Animation von zu Ende	?
+        AnimCount = 0;             // Reset the counter
+        AnimPhase++;               // Advance to the next animation frame
+        if (AnimPhase > AnimEnde)  // Has the animation finished?
             AnimPhase = AnimStart;
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::SPRINGEN:  // Nach oben abgestossen zum Schwimmen
+        case GEGNER::SPRINGEN:  // Rejected upwards for swimming
         {
-            // Geschwindigkeits-Begrenzung
+            // Speed limitation
             if (ySpeed > 0.0f)
                 yAcc = 0.25f;
 
             if (ySpeed > 8.0f)
                 yAcc = 0.0f;
 
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
             {
-                // Dann absinken
+                // Then it drops.
                 AnimPhase = 0;
                 AnimEnde = 0;
                 AnimStart = 0;
@@ -64,7 +64,7 @@ void GegnerRiesenQualle::DoKI() {
         } break;
 
         case GEGNER::FALLEN: {
-            if (PlayerAbstand() < 200)  // spieler verfolgen ?
+            if (PlayerAbstand() < 200)  // Pursue players?
             {
                 AnimPhase = 0;
                 Handlung = GEGNER::LAUFEN;
@@ -72,14 +72,14 @@ void GegnerRiesenQualle::DoKI() {
             }
         } break;
 
-        case GEGNER::LAUFEN:  // Qualle sinkt ab
+        case GEGNER::LAUFEN:  // The jellyfish is falling
         {
-            // Nach oben abstossen
+            // Remove upwards
             if (yPos - 20.0f > pAim->ypos || blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_GEGNERWAND) {
-                // Bläschen erzeugen
+                // Creating bubbles
                 PartikelSystem.PushPartikel(xPos + 20.0f, yPos + 30.0f, BUBBLE);
 
-                // rechts / links bewegen
+                // Moving to the right/left
                 if (xPos < pAim->xpos)
                     xSpeed = 1.0f;
                 else
@@ -98,31 +98,31 @@ void GegnerRiesenQualle::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler die Qualle berührt hat
+    // Test whether the player has touched the jellyfish
     TestDamagePlayers(Timer.sync(5.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Riesen Qualle explodiert
+// Giant jellyfish exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerRiesenQualle::GegnerExplode() {
-    // Fetzen erzeugen
+    // Creating shreds
     for (int i = 0; i < 8; i++)
         PartikelSystem.PushPartikel(xPos + 64.0f + static_cast<float>(GetRandom(64)),
                                     yPos + 64.0f + static_cast<float>(GetRandom(64)), PIRANHATEILE2);
 
-    // und noch n paar Luftbläschen dazu
+    // and n more air bubbles.
     for (int i = 0; i < 100; i++)
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(256)),
                                     yPos + 10.0f + static_cast<float>(GetRandom(210)), BUBBLE);
 
-    // Blutwolken dazu
+    // Blood clouds for this
     for (int i = 0; i < 70; i++)
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(256)),
                                     yPos + 10.0f + static_cast<float>(GetRandom(210)), PIRANHABLUT);
 
-    // SoundManager.PlayWave(100, 128, -rand()%2000+11025, SOUND::EXPLOSION1);	// Sound ausgeben
+    // SoundManager.PlayWave(100, 128, -SDL_rand(2000)+11025, SOUND::EXPLOSION1);	// Play the sound
 
     Player[0].Score += 4000;
 }

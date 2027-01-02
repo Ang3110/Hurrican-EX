@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------
-// Der Riesen-Spinnen Endboss
+// The Giant Spider final boss
 //
 // --------------------------------------------------------------------------------------
 
@@ -7,7 +7,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerRiesenSpinne::GegnerRiesenSpinne(int Wert1, int Wert2, bool Light) :
@@ -32,7 +32,7 @@ GegnerRiesenSpinne::GegnerRiesenSpinne(int Wert1, int Wert2, bool Light) :
     OwnDraw = true;
     TestBlock = false;
 
-    // Zusätzliche Grafiken für die Beine
+    // Additional graphics for the legs
     Head.LoadImage("spiderboss_kopf.png", 127, 92, 127, 92, 1, 1);
     Legs[0].LoadImage("spiderboss_foot.png", 305, 388, 61, 97, 5, 4);
     Legs[1].LoadImage("spiderboss_leg2.png", 320, 228, 32, 114, 10, 2);
@@ -46,10 +46,9 @@ GegnerRiesenSpinne::GegnerRiesenSpinne(int Wert1, int Wert2, bool Light) :
 void GegnerRiesenSpinne::StopCurrentAction() {}
 
 // --------------------------------------------------------------------------------------
-// Bein zeichnen
+// Drawing leg
 // x,y: Position
-// winkel: Drehwinkel, geht von 0 bis 2 PI , wobei 0 = 2 PI = Ausgangsposition
-// anim: Grafikausschnitt
+// angle: Angle of rotation, goes from 0 to 2 PI , where 0 = 2 PI = starting position anim: graphic detail
 // --------------------------------------------------------------------------------------
 
 void GegnerRiesenSpinne::DrawLeg(float x, float y, float winkel, int anim, int off, D3DCOLOR col) {
@@ -58,7 +57,7 @@ void GegnerRiesenSpinne::DrawLeg(float x, float y, float winkel, int anim, int o
 
     float xp, yp;
 
-    // Je nach "winkel" die beine anderes positionieren
+    // Depending on the "angle" position the legs differently
     if (winkel < PI) {
         xp = x + (static_cast<float>(sin(winkel + HALF_PI) * 18.0f));
         yp = y + (static_cast<float>(cos(winkel + HALF_PI) * 30.0f));
@@ -70,41 +69,41 @@ void GegnerRiesenSpinne::DrawLeg(float x, float y, float winkel, int anim, int o
 
     float tempdamage = sin(DamageWackel * TWO_PI) * 10.0f;
 
-    //----- Oberteil des Beins rendern
+    //----- Upper leg rendering
 
     float yoff = sin(WalkCount * 2.0f);
     float yoff2 = sin(winkel - PI - 0.5f) * 5.0f;
     Legs[2].itsRect = Legs[2].itsPreCalcedRects[anim * 3 + off];
 
-    // Vertice Koordinaten
-    float l = xp - 0.5f;                                                                          // Links
-    float r = xp + (Legs[2].itsRect.right - Legs[2].itsRect.left - 1) + 0.5f;                     // Rechts
-    float o = y + 55.0f - 0.5f - (Legs[2].itsRect.bottom - Legs[2].itsRect.top) + yoff2 + yBody;  // Oben
-    float u = y + 30.0f + 0.5f + yoff + tempdamage + yBody;                                       // unten
+    // Vertex coordinates
+    float l = xp - 0.5f;                                                                          // Left
+    float r = xp + (Legs[2].itsRect.right - Legs[2].itsRect.left - 1) + 0.5f;                     // Right
+    float o = y + 55.0f - 0.5f - (Legs[2].itsRect.bottom - Legs[2].itsRect.top) + yoff2 + yBody;  // Top
+    float u = y + 30.0f + 0.5f + yoff + tempdamage + yBody;                                       // bottom
 
-    // Textur Koordinaten
+    // Texture coordinates
     auto [tl, tr, to, tu] = Legs[2].FrameUV(Legs[2].itsRect);
 
-    VERTEX2D TriangleStrip[4];  // Strip für einen Schuss
+    VERTEX2D TriangleStrip[4];  // Strip for a projectile
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = col;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o + yoff;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o + yoff;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
@@ -148,14 +147,14 @@ void GegnerRiesenSpinne::DrawLeg(float x, float y, float winkel, int anim, int o
     DirectGraphics.SetTexture(Legs[2].itsTexIdx);
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 
-    //----- Unterteil des Beines rendern
+    //------ lower part of the leg rendering
 
     Legs[1].itsRect = Legs[1].itsPreCalcedRects[anim * 3 + off];
 
-    l = xp - 0.5f;                                                                          // Links
-    r = xp + (Legs[1].itsRect.right - Legs[1].itsRect.left - 1) + 0.5f;                     // Rechts
-    o = y + 20.0f - 0.5f - (Legs[1].itsRect.bottom - Legs[1].itsRect.top) + yoff2 + yBody;  // Oben
-    u = yp + +20.0f + 0.5f;                                                                 // unten
+    l = xp - 0.5f;                                                                          // Left
+    r = xp + (Legs[1].itsRect.right - Legs[1].itsRect.left - 1) + 0.5f;                     // Right
+    o = y + 20.0f - 0.5f - (Legs[1].itsRect.bottom - Legs[1].itsRect.top) + yoff2 + yBody;  // Top
+    u = yp + +20.0f + 0.5f;                                                                 // bottom
 
     const auto leg = Legs[1].FrameUV(Legs[1].itsRect);
     tl = leg.left;
@@ -165,22 +164,22 @@ void GegnerRiesenSpinne::DrawLeg(float x, float y, float winkel, int anim, int o
 
     TriangleStrip[0].color = TriangleStrip[1].color = TriangleStrip[2].color = TriangleStrip[3].color = col;
 
-    TriangleStrip[0].x = l;  // Links oben
+    TriangleStrip[0].x = l;  // Top left
     TriangleStrip[0].y = o;
     TriangleStrip[0].tu = tl;
     TriangleStrip[0].tv = to;
 
-    TriangleStrip[1].x = r;  // Rechts oben
+    TriangleStrip[1].x = r;  // Top right
     TriangleStrip[1].y = o;
     TriangleStrip[1].tu = tr;
     TriangleStrip[1].tv = to;
 
-    TriangleStrip[2].x = l;  // Links unten
+    TriangleStrip[2].x = l;  // Bottom left
     TriangleStrip[2].y = u;
     TriangleStrip[2].tu = tl;
     TriangleStrip[2].tv = tu;
 
-    TriangleStrip[3].x = r;  // Rechts unten
+    TriangleStrip[3].x = r;  // Bottom right
     TriangleStrip[3].y = u;
     TriangleStrip[3].tu = tr;
     TriangleStrip[3].tv = tu;
@@ -214,12 +213,12 @@ void GegnerRiesenSpinne::DrawLeg(float x, float y, float winkel, int anim, int o
     DirectGraphics.SetTexture(Legs[1].itsTexIdx);
     DirectGraphics.RendertoBuffer(GL_TRIANGLE_STRIP, 2, &TriangleStrip[0]);
 
-    //----- Fuß rendern
+    //----- Foot rendering
     Legs[0].RenderSpriteRotated(xp, yp, 0, anim * 3 + off, col);
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerRiesenSpinne::DoDraw() {
@@ -227,7 +226,7 @@ void GegnerRiesenSpinne::DoDraw() {
 
     DirectGraphics.SetFilterMode(true);
 
-    // Beine hinter dem Körper
+    // Legs behind the body
     for (int i = 0; i < 4; i++) {
         int a;
 
@@ -254,20 +253,20 @@ void GegnerRiesenSpinne::DoDraw() {
 
     clampAngle(tempwinkel);
 
-    // Rumpf
+    // Tortoise
     pGegnerGrafix[GegnerArt]->RenderSprite(
         xPos - TileEngine.XOffset,
         yPos - TileEngine.YOffset + static_cast<float>(sin(WalkCount) * 2.0f) + tempdamage + yBody,
         0, Color);
 
-    // Kopf
+    // Head
     Head.RenderSpriteRotatedOffset(
         xPos - TileEngine.XOffset - 90.0f + 120.0f + static_cast<float>(sin(HeadXOffset) * 10.0f),
         yPos - TileEngine.YOffset + 60.0f + static_cast<float>(sin(WalkCount) * 2.0f) + tempdamage +
             yBody,
         tempwinkel, 127, 0, Color);
 
-    // Beine vor dem Körper
+    // Legs in front of the body
     for (int i = 0; i < 4; i++) {
         int a;
 
@@ -284,7 +283,7 @@ void GegnerRiesenSpinne::DoDraw() {
                 yPos - TileEngine.YOffset + 130.0f, LegsAnim[a], a, 0, 0xFFFFFFFF);
     }
 
-    // Evtl. Lila Leuchten vor kopf
+    // Possibly purple lights in front of your head
     if (Handlung == GEGNER::LAUFEN_LINKS && Energy < 75000.0f) {
         int a = static_cast<int>(255.0f - ShotDelay / 15.0f * 255.0f);
 
@@ -303,7 +302,7 @@ void GegnerRiesenSpinne::DoDraw() {
             40, 40, D3DCOLOR_RGBA(255, 255, 255, a));
     }
 
-    // Evtl. Lila Leuchten vor kopf
+    // Possibly purple lights in front of your head
     if (Handlung == GEGNER::SPECIAL2) {
         int a = static_cast<int>(ShotDelay);
 
@@ -327,7 +326,7 @@ void GegnerRiesenSpinne::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Neue Handlung, wenn sie links steht
+// New action when it is left
 // --------------------------------------------------------------------------------------
 
 void GegnerRiesenSpinne::RandomHandlung() {
@@ -337,13 +336,13 @@ void GegnerRiesenSpinne::RandomHandlung() {
     static int last = -1;
     int j;
 
-    // Per Zufall neue Aktion, die eben noch nicht dran war
+    // By chance new action, which was not yet
     do {
         j = GetRandom(6);
 
     } while (j == last);
 
-    // letzte Aktion merken
+    // Recognize the last action
     last = j;
 
     switch (j) {
@@ -382,44 +381,44 @@ void GegnerRiesenSpinne::RandomHandlung() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerRiesenSpinne::DoKI() {
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(100000, Energy);
 
-    // Levelausschnitt auf die RiesenSpinne zentrieren, sobald diese sichtbar wird
+    // Center level detail on the giant spider as soon as it becomes visible
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         TileEngine.ScrollLevel(static_cast<float>(Value1), static_cast<float>(Value2),
-                               TileStateEnum::SCROLLTOLOCK);  // Level auf die Spinne zentrieren
+                               TileStateEnum::SCROLLTOLOCK);  // Center Level on the Spider
 
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::NOTVISIBLE:  // Warten bis der Screen zentriert wurde
+        case GEGNER::NOTVISIBLE:  // Wait for the camera to center on the arena
         {
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                // Und Boss erscheinen lassen
+                // Bring the boss into view
                 Handlung = GEGNER::EINFLIEGEN;
             }
         } break;
 
-        case GEGNER::EINFLIEGEN:  // Spinne läuft ins Level ein
+        case GEGNER::EINFLIEGEN:  // Spider enters the level
         {
             yPos -= 55;
             Energy = 100000;
             DamageTaken = 0.0f;
 
-            //			if (xPos <= Value1 + 460)			// Weit genug eingelaufen ?
+            //			if (xPos <= Value1 + 460)			// Have you gone far enough?
             {
                 SoundManager.PlayWave(100, 128, 11025, SOUND::SPIDERSCREAM);
                 Handlung = GEGNER::LAUFEN_LINKS;
@@ -428,12 +427,12 @@ void GegnerRiesenSpinne::DoKI() {
             }
         } break;
 
-        // Spinne läuft nach links oder rechts
+        // Spider runs to the left or right
         case GEGNER::CRUSHEN:
         case GEGNER::LAUFEN_LINKS:
         case GEGNER::LAUFEN_RECHTS:
         case GEGNER::EXPLODIEREN: {
-            // Kopf gerade richten
+            // Head straight straight
             if (HeadWinkel > 0.0f)
                 HeadWinkel -= Timer.sync(1.0f);
 
@@ -462,7 +461,7 @@ void GegnerRiesenSpinne::DoKI() {
                     ShotDelay = 15.0f;
                 }
 
-                // Spieler wegschieben?
+                // Pushing players away?
 
                 RECT_struct coll;
 
@@ -484,7 +483,7 @@ void GegnerRiesenSpinne::DoKI() {
                     ShotDelay = 15.0f;
                 }
 
-                // evtl schiessen
+                // Maybe shooting.
                 if (Energy < 75000.0f) {
                     ShotDelay -= Timer.sync(1.0f);
 
@@ -494,7 +493,7 @@ void GegnerRiesenSpinne::DoKI() {
                     if (ShotDelay < 0.0f) {
                         ShotDelay = 12.0f;
 
-                        SoundManager.PlayWave(100, 128, 8000 + GetRandom(1000), SOUND::LILA);
+                        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(1000), SOUND::LILA);
                         PartikelSystem.PushPartikel(xPos + 30.0f - 50.0f, yPos + yBody + 85.0f - 35.0f,
                                                     EXPLOSIONFLARE2);
 
@@ -513,7 +512,7 @@ void GegnerRiesenSpinne::DoKI() {
             if (Handlung == GEGNER::LAUFEN_RECHTS || Handlung == GEGNER::EXPLODIEREN) {
                 WalkDir += Timer.sync(1.0f);
 
-                // Körper hoch, wenn er grade unten ist
+                // Body high when it's just down
                 if (yBody > 0.0f) {
                     yBody -= Timer.sync(1.0f);
 
@@ -522,7 +521,7 @@ void GegnerRiesenSpinne::DoKI() {
                 }
 
                 if (Handlung == GEGNER::LAUFEN_RECHTS) {
-                    // Spinnen hinten rauslassen
+                    // Leaving spiders out at the back
                     ShotDelay -= Timer.sync(1.0f);
                     if (ShotDelay < 0.0f) {
                         ShotDelay = 15.0f;
@@ -531,7 +530,7 @@ void GegnerRiesenSpinne::DoKI() {
                     }
                 }
 
-                // Nach crushen kurz schneller laufen
+                // Run faster after crushing
                 if (xPos < Value1 - 550)
                     WalkDir = 30.0f;
 
@@ -565,14 +564,14 @@ void GegnerRiesenSpinne::DoKI() {
                                                 yPos + static_cast<float>(GetRandom(100)), SMOKEBIG);
 
                     if (GetRandom(5) == 0)
-                        SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION3 + GetRandom(2));
+                        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION3 + GetRandom(2));
                 }
 
                 if (xPos > Value1 + RENDERWIDTH)
                     Energy = 0.0f;
             }
 
-            // AnimStufen für die einzelnen Beine setzen
+            // Set anim levels for the individual legs
             for (int i = 0; i < 4; i++) {
                 LegsAnim[i] = WalkCount + (PI / 3.0f) * static_cast<float>(i);
 
@@ -582,21 +581,21 @@ void GegnerRiesenSpinne::DoKI() {
 
         } break;
 
-        // Raketen abschiessen
+        // Rockets launching
         case GEGNER::SCHIESSEN: {
             ShotDelay -= Timer.sync(1.0f);
 
             if (ShotDelay < 0.0f) {
                 ShotDelay = 4.0f;
 
-                // Rakete abschiessen
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::ROCKET);
+                // Shooting down rocket
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::ROCKET);
                 Gegner.PushGegner(xPos + 35.0f, yPos + 95.0f, FETTERAKETE, GetRandom(60) - 130, 0, false);
 
-                // Kopf zurückschnellen lassen
+                // Make your head rush back
                 HeadXOffset = TWO_PI;
 
-                // Shusscounter runterzählen
+                // Shusscounter counting down
                 ShotCount--;
                 if (ShotCount == 0 || pAim->xpos > xPos - 50) {
                     Handlung = GEGNER::LAUFEN_LINKS;
@@ -607,7 +606,7 @@ void GegnerRiesenSpinne::DoKI() {
             }
         } break;
 
-        // Kopf bewegen und Schüsse abgeben
+        // Move the head and shoot
         case GEGNER::SPECIAL: {
             static float headdir = 1.0f;
 
@@ -623,8 +622,8 @@ void GegnerRiesenSpinne::DoKI() {
             if (ShotDelay < 0.0f) {
                 ShotDelay = 3.5f;
 
-                // Böller abschiessen
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::LILA);
+                // Shooting down firecrackers
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::LILA);
                 WinkelUebergabe = 180 - HeadWinkel * 1.5f;
                 // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
                 // Projectiles.PushProjectile(xPos - (float)cos(HeadWinkel * PI / 180.0f) * 10.0f,
@@ -633,10 +632,10 @@ void GegnerRiesenSpinne::DoKI() {
                 Projectiles.PushProjectile(xPos - cos_deg(HeadWinkel) * 10.0f,
                                            yPos + sin_deg(HeadWinkel) * 140.0f + 90.0f + yBody, SPIDERSHOT);
 
-                // Kopf zurückschnellen lassen
+                // Make your head rush back
                 HeadXOffset = TWO_PI;
 
-                // Shusscounter runterzählen
+                // Shusscounter counting down
                 ShotCount--;
                 if (ShotCount == 0) {
                     Handlung = GEGNER::LAUFEN_LINKS;
@@ -648,13 +647,13 @@ void GegnerRiesenSpinne::DoKI() {
         } break;
 
         case GEGNER::SPECIAL2: {
-            // Flare einfaden
+            // Flarries of Fade in
             if (ShotDelay < 255.0f)
                 ShotDelay += Timer.sync(5.8f);
             else
                 ShotDelay = 255.0f;
 
-            // Counter runterzählen
+            // Counter counting down
             AnimCount -= Timer.sync(2.5f);
             if (AnimCount < 0.0f) {
                 Handlung = GEGNER::LAUFEN_LINKS;
@@ -666,23 +665,23 @@ void GegnerRiesenSpinne::DoKI() {
         case GEGNER::ABSENKEN: {
             yBody += Timer.sync(1.0f);
 
-            // ganz unten?
+            // At the bottom?
             if (yBody > 50.0f) {
                 Handlung = GEGNER::AUFRICHTEN;
             }
 
-            // schiessen
+            // Shooting
             ShotDelay -= Timer.sync(1.0f);
 
             if (ShotDelay < 0.0f) {
                 ShotDelay = 10.0f;
 
-                // Böller abschiessen
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::LILA);
+                // Shooting down firecrackers
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::LILA);
                 Projectiles.PushProjectile(xPos + 20.0f, yPos + 80.0f + yBody, SPIDERSHOT2);
                 Projectiles.PushProjectile(xPos + 20.0f, yPos + 100.0f + yBody, SPIDERSHOT2);
 
-                // Kopf zurückschnellen lassen
+                // Make your head rush back
                 HeadXOffset = static_cast<float>(M_PI * 3.0);
             }
         } break;
@@ -690,7 +689,7 @@ void GegnerRiesenSpinne::DoKI() {
         case GEGNER::ABSENKENZWEI: {
             yBody += Timer.sync(8.0f);
 
-            // ganz unten? Dann nach links losrennen
+            // Then you run to the left.
             if (yBody > 50.0f) {
                 Handlung = GEGNER::CRUSHEN;
                 SoundManager.PlayWave(100, 128, 11025, SOUND::SPIDERSCREAM);
@@ -708,19 +707,19 @@ void GegnerRiesenSpinne::DoKI() {
                 // RandomHandlung();
             }
 
-            // schiessen
+            // Shooting
             ShotDelay -= Timer.sync(1.0f);
 
             if (ShotDelay < 0.0f) {
                 ShotDelay = 10.0f;
 
-                // Böller abschiessen
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::LILA);
+                // Shooting down firecrackers
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::LILA);
                 WinkelUebergabe = PlayerAbstandHoriz() / 10.0f;
                 Projectiles.PushProjectile(xPos + 20.0f, yPos + 80.0f + yBody, SPIDERSHOT2);
                 Projectiles.PushProjectile(xPos + 20.0f, yPos + 100.0f + yBody, SPIDERSHOT2);
 
-                // Kopf zurückschnellen lassen
+                // Make your head rush back
                 HeadXOffset = static_cast<float>(M_PI * 3.0);
             }
         } break;
@@ -729,15 +728,15 @@ void GegnerRiesenSpinne::DoKI() {
             break;
     }  // switch
 
-    // Kopf zurückgeschnellt?
+    // Heads back?
     if (HeadXOffset > PI)
         HeadXOffset -= Timer.sync(0.8f);
     else
         HeadXOffset = PI;
 
-    // Spinne hat Schaden genommen?
+    // Did the spider get damaged?
     if (DamageTaken > 0.0f) {
-        // War es ein Fass? Dann den Kopf heben
+        // Was it a barrel? Then raise your head
         if (LastEnergy - Energy > 5000) {
             if (Handlung != GEGNER::SPECIAL2)
                 DamageWackel = PI;
@@ -753,7 +752,7 @@ void GegnerRiesenSpinne::DoKI() {
         LastEnergy = Energy;
     }
 
-    // Spinne wackelt gerade mit dem Kopf wegen Schaden?
+    // Spider just wiggles his head because of damage?
     if (DamageWackel > 0.0f) {
         DamageWackel -= Timer.sync(0.2f);
     } else
@@ -764,23 +763,23 @@ void GegnerRiesenSpinne::DoKI() {
     GegnerRect[RIESENSPINNE].top = 40 + static_cast<int>(yBody);
     GegnerRect[RIESENSPINNE].bottom = 140 + static_cast<int>(yBody);
 
-    // Testen, ob der Spieler den Boss berührt hat
+    // Test whether the player has touched the boss
     TestDamagePlayers(Timer.sync(4.0f));
 
-    // Hat die Spinnen keine Energie mehr ? Dann explodiert sie
+    // Does the spiders have no more energy? Then it explodes
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Energy = 100.0f;
         Handlung = GEGNER::EXPLODIEREN;
         AnimCount = 1.0f;
         Projectiles.ClearType(SPIDERLASER);
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 }
 
 // --------------------------------------------------------------------------------------
-// RiesenSpinne explodiert
+// Giant spider exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerRiesenSpinne::GegnerExplode() {

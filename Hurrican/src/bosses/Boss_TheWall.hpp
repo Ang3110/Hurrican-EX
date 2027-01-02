@@ -10,7 +10,7 @@ class GegnerTheWall : public GegnerClass {
     int HeartAnim;
     int CountOpen;
     float ShotDelay;
-    float SmokeDelay;  // Rauchcounter
+    float SmokeDelay;  // Smoke counters
     float KringelWinkel;
     float HeartBeat;
     float DoorOffset;
@@ -33,9 +33,9 @@ class GegnerTheWall : public GegnerClass {
   public:
     GegnerTheWall(int Wert1, int Wert2, bool Light);
 
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
-    void DoDraw() override;         // Gegner individuell rendern
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
+    void DoDraw() override;         // Draw this enemy
     void NeueAktion();
 };
 

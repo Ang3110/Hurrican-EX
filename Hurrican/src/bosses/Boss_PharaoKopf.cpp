@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Die Pharao-Kopf Endgegner
+// The Pharaoh's head Endeemy
 //
-// rammt seitlich gegen die Wände und versucht den Hurri zu zerquetschen
-// lässt ggf Steine von der Decke rieseln
+// rams laterally against the walls and tries to crush the Hurrican if necessary let stones trickle from
+// the ceiling
 // --------------------------------------------------------------------------------------
 
 #include "Boss_PharaoKopf.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerPharaoKopf::GegnerPharaoKopf(int Wert1, int Wert2, bool Light) {
@@ -21,7 +21,7 @@ GegnerPharaoKopf::GegnerPharaoKopf(int Wert1, int Wert2, bool Light) {
     Value2 = Wert2;
     AnimPhase = 0;
     ChangeLight = Light;
-    AnimCount = 100.0f;  // Counter für Spezial Aktion
+    AnimCount = 100.0f;  // Counter for Special Action
     Destroyable = true;
     TestBlock = false;
 }
@@ -58,11 +58,11 @@ bool GegnerPharaoKopf::Unten() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerPharaoKopf::DoKI() {
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(6000, Energy);
 
@@ -81,7 +81,7 @@ void GegnerPharaoKopf::DoKI() {
     if (!atCeiling)
         PlattformTest(GegnerRect[GegnerArt]);
 
-    //----- Pharao Bewegungs Code
+    //----- Pharaoh's movement code
 
     // Keep Temple's original left edge on screen. The centered widescreen
     // margin would otherwise reveal the blocked approach under the wall.
@@ -90,7 +90,7 @@ void GegnerPharaoKopf::DoKI() {
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         TileEngine.ScrollBossArena(cameraX, static_cast<float>(Value2));
 
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
     } else if (TileEngine.IsTempleLevel && TileEngine.ScrolltoX != cameraX &&
                (TileEngine.Zustand == TileStateEnum::SCROLLTOLOCK || TileEngine.Zustand == TileStateEnum::LOCKED)) {
         // The output aspect ratio can change in the pause menu.
@@ -99,13 +99,13 @@ void GegnerPharaoKopf::DoKI() {
             TileEngine.XOffset = cameraX;
     }
 
-    // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+    // The miniboss flashes for less time than regular enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(100.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(100.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Hat der PharaoKopf keine Energie mehr ? Dann explodiert er
+    // Does the pharaoh's head run out of energy?
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Handlung = GEGNER::EXPLODIEREN;
         xSpeed = 0.0f;
@@ -117,7 +117,7 @@ void GegnerPharaoKopf::DoKI() {
         SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION1);
         SoundManager.PlayWave(100, 128, 11025, SOUND::PHARAODIE);
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
@@ -141,11 +141,11 @@ void GegnerPharaoKopf::DoKI() {
     if (Energy >= 3000 && AnimPhase > 1)
         AnimPhase = 0;
 
-    // Hälfte der Energie verloren ? Dann Risse Zeigen und kurz Brocken fliegen lassen
+    // Half of the energy lost? Then pointing cracks and briefly flying chunks
     if (Energy < 3000 && AnimPhase < 2) {
         AnimPhase = 2;
 
-        // Brocken
+        // Bros
         for (int i = 0; i < 100; i++) {
             PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(224)),
                                         yPos + static_cast<float>(GetRandom(224)), ROCKSPLITTER);
@@ -157,33 +157,33 @@ void GegnerPharaoKopf::DoKI() {
         SoundManager.PlayWave(100, 128, 11025, SOUND::PHARAODIE);
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::NOTVISIBLE:  // Warten bis der Screen zentriert wurde
+        case GEGNER::NOTVISIBLE:  // Wait for the camera to center on the arena
         {
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                // Und Boss erscheinen lassen
+                // Bring the boss into view
                 Handlung = GEGNER::EINFLIEGEN;
 
                 AnimCount = 1.0f;
             }
         } break;
 
-        case GEGNER::EINFLIEGEN:  // Gegner kommt aus dem Boden raus
+        case GEGNER::EINFLIEGEN:  // Enemy comes out of the ground
         {
             Energy = 6000;
             DamageTaken = 0.0f;
 
-            yPos -= Timer.sync(4.5f);  // Pharao erscheint langsam
+            yPos -= Timer.sync(4.5f);  // The Pharaoh is slow to appear.
 
             AnimCount -= Timer.sync(1.0f);
 
-            // Boden brodeln lassen wo er auftaucht
+            // Ground seething where it appears
             if (AnimCount <= 0.0f) {
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(230) - 30),
                                             static_cast<float>(Value2 + 400 + GetRandom(12)),
@@ -199,7 +199,7 @@ void GegnerPharaoKopf::DoKI() {
             }
 
             float const limit = static_cast<float>(Value2 + RENDERHEIGHT - BORDER2 - GegnerRect[GegnerArt].bottom);
-            if (yPos <= limit)  // Weit genug unten ?
+            if (yPos <= limit)  // Far enough down?
             {
                 yPos = limit;
                 SoundManager.PlayWave(100, 128, 8000, SOUND::STONEFALL);
@@ -208,7 +208,7 @@ void GegnerPharaoKopf::DoKI() {
             }
         } break;
 
-        case GEGNER::LAUFEN:  // In Richtung Spieler rutschen
+        case GEGNER::LAUFEN:  // Slide towards the player
         {
             xSpeed = xAcc = ySpeed = yAcc = 0.0f;
             const bool hasRider = std::any_of(Player, Player + NUMPLAYERS,
@@ -225,9 +225,9 @@ void GegnerPharaoKopf::DoKI() {
             Handlung = GEGNER::CRUSHEN;
         } break;
 
-        case GEGNER::CRUSHEN:  // An die Wand klatschen und an der Wand anhalten =)
+        case GEGNER::CRUSHEN:  // Clapping on the wall and stopping on the wall =
         {
-            // Partikel am Boden
+            // Particles on the ground
             if (ySpeed == 0)
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(224)),
                                             yPos + 210.0f, ROCKSPLITTERSMALL);
@@ -257,7 +257,7 @@ void GegnerPharaoKopf::DoKI() {
 
             if (xSpeed < 0) {
                 pushSide(true);
-                // an die Wand gekommen?
+                // Come to the wall?
                 if (Links()) {
                     xSpeed = 0.0f;
                     xAcc = 0.0f;
@@ -278,18 +278,18 @@ void GegnerPharaoKopf::DoKI() {
                     Handlung = GEGNER::CRUSHENERHOLEN;
                     AnimCount = 10.0f;
 
-                    // Hurri dabei erwischt ?
+                    // Did Hurrican get caught?
                     crushSide(true);
 
-                    // Screen Wackeln lassen
+                    // Shake the camera
                     ShakeAtCenter(3);
                 }
             }
 
-            // Rechts an die Wand rutschen ?
+            // Slide to the wall on the right?
             if (xSpeed > 0) {
                 pushSide(false);
-                // an die Wand gekommen?
+                // Come to the wall?
                 if (Rechts()) {
                     for (int p = 0; p < NUMPLAYERS; p++)
                         Player[p].PlayFeedback(FFE_MEDIUMRUMBLE);
@@ -309,15 +309,15 @@ void GegnerPharaoKopf::DoKI() {
                     Handlung = GEGNER::CRUSHENERHOLEN;
                     AnimCount = 10.0f;
 
-                    // Hurri dabei erwischt ?
+                    // Did Hurrican get caught?
                     crushSide(false);
 
-                    // Screen Wackeln lassen
+                    // Shake the camera
                     ShakeAtCenter(3);
                 }
             }
 
-            // An die Decke gekommen ?
+            // Come to the ceiling?
             if (ySpeed < 0) {
                 if (atCeiling) {
                     for (int i = 0; i < 20; i++) {
@@ -341,19 +341,19 @@ void GegnerPharaoKopf::DoKI() {
                         }
                     }
 
-                    // Screen Wackeln lassen
+                    // Shake the camera
                     ShakeAtCenter(3);
                 }
             } else
 
-                // An den Boden gekommen ?
+                // Come to the ground?
                 if (ySpeed > 0.0f) {
-                // Hurri dabei erwischt ?
+                // Did Hurrican get caught?
                 for (int p = 0; p < NUMPLAYERS; p++)
                     if (touchesBody(Player[p]) && Player[p].ypos + Player[p].CollideRect.top > yPos + body.bottom * 0.5f) {
                         Player[p].DamagePlayer(25.0f);
 
-                        // Wieder hoch fliegen
+                        // Flying high again
                         ySpeed = -10.0f;
                         yAcc = -3.0f;
                     }
@@ -375,19 +375,19 @@ void GegnerPharaoKopf::DoKI() {
                     AnimCount = 20.0f;
                     Handlung = GEGNER::CRUSHENERHOLEN;
                 }
-                // Screen Wackeln lassen
+                // Shake the camera
                 ShakeAtCenter(3);
             }
         } break;
 
         case GEGNER::CRUSHENERHOLEN: {
-            // ErholungsCounter runterzählen
+            // Counting Down Recreation Counters
             AnimCount -= Timer.sync(1.0f);
 
             if (AnimCount <= 0.0f) {
                 int j = GetRandom(3);
 
-                // Schiessen ?
+                // Fire now?
                 if (j == 0 && AnimPhase > 1) {
                     Handlung = GEGNER::SCHIESSEN;
                     AnimPhase = 3;
@@ -395,13 +395,13 @@ void GegnerPharaoKopf::DoKI() {
                 } else
                     j = GetRandom(2) + 1;
 
-                // Steine von der Decke rieseln lassen ?
+                // Can stones trickle from the ceiling?
                 if (j == 1) {
-                    // Springen
+                    // Jumping
                     ySpeed = -10.0f;
                     yAcc = 2.0f;
 
-                    // böse kucken
+                    // Evil cuckold
                     if (AnimPhase == 0)
                         AnimPhase = 1;
                     else
@@ -411,7 +411,7 @@ void GegnerPharaoKopf::DoKI() {
                     TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]);
                 }
 
-                // Wieder zerquetschen
+                // Crushing again
                 bool PlayerOn = false;
                 for (int p = 0; p < NUMPLAYERS; p++)
                     if (Player[p].AufPlattform == this)
@@ -426,13 +426,13 @@ void GegnerPharaoKopf::DoKI() {
             }
         } break;
 
-        case GEGNER::SPECIAL:  // Boss hopft auf und ab und lässt Steine von der Decke rieseln
+        case GEGNER::SPECIAL:  // Boss hops up and down, letting stones trickle from the ceiling
         {
             if (Unten() && ySpeed > 0.0f) {
-                // Stein erscheinen lassen
+                // The stones appear
                 Gegner.PushGegner(pAim->xpos, static_cast<float>(Value2), FALLINGROCK, 0, 0, false);
 
-                // Partikel unter Boss
+                // Particles under Boss
                 for (int i = 0; i < 20; i++) {
                     PartikelSystem.PushPartikel(xPos - 30.0f + static_cast<float>(GetRandom(224)),
                                                 yPos + 170.0f, SMOKEBIG);
@@ -449,7 +449,7 @@ void GegnerPharaoKopf::DoKI() {
                 AnimCount = 10.0f;
                 Handlung = GEGNER::CRUSHENERHOLEN;
 
-                // Normal kucken
+                // Normal cuckolds
                 if (AnimPhase == 1)
                     AnimPhase = 0;
                 else
@@ -457,26 +457,26 @@ void GegnerPharaoKopf::DoKI() {
             }
         } break;
 
-        case GEGNER::SCHIESSEN:  // Gegner schiesst aus den Augen
+        case GEGNER::SCHIESSEN:  // The enemy shoots out of sight
         {
             AnimCount -= Timer.sync(1.0f);
 
             if (AnimCount <= 0) {
-                // Augen leuchten lassen
+                // Make your eyes shine
                 PartikelSystem.PushPartikel(xPos + 68.0f, yPos + 77.0f, LASERFLAMEPHARAO);
                 PartikelSystem.PushPartikel(xPos + 68.0f, yPos + 77.0f, LASERFLAMEPHARAO);
                 PartikelSystem.PushPartikel(xPos + 112.0f, yPos + 77.0f, LASERFLAMEPHARAO);
                 PartikelSystem.PushPartikel(xPos + 112.0f, yPos + 77.0f, LASERFLAMEPHARAO);
 
-                // Schüsse erzeugen
+                // Creating shots
                 Projectiles.PushProjectile(xPos + 68.0f, yPos + 77.0f, PHARAOLASER, pAim);
                 Projectiles.PushProjectile(xPos + 112.0f, yPos + 77.0f, PHARAOLASER, pAim);
 
-                // Sound ausgeben
+                // Play the sound
                 SoundManager.PlayWave(50, 128, 22050, SOUND::PHARAODIE);
                 SoundManager.PlayWave(70, 128, 11025, SOUND::LASERSHOT);
 
-                // Je nach SchwierigkeitsGrad die Schuss Frequenz setzen
+                // Set the projectile frequency depending on difficulty
                 switch (Skill) {
                     case SKILL_EASY:     AnimCount = 10.0f; break;
                     case SKILL_MEDIUM:   AnimCount =  8.5f; break;
@@ -491,18 +491,18 @@ void GegnerPharaoKopf::DoKI() {
             }
         } break;
 
-        // Pharao Kopf explodiert
+        // Pharaoh's head exploded
         case GEGNER::EXPLODIEREN: {
             AnimCount -= Timer.getSpeedFactor();
             Energy = 100.0f;
 
-            // brodeln lassen
+            // Let's seedle
             PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(224)),
                                         yPos + static_cast<float>(GetRandom(224)), ROCKSPLITTER);
             PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(224)),
                                         yPos + static_cast<float>(GetRandom(224)), ROCKSPLITTERSMALL);
 
-            // Fertig explodiert ? Dann wird er ganz zerlegt
+            // Finished exploding? Then it's completely disassembled.
             if (AnimCount <= 0.0f)
                 Energy = 0.0f;
         } break;
@@ -513,7 +513,7 @@ void GegnerPharaoKopf::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// PharaoKopf explodiert
+// Pharaoh's head exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerPharaoKopf::GegnerExplode() {
@@ -524,7 +524,7 @@ void GegnerPharaoKopf::GegnerExplode() {
         Player[p].PlayFeedback(FFE_BIGRUMBLE);
     }
 
-    // Splitter
+    // Shards
     for (int i = 0; i < 50; i++) {
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(224)),
                                     yPos + static_cast<float>(GetRandom(224)), ROCKSPLITTER);

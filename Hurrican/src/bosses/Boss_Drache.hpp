@@ -14,36 +14,35 @@ class GegnerDrache : public GegnerClass {
     DirectGraphicsSprite Arm;
 
     bool seenFlyby = false;
-    int Attack;          // Welche "Unterhandlung"
-    int mirrorOffset;    // Zum Zeichnen wenn gespiegelt
+    int Attack;          // What "negotiation"
+    int mirrorOffset;    // For drawing when mirrored
     int ShotCount;
     DirectionEnum Position;
-    float SmokeCount;    // Für Antriebspartikel
-    float TailSinus;     // Für das Schwanzwedeln (nicht das, was DU jetzt denkst... ;)
-    float HeadWinkel;    // Kopf Ausrichtung, zeigt immer auf Spieler
-    float AnimWinkel;    // Arme und Beine Winkel
-    float KieferWinkel;  // Kiefer kann auf und zu gehen
+    float SmokeCount;    // For propulsion particles
+    float TailSinus;     // For the wagging of the tail (not what you think now... ;)
+    float HeadWinkel;    // Head alignment, always pointing at players
+    float AnimWinkel;    // Arms and legs angle
+    float KieferWinkel;  // Jaws can go up and down
     float HeadX, HeadY, HeadXSpeed, HeadYSpeed;
     float ShotDelay;
     float StartPosY;
     float DrawYOffset;
     float ArrowCount;
     float FlareRot;
-    bool HeadLocked;     // Kopf ist fest und dreht nicht zu Spieler
-    bool Growl;          // Heute schon gegröhlt? =)
+    bool HeadLocked;     // Head is firm and does not turn to player
+    bool Growl;          // Already grogged today? =
 
     void UpdatePose();
     void ComputeHeadWinkel();
 
   public:
     GegnerDrache(int Wert1,
-                 int Wert2,  // Konstruktor
+                 int Wert2,  // Constructor
                  bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
-    void DoDraw() override;  // Gegner individuell rendern
-                             // eigenen kleinen KI
-                             // bewegen
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
+    void DoDraw() override;  // Draw this enemy
+                             // this enemy's AI
 };
 
 #endif

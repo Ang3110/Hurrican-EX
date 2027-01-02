@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------
-// Der letzte Endboss ... Robo-Skeletor :)
+// The final boss... Robo-Skeletor :
 //
 // --------------------------------------------------------------------------------------
 
@@ -7,7 +7,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSkeletor::GegnerSkeletor(int Wert1, int Wert2, bool Light) :
@@ -30,13 +30,13 @@ GegnerSkeletor::GegnerSkeletor(int Wert1, int Wert2, bool Light) :
     TestBlock = false;
     OwnDraw = true;
 
-    // Zusätzliche Grafiken laden
+    // Load additional sprites
     //
     Flamme.LoadImage("skeletor_flame.png", 160, 140, 160, 70, 1, 2);
 }
 
 // --------------------------------------------------------------------------------------
-// Lachen ;)
+// Laughter ;
 // --------------------------------------------------------------------------------------
 
 void GegnerSkeletor::Laugh() {
@@ -52,7 +52,7 @@ void GegnerSkeletor::Laugh() {
 }
 
 // --------------------------------------------------------------------------------------
-// Winkel zum Spieler berechnen
+// Calculate angle to player
 // --------------------------------------------------------------------------------------
 
 void GegnerSkeletor::CalcGunWinkel() {
@@ -70,7 +70,7 @@ void GegnerSkeletor::CalcGunWinkel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerSkeletor::DoDraw() {
@@ -118,7 +118,7 @@ void GegnerSkeletor::DoDraw() {
         }
     }
 
-    // Flamme rendern
+    // Flame rendering
     if (Handlung == GEGNER::SCHIESSEN && ShotDelay > 0.5f) {
         DirectGraphics.SetAdditiveMode();
 
@@ -142,33 +142,33 @@ void GegnerSkeletor::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSkeletor::DoKI() {
     CalcGunWinkel();
 
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(7000, Energy);
 
-    // Boss aktivieren und Stagemusik ausfaden
+    // Activate Boss and Stagemusik
     //
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
-        // Ausserhalb des Screens setzen
+        // Set outside the screen
         xPos = Value1 + 100.0f;
         yPos = Value2 - 250.0f;
         DrawNow = true;
 
         TileEngine.ScrollBossArena(static_cast<float>(Value1), static_cast<float>(Value2));
 
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
-        // Abwarten nach dem Lachen
+        // Waiting for the laughter
         case GEGNER::SPECIAL: {
             AnimCount -= Timer.sync(1.0f);
             if (AnimCount < 0.0f) {
@@ -251,20 +251,20 @@ void GegnerSkeletor::DoKI() {
         } break;
 
         case GEGNER::SPECIAL2: {
-            // Rakete schiessen
+            // Rocket shooting
             if (ShotCount > 0)
                 ShotDelay -= Timer.sync(1.0f);
 
             if (ShotDelay < 0.0f) {
                 WinkelUebergabe = 2.0f * ShotCount + 8.0f;
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::ROCKET);
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::ROCKET);
                 Projectiles.PushProjectile(xPos + 50.0f, yPos + 80.0f, TURRIEXTRAWURST);
 
                 ShotDelay = 3.0f;
                 ShotCount--;
             }
 
-            // Animationsphase setzen
+            // Setting the animation phase
             if ((xSpeed > 31.0f && xAcc > 0.0f) || (xSpeed < -31.0f && xAcc < 0.0f))
                 xAcc *= -1.0f;
 
@@ -281,7 +281,7 @@ void GegnerSkeletor::DoKI() {
                 AnimPhase = 15 - a;
             }
 
-            // Angekommen?
+            // Arrive?
             if (xPos < Value1 + 20.0f || xPos > Value1 + 500) {
                 if (xPos < Value1 + 50)
                     xPos = Value1 + 20.0f;
@@ -298,7 +298,7 @@ void GegnerSkeletor::DoKI() {
         } break;
 
         case GEGNER::SPRINGEN: {
-            // Animationsphase setzen
+            // Setting the animation phase
 
             if (xPos + 60 < Value1 + 320) {
                 int a = static_cast<int>(xPos - TileEngine.XOffset) / 56;
@@ -310,10 +310,10 @@ void GegnerSkeletor::DoKI() {
                 AnimPhase = 15 - a;
             }
 
-            // 5er Schuss abgeben?
+            // Give the 5 projectile?
             if (ShotCount == 1) {
                 if (xPos + 62.0f > Value1 + 300 && xPos + 62.0f < Value1 + 340) {
-                    SoundManager.PlayWave(100, 128, 8000 + GetRandom(2000), SOUND::FIREBALL);
+                    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(2000), SOUND::FIREBALL);
                     ShotCount = 0;
 
                     for (int i = 0; i < 5; i++) {
@@ -324,7 +324,7 @@ void GegnerSkeletor::DoKI() {
                 }
             }
 
-            // Aufgekommen?
+            // Did they come up?
             if (yPos > Value2 + 250) {
                 yPos = static_cast<float>(Value2) + 250;
                 xSpeed = 0.0f;
@@ -350,7 +350,7 @@ void GegnerSkeletor::DoKI() {
             }
         } break;
 
-        // Granaten
+        // Grenades
         case GEGNER::BOMBARDIEREN: {
             ShotDelay -= Timer.sync(0.1f);
 
@@ -362,14 +362,14 @@ void GegnerSkeletor::DoKI() {
                 if (AnimOffset % 2 == 0)
                     AnimCount = 2.0f;
                 else {
-                    // Granate abfeuern
+                    // Fire grenades
                     int off = 0;
 
                     if (BlickRichtung == DirectionEnum::LINKS)
                         off = -95;
 
                     AnimCount = 1.5f;
-                    SoundManager.PlayWave(100, 128, 6000 + GetRandom(2000), SOUND::GRANATE);
+                    SoundManager.PlayWave(100, 128, 6000 + SDL_rand(2000), SOUND::GRANATE);
                     PartikelSystem.PushPartikel(xPos + 50.0f + off, yPos + 35.0f, EXPLOSIONFLARE);
                     PartikelSystem.PushPartikel(xPos + 50.0f + off, yPos + 35.0f, EXPLOSIONFLARE);
 
@@ -398,7 +398,7 @@ void GegnerSkeletor::DoKI() {
                 if (AnimOffset > 42)
                     AnimOffset = 0;
 
-                // fertig?
+                // Finished?
                 if (ShotCount < 0)
                     Laugh();
             }
@@ -408,19 +408,19 @@ void GegnerSkeletor::DoKI() {
         case GEGNER::SCHIESSEN: {
             ShotDelay -= Timer.sync(0.5f);
 
-            // Animationsphase setzen
+            // Setting the animation phase
             if (ShotDelay > 0.5f)
                 AnimPhase = 3;
             else
                 AnimPhase = 2;
 
-            // schuss abgeben
+            // Give a shot
             if (ShotDelay <= 0.0f) {
                 ShotCount--;
 
                 ShotDelay = 1.0f;
 
-                // Hülse
+                // Sleeve
                 int off = 70;
                 if (BlickRichtung == DirectionEnum::LINKS)
                     off = 30;
@@ -428,9 +428,9 @@ void GegnerSkeletor::DoKI() {
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(off), yPos + 75.0f, BULLET_SKELETOR);
 
                 // Sound
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(400), SOUND::GATLING);
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(400), SOUND::GATLING);
 
-                // Schuss
+                // Projectile
                 WinkelUebergabe = GunWinkel + GetRandom(4) - 2;
 
                 if (BlickRichtung == DirectionEnum::LINKS)
@@ -443,16 +443,16 @@ void GegnerSkeletor::DoKI() {
 
                 Projectiles.PushProjectile(xPos + static_cast<float>(off), yPos + 75.0f, SKELETOR_SHOT);
 
-                // fertig?
+                // Finished?
                 if (ShotCount < 0)
                     Laugh();
             }
         } break;
 
-        case GEGNER::NOTVISIBLE:  // Warten bis der Screen zentriert wurde
+        case GEGNER::NOTVISIBLE:  // Wait for the camera to center on the arena
         {
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Boss erscheinen lassen
+                // The Boss appears
                 //
                 SoundManager.PlayWave(100, 128, 11025, SOUND::STONEFALL);
                 Handlung = GEGNER::EINFLIEGEN;
@@ -462,7 +462,7 @@ void GegnerSkeletor::DoKI() {
             }
         } break;
 
-        case GEGNER::EINFLIEGEN:  // Kopf erhebt sich aus dem Schrotthaufen
+        case GEGNER::EINFLIEGEN:  // Raise the skull from the scrap heap
         {
             BlickRichtung = DirectionEnum::RECHTS;
 
@@ -504,10 +504,10 @@ void GegnerSkeletor::DoKI() {
         Handlung = GEGNER::EXPLODIEREN;
         ShotDelay = 20.0f;
 
-        // Schädel spawnen
+        // Skull spawns
         Gegner.PushGegner(xPos + 50.0f, yPos + 50.0f, SKULL, 0, 99, false);
 
-        // Explosionen
+        // Explosions
         // int i = 0;	// PICKLE not used
 
         for (int i = 0; i < 15; i++)
@@ -531,7 +531,7 @@ void GegnerSkeletor::DoKI() {
         Player[0].Score += 12500;
         ShakeAtCenter(5.0f);
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
@@ -539,7 +539,7 @@ void GegnerSkeletor::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Skeletor explodiert
+// Skeletor Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSkeletor::GegnerExplode() {

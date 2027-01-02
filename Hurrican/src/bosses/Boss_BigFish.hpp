@@ -12,7 +12,7 @@ class GegnerBigFish : public GegnerClass {
     float NewX, NewY;
     float rotz;
     float KugelCount;
-    bool Moving;  // Bewegt sich der Fisch gerade?
+    bool Moving;  // Is the fish moving?
     DirectGraphicsSprite Maul;
     DirectGraphicsSprite FlosseKlein;
     DirectGraphicsSprite FlosseGross;
@@ -21,12 +21,12 @@ class GegnerBigFish : public GegnerClass {
 
   public:
     GegnerBigFish(int Wert1,
-                  int Wert2,  // Konstruktor
+                  int Wert2,  // Constructor
                   bool Light);
     void NewAction();
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner bewegen
-    void DoDraw() override;  // Gegner individuell rendern
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update enemies
+    void DoDraw() override;  // Draw this enemy
     void MoveTo(float x, float y);
     void DoMove();
 };

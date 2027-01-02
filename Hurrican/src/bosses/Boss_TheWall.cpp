@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Endbosswand
+// The end-bosswand
 //
-// Der allerletzte State des Endgegners
+// The very last state of Endeemy
 // --------------------------------------------------------------------------------------
 
 #include "Boss_TheWall.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerTheWall::GegnerTheWall(int Wert1, int Wert2, bool Light) :
@@ -41,7 +41,7 @@ GegnerTheWall::GegnerTheWall(int Wert1, int Wert2, bool Light) :
     Value1 = -1;
     AnimCount = 10.0f;
 
-    // Zusätzliche Grafiken laden
+    // Load additional sprites
     //
     Tuer.LoadImage("endbosstuer.png", 288, 185, 288, 185, 1, 1);
     Kringel[0].LoadImage("endbosskringel.png", 192, 191, 192, 191, 1, 1);
@@ -52,7 +52,7 @@ GegnerTheWall::GegnerTheWall(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 const int TunnelOffx = -320;
@@ -77,16 +77,16 @@ void GegnerTheWall::DoDraw() {
         else
             Color = 0xFFFFFFFF;
 
-        // Maschine rechts
+        // Machine right
         pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                                yPos - TileEngine.YOffset, 0xFFFFFFFF);
 
-        // Vorderteil
+        // Front part
         Vorne.RenderSprite(xPos - TileEngine.XOffset + VorneX + 3.0f,
                            yPos - TileEngine.YOffset + VorneY + 148.0f, 0xFFFFFFFF);
     }
 
-    // Skeletorkopf rendern
+    // Skeletor head rendering
     if (Value1 == 1) {
         Brain.SetRect(0, 123, 27, 157);
         if (DirectGraphics.GetBlendMode() == BlendModeEnum::ADDITIV)
@@ -98,17 +98,17 @@ void GegnerTheWall::DoDraw() {
     if (AlreadyDrawn == true)
         return;
 
-    // Kringel im Hintergrund
+    // Kringle in the background
     Kringel[1].RenderSprite(xPos - TileEngine.XOffset + static_cast<float>(TunnelOffx + 38),
                             yPos - TileEngine.YOffset + static_cast<float>(TunnelOffY - 14),
                             static_cast<int>(KringelWinkel / 3.0f) % 5, col);
 
-    // Herz rendern
+    // rendering of the heart
     if (Handlung != GEGNER::EXPLODIEREN) {
         Brain.RenderSprite(xPos - TileEngine.XOffset + static_cast<float>(TunnelOffx + 116),
                            yPos - TileEngine.YOffset + static_cast<float>(TunnelOffY + 59), HeartAnim, col);
 
-        // Suppe rendern
+        // Soup rendering
         DirectGraphics.SetAdditiveMode();
         int const alpha = toff + toff/2;
         D3DCOLOR supcol1 = D3DCOLOR_RGBA(150, 0, 0, alpha);
@@ -122,12 +122,12 @@ void GegnerTheWall::DoDraw() {
         DirectGraphics.SetColorKeyMode();
     }
 
-    // Röhrenaufhängung rendern
+    // Render tube suspension
     Brain.SetRect(76, 0, 129, 157);
     Brain.RenderSprite(xPos - TileEngine.XOffset + static_cast<float>(TunnelOffx + 110),
                        yPos - TileEngine.YOffset + static_cast<float>(TunnelOffY + 2), col);
 
-    // abdeckenden Kringel rendern
+    // Draw the rotating ring in front of the tube
     // DKS - Changed to use simple version of RenderSpriteRotated (original code was
     //      specifying anim parameter than never changed from zero)
     // Kringel[0].RenderSpriteRotated(xPos - TileEngine.XOffset + TunnelOffx + 37,
@@ -137,12 +137,12 @@ void GegnerTheWall::DoDraw() {
                                    yPos - TileEngine.YOffset + static_cast<float>(TunnelOffY - 16),
                                    360.0f - KringelWinkel, col);
 
-    // Türen
+    // Doors
 
-    // Tür links
+    // Door left
     Tuer.SetRect(toff, 0, 138, 185);
 
-    // Schatten
+    // Shadow
     Tuer.RenderSprite(xPos - TileEngine.XOffset + static_cast<float>(TunnelOffx + 20),
                       yPos - TileEngine.YOffset + static_cast<float>(TunnelOffY - 10), 0x80000000);
 
@@ -150,14 +150,14 @@ void GegnerTheWall::DoDraw() {
                       yPos - TileEngine.YOffset + static_cast<float>(TunnelOffY - 10), -1, 0xFF333333, col, 0xFF333333,
                       col);
 
-    // Tür rechts
+    // Door on the right
     Tuer.SetRect(138, 0, 266 - toff, 185);
 
     Tuer.RenderSprite(xPos - TileEngine.XOffset + static_cast<float>(TunnelOffx + 128 + toff),
                       yPos - TileEngine.YOffset + static_cast<float>(TunnelOffY - 10), -1, col, 0xFF333333, col,
                       0xFF333333);
 
-    // rahmen aussenrum
+    // Frame outside
     Rahmen.RenderSprite(xPos - TileEngine.XOffset + static_cast<float>(TunnelOffx - 8),
                         yPos - TileEngine.YOffset + static_cast<float>(TunnelOffY - 26), 0xFFA0A0A0);
 
@@ -165,23 +165,23 @@ void GegnerTheWall::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Neue Aktion
+// New action
 // --------------------------------------------------------------------------------------
 
 void GegnerTheWall::NeueAktion() {
-    // Wieder aufmachen?
+    // Reopening?
     if (CountOpen <= 0) {
         CountOpen = 1;
         AnimCount = 50.0f;
         Handlung = GEGNER::OEFFNEN;
-        SoundManager.PlayWave(100, 128, 10000 + GetRandom(1000), SOUND::DOOR);
+        SoundManager.PlayWave(100, 128, 10000 + SDL_rand(1000), SOUND::DOOR);
 
-        // Laser beenden
+        // Ending the Laser
         Projectiles.ClearType(SPIDERLASER);
         SoundManager.StopWave(SOUND::SPIDERLASER);
         SoundManager.StopWave(SOUND::BEAMLOAD2);
 
-        // Schädel rumfliegen lassen
+        // Skulls flying
         Value1 = -1;
         Gegner.PushGegner(xPos + 3.0f, yPos + 228.0f, SKULL, 99, 0, false);
     } else {
@@ -190,7 +190,7 @@ void GegnerTheWall::NeueAktion() {
         while (i == LastAction)
             i = GetRandom(3);
 
-        // Steht ein Spieler auf den Kisten? Dann Laser. Sonst Boden Elektro-Shock
+        // Is a player standing on the boxes? Lasers. Otherwise floor electric shock
         bool DoLaser = false;
 
         for (int p = 0; p < NUMPLAYERS; p++)
@@ -230,11 +230,11 @@ void GegnerTheWall::NeueAktion() {
     }
 
     Laughing = 10.0f;
-    SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::LAUGH);
+    SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::LAUGH);
 }
 
 // --------------------------------------------------------------------------------------
-// Den Schädel wieder zurückpfeiffen
+// Whistle the skull back again
 // --------------------------------------------------------------------------------------
 
 // A checkpoint or a lost pursuit must not leave the machine waiting for
@@ -259,7 +259,7 @@ void GegnerTheWall::ReturnSkull() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerTheWall::DoKI() {
@@ -273,28 +273,28 @@ void GegnerTheWall::DoKI() {
         SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);
         Value1 = -2;
         ReturnSkull();
-        SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::LAUGH);
+        SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::LAUGH);
     }
 
-    // Auf den Spieler schiessen?
+    // Shooting at the player?
     if (Energy < 1500.0f && Value1 == 1) {
         SkullShotDelay -= Timer.sync(1.0f);
 
         if (SkullShotDelay < 0.0f) {
             SkullShotDelay = 15.0f;
             Projectiles.PushProjectile(xPos, yPos + 240.0f, SUCHSCHUSS2, pAim);
-            SoundManager.PlayWave(50, 128, 14000 + GetRandom(2000), SOUND::GOLEMSHOT);
+            SoundManager.PlayWave(50, 128, 14000 + SDL_rand(2000), SOUND::GOLEMSHOT);
         }
     }
 
     if (Handlung != GEGNER::EXPLODIEREN) {
-        // Vorderteil zurückfahren?
+        // Go back to the front?
         if (VorneX > 0.0f)
             VorneX -= Timer.sync(1.0f);
         else
             VorneX = 0.0f;
 
-        // getroffen? Dann dem Schädel die Energie abziehen
+        // Then pull the energy off the skull.
         if (Energy < OldEnergy) {
             if (SkullEnergy > 0.0f) {
                 SkullEnergy -= (OldEnergy - Energy);
@@ -309,7 +309,7 @@ void GegnerTheWall::DoKI() {
 
         Destroyable = false;
 
-        // Schädel kann man treffen?
+        // Skulls can be hit?
         if (Handlung != GEGNER::OEFFNEN && Handlung != GEGNER::SCHLIESSEN && Value1 == 1) {
             GegnerRect[GegnerArt].left = 5;
             GegnerRect[GegnerArt].top = 232;
@@ -318,7 +318,7 @@ void GegnerTheWall::DoKI() {
             Destroyable = true;
         }
 
-        // Herz kann man treffen
+        // Heart can be met
         if (Handlung == GEGNER::OEFFNEN || Handlung == GEGNER::SCHLIESSEN) {
             GegnerRect[GegnerArt].left = TunnelOffx + 116;
             GegnerRect[GegnerArt].top = TunnelOffY + 59;
@@ -327,12 +327,12 @@ void GegnerTheWall::DoKI() {
             Destroyable = true;
         }
 
-        // Kringel drehen lassen
+        // Turning the ring
         KringelWinkel += Timer.sync(10.0f);
 
         clampAngle(KringelWinkel);
 
-        // Herz klopfen lassen
+        // Make your heart beat
         float e = 1.0f;
 
         if (Energy < 3500.0f)
@@ -372,7 +372,7 @@ void GegnerTheWall::DoKI() {
             }
         }
 
-        // Rauch
+        // Smoke
         SmokeDelay -= Timer.sync(1.0f);
 
         if (SmokeDelay < 0.0f) {
@@ -405,20 +405,20 @@ void GegnerTheWall::DoKI() {
                 }
         }
 
-        // Energie anzeigen
+        // Draw the health bar
         if (Handlung != GEGNER::INIT)
             HUD.ShowBossHUD(4000, Energy);
 
-        // Keine Energie mehr? Dann explodieren lassen
+        // No more energy? Explode then
         if (Energy < 100.0f) {
             Energy = 100.0f;
             Destroyable = false;
 
-            // Level wieder zum Spieler scrollen und dann weiterscrollen lassen
+            // Level back to the player and then continue scrolling
             const auto &focus = Player[0].Handlung == PlayerActionEnum::TOT ? *pAim : Player[0];
             TileEngine.ScrollLevel(focus.xpos - 300.0f, focus.ypos - 280.0f, TileStateEnum::SCROLLTOPLAYER);
 
-            // Rad checken
+            // Checking the wheel
             for (int p = 0; p < NUMPLAYERS; p++) {
                 if (Player[p].Handlung == PlayerActionEnum::RADELN ||
                         Player[p].Handlung == PlayerActionEnum::RADELN_FALL)
@@ -429,20 +429,20 @@ void GegnerTheWall::DoKI() {
             Handlung = GEGNER::EXPLODIEREN;
             Laughing = 0.0f;
 
-            // Alle Schüsse löschen
+            // Delete all shots
             Projectiles.ClearAll();
 
-            // Zeitlupe
+            // Slow motion
             Timer.SetMoveSpeed(1.0f);
 
-            // Musiken anhalten
+            // Stopping Music
             // DKS - SoundManagerClass has new functions for this:
             // SoundManager.StopAllSongs(true);
             // SoundManager.StopAllSounds();
             SoundManager.PauseSongs();
             SoundManager.StopSounds();
 
-            // Glassplitter
+            // Glass fragments
             SoundManager.PlayWave(100, 128, 11025, SOUND::GLASSBREAK);
 
             for (int i = 0; i < 20; i++)
@@ -455,7 +455,7 @@ void GegnerTheWall::DoKI() {
                                             yPos + static_cast<float>(TunnelOffY + 59 + GetRandom(45)),
                                             GLASSPLITTER);
 
-            // Wie lange warten?
+            // How long to wait?
             AnimCount = 100.0f;
 
             // The flying skull restores the game speed and drops the escape mounts.
@@ -489,7 +489,7 @@ void GegnerTheWall::DoKI() {
             if (ShotDelay < 0.0f) {
                 WinkelUebergabe = dummy;
 
-                SoundManager.PlayWave(50, 128, 8000 + GetRandom(2000), SOUND::GOLEMSHOT);
+                SoundManager.PlayWave(50, 128, 8000 + SDL_rand(2000), SOUND::GOLEMSHOT);
 
                 Projectiles.PushProjectile(xPos, yPos + 332.0f, GOLEMSCHUSS);
                 PartikelSystem.PushPartikel(xPos - 30.0f, yPos + 295.0f, EXPLOSIONFLARE);
@@ -503,12 +503,12 @@ void GegnerTheWall::DoKI() {
             }
         } break;
 
-        // lila boller schiessen
+        // Shooting purple bollers
         case GEGNER::SPECIAL2: {
             ShotDelay -= Timer.sync(1.0f);
 
             if (ShotDelay < 0.0f) {
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::LILA);
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::LILA);
                 Projectiles.PushProjectile(xPos, yPos + 332.0f, SPIDERSHOT2);
                 PartikelSystem.PushPartikel(xPos - 30.0f, yPos + 295.0f, EXPLOSIONFLARE);
                 PartikelSystem.PushPartikel(xPos, yPos + 320.0f, SMOKEBIG);
@@ -521,7 +521,7 @@ void GegnerTheWall::DoKI() {
             }
         } break;
 
-        // Elektropampe schiessen
+        // Shooting electro-amp
         case GEGNER::SPECIAL3: {
             ShotDelay -= Timer.sync(1.0f);
 
@@ -540,7 +540,7 @@ void GegnerTheWall::DoKI() {
             }
         } break;
 
-        // Fetten Laser schiessen
+        // Shooting large Laser
         case GEGNER::BOMBARDIEREN: {
             ShotDelay -= Timer.sync(1.0f);
 
@@ -565,15 +565,15 @@ void GegnerTheWall::DoKI() {
         } break;
 
         case GEGNER::OEFFNEN: {
-            // Tür bewegen
+            // Moving the door
             if (DoorOffset < HALF_PI)
                 DoorOffset += Timer.sync(0.075f);
 
-            // Tür offen? Dann countdown, bis sie wieder zugeht
+            // Door open? Then countdown until she closes again
             else {
                 DoorOffset = HALF_PI;
 
-                // Tür öffnen Sound anhalten
+                // Door open sound stopping
                 // DKS - Added function WaveIsPlaying() to SoundManagerClass:
                 if (SoundManager.WaveIsPlaying(SOUND::DOOR)) {
                     SoundManager.StopWave(SOUND::DOOR);
@@ -582,7 +582,7 @@ void GegnerTheWall::DoKI() {
 
                 AnimCount -= Timer.sync(1.0f);
                 if (AnimCount < 0.0f) {
-                    SoundManager.PlayWave(100, 128, 10000 + GetRandom(1000), SOUND::DOOR);
+                    SoundManager.PlayWave(100, 128, 10000 + SDL_rand(1000), SOUND::DOOR);
                     Handlung = GEGNER::SCHLIESSEN;
                 }
             }
@@ -590,15 +590,15 @@ void GegnerTheWall::DoKI() {
         } break;
 
         case GEGNER::SCHLIESSEN: {
-            // Tür
+            // Door
             DoorOffset += Timer.sync(0.125f);
 
             if (DoorOffset > PI) {
                 DoorOffset = 0.0f;
                 ShakeAtCenter(2.0f);
-                SoundManager.PlayWave(100, 128, 11000 + GetRandom(1500), SOUND::DOORSTOP);
+                SoundManager.PlayWave(100, 128, 11000 + SDL_rand(1500), SOUND::DOORSTOP);
 
-                // Tür öffnen Sound anhalten
+                // Door open sound stopping
                 SoundManager.StopWave(SOUND::DOOR);
 
                 for (int i = 0; i < 36; i++)
@@ -617,7 +617,7 @@ void GegnerTheWall::DoKI() {
                 OldEnergy = Energy;
                 SkullEnergy = 250.0f;
 
-                // Den Schädel wieder zurückpfeiffen
+                // Whistle the skull back again
                 ReturnSkull();
             }
         } break;
@@ -638,7 +638,7 @@ void GegnerTheWall::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerTheWall::GegnerExplode() {}

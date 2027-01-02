@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Das Ufo
+// The UFO
 //
-// fliegt von links nach rechts und andersrum über dem Spieler und ballert dabei
+// flies from left to right and vice versa above the player and balloons
 // --------------------------------------------------------------------------------------
 
 #include "Boss_Ufo.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerUfo::GegnerUfo(int Wert1, int Wert2, bool Light) {
@@ -34,7 +34,7 @@ GegnerUfo::GegnerUfo(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerUfo::DoDraw() {
@@ -59,50 +59,50 @@ void GegnerUfo::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerUfo::DoKI() {
     const auto arena = TileEngine.HorizontalPlayfieldAt(static_cast<float>(Value1), true);
     SmokeDelay -= Timer.sync(1.0f);
 
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(4000, Energy);
 
-    // Animieren
-    if (AnimEnde > 0)  // Soll überhaupt anmiert werden ?
+    // Animate
+    if (AnimEnde > 0)  // Is animation enabled?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                AnimPhase = AnimStart;  // Restart the animation
         }
-    }  // animieren
+    }  // Animate
 
-    // Levelausschnitt auf den Boss zentrieren, sobald dieser sichtbar wird
+    // Center the level section on the boss as soon as it becomes visible
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
-        TileEngine.ScrollBossArena(static_cast<float>(Value1), static_cast<float>(Value2));  // Level auf den Boss zentrieren
-        yPos -= 300;                                   // und Boss aus dem Screen setzen
+        TileEngine.ScrollBossArena(static_cast<float>(Value1), static_cast<float>(Value2));  // Center the camera on the boss
+        yPos -= 300;                                   // and put boss out of the screen
         Handlung = GEGNER::INIT;
 
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
     }
 
-    // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+    // The miniboss flashes for less time than regular enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(100.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(100.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Schon schwer angeschlagen ? Dann raucht das Ufo =)
+    // Then the UFO smokes.
     if (Energy < 700 && GetRandom(5) == 0)
         PartikelSystem.PushPartikel(xPos + GetRandom(190), yPos + GetRandom(60) + 25, SMOKE);
 
-    // Hat der Boss keine Energie mehr ? Dann explodiert er
+    // Trigger the explosion when the boss runs out of health
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Handlung = GEGNER::EXPLODIEREN;
         xSpeed = 0.0f;
@@ -112,11 +112,11 @@ void GegnerUfo::DoKI() {
         AnimEnde = 0;
         AnimCount = 1.0f;
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
-    // Über dem Spieler schweben
+    // hovering above the player
     //
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::EINFLIEGEN && Handlung != GEGNER::EXPLODIEREN) {
         if (xPos + 100 < arena.center())
@@ -125,28 +125,28 @@ void GegnerUfo::DoKI() {
             xAcc = -3.0f;
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::INIT:  // Warten bis der Screen zentriert wurde
+        case GEGNER::INIT:  // Wait for the camera to center on the arena
         {
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                // Und Boss erscheinen lassen
+                // Bring the boss into view
                 Handlung = GEGNER::EINFLIEGEN;
             }
         } break;
 
-        case GEGNER::EINFLIEGEN:  // Gegner kommt in den Screen geflogen
+        case GEGNER::EINFLIEGEN:  // Fly into view
         {
             Energy = 4000;
             DamageTaken = 0.0f;
 
-            yPos += Timer.sync(8.0f);                 // Ufo nach unten bewegen
-            if (yPos >= TileEngine.ScrolltoY + 100.0f)  // Weit genug unten ?
+            yPos += Timer.sync(8.0f);                 // Moving UFO Downwards
+            if (yPos >= TileEngine.ScrolltoY + 100.0f)  // Far enough down?
             {
                 yPos = TileEngine.ScrolltoY + 100.0f;
                 Handlung = GEGNER::LAUFEN;
@@ -155,15 +155,15 @@ void GegnerUfo::DoKI() {
             }
         } break;
 
-        case GEGNER::LAUFEN:  // Über dem Spieler schweben
+        case GEGNER::LAUFEN:  // hovering above the player
         {
-            // Nach unten fliegen oder oben
+            // Flying down or up
             if (yPos < Value2 + 100)
                 yPos += Timer.sync(5.0f);
             if (yPos > Value2 + 100)
                 yPos -= Timer.sync(5.0f);
 
-            // Wenig Energie? Dann Gegner spawnen
+            // Little energy? Then spawn enemies
             // if (Energy <= 2000.0f)
             {
                 ShotDelay -= Timer.sync(1.0f);
@@ -172,11 +172,11 @@ void GegnerUfo::DoKI() {
                     Gegner.PushGegner(xPos + 45.0f, yPos + 40.0f, FETTERAKETE, 360, 99, false);
                     Gegner.PushGegner(xPos + 135.0f, yPos + 40.0f, FETTERAKETE, 0, 99, false);
                     ShotDelay = 18.0f;
-                    SoundManager.PlayWave(100, 128, 8000 + GetRandom(1000), SOUND::GRANATE);
+                    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(1000), SOUND::GRANATE);
                 }
             }
 
-            // Neue Action ausführen ?
+            // Doing new action?
             //
             ActionDelay -= Timer.sync(1.0f);
 
@@ -208,15 +208,15 @@ void GegnerUfo::DoKI() {
             }
         } break;
 
-        case GEGNER::SCHIESSEN:  // Mit Suchschuss auf den Spieler schiessen
+        case GEGNER::SCHIESSEN:  // Shooting the player with a search shot
         {
-            // Nach unten fliegen
+            // Flying down
             if (yPos > Value2 + 50)
                 yPos -= Timer.sync(5.0f);
             else
                 yPos = Value2 + 50.0f;
 
-            // Wieder nur rumschweben ?
+            // Just floating around again?
             ActionDelay -= Timer.sync(1.0f);
             if (ActionDelay < 0.0f) {
                 ActionDelay = 80.0f;
@@ -227,22 +227,22 @@ void GegnerUfo::DoKI() {
                 ShotDelay -= Timer.sync(1.0f);
 
             if (ShotDelay <= 0.0f) {
-                SoundManager.PlayWave(50, 128, 14000 + GetRandom(2000), SOUND::GOLEMSHOT);
+                SoundManager.PlayWave(50, 128, 14000 + SDL_rand(2000), SOUND::GOLEMSHOT);
                 Projectiles.PushProjectile(xPos + 20.0f, yPos + 40.0f, SUCHSCHUSS2);
                 Projectiles.PushProjectile(xPos + 165.0f, yPos + 40.0f, SUCHSCHUSS2);
                 ShotDelay = 5.0f;
             }
         } break;
 
-        case GEGNER::BOMBARDIEREN:  // Mit Laser auf den Spieler schiessen
+        case GEGNER::BOMBARDIEREN:  // Shooting at the player with a laser
         {
-            // Nach oben fliegen
+            // Flying up
             if (yPos > Value2 + 50)
                 yPos -= Timer.sync(5.0f);
             else
                 yPos = Value2 + 50.0f;
 
-            // Wieder nur rumschweben ?
+            // Just floating around again?
             ActionDelay -= Timer.sync(1.0f);
             if (ActionDelay < 0.0f) {
                 ActionDelay = 60.0f;
@@ -255,7 +255,7 @@ void GegnerUfo::DoKI() {
             if (ShotDelay <= 0.0f) {
                 ShotDelay = 4.0f;
 
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(500), SOUND::LASERSHOT);
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(500), SOUND::LASERSHOT);
 
                 Projectiles.PushProjectile(xPos + 100 - 21, yPos + 60, UFOLASER);
                 PartikelSystem.PushPartikel(xPos + 100 - 80, yPos + 30, UFOLASERFLARE);
@@ -263,7 +263,7 @@ void GegnerUfo::DoKI() {
         } break;
 
         case GEGNER::FALLEN: {
-            // Fertig mit abtauchen ?
+            // Finished with diving?
             if (ySpeed < -28.0f) {
                 yAcc = 0.0f;
                 ySpeed = 0.0f;
@@ -272,7 +272,7 @@ void GegnerUfo::DoKI() {
             }
         } break;
 
-        // Ufo fliegt in die Luft
+        // UFO flies into the air
         case GEGNER::EXPLODIEREN: {
             Energy = 100.0f;
             AnimCount -= Timer.sync(1.0f);
@@ -280,7 +280,7 @@ void GegnerUfo::DoKI() {
             if (AnimCount < 0.0f) {
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(180)),
                                             yPos + static_cast<float>(GetRandom(70) + 20), EXPLOSION_MEDIUM2);
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
                 if (GetRandom(4) == 0)
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(180) - 40),
@@ -292,7 +292,7 @@ void GegnerUfo::DoKI() {
             if (ySpeed > 20.0f)
                 ySpeed = 20.0f;
 
-            // Auf den Boden gecrasht ? Dann wird das Ufo ganz zerlegt
+            // Then the UFO is completely disassembled.
             if (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM) {
                 yAcc = 0.0f;
                 ySpeed = 0.0f;
@@ -304,19 +304,19 @@ void GegnerUfo::DoKI() {
             break;
     }  // switch
 
-    // Hat das Ufo den Hurri berührt ?
+    // Did the UFO touch the Hurrican?
     TestDamagePlayers(Timer.sync(20.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Ufo explodiert
+// UFO Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerUfo::GegnerExplode() {
     SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
     ShakeAtCenter(5.0f);
 
-    // Splitter
+    // Shards
     for (int i = 0; i < 20; i++)
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(190)),
                                     yPos + static_cast<float>(GetRandom(60) + 30), SPLITTER);

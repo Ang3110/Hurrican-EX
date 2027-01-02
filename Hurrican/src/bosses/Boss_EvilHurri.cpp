@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------
-// Der Böse Hurrican
+// Evil Hurrican
 //
 // --------------------------------------------------------------------------------------
 
@@ -7,7 +7,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerEvilHurri::GegnerEvilHurri(int Wert1, int Wert2, bool Light) {
@@ -29,7 +29,7 @@ GegnerEvilHurri::GegnerEvilHurri(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerEvilHurri::DoDraw() {
@@ -46,37 +46,37 @@ void GegnerEvilHurri::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerEvilHurri::DoKI() {
-    // Animieren
+    // Animate
     SimpleAnimation();
 
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(6000, Energy);
 
-    // Levelausschnitt auf den Boss zentrieren, sobald dieser sichtbar wird
+    // Center the level section on the boss as soon as it becomes visible
     if (Active == true && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         TileEngine.ScrollLevel(static_cast<float>(Value1),
                                static_cast<float>(Value2),
-                               TileStateEnum::SCROLLTOLOCK);  // Level auf die Faust zentrieren
+                               TileStateEnum::SCROLLTOLOCK);  // Center Level on the Fist
 
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
     }
 
-    // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+    // The miniboss flashes for less time than regular enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(100.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(100.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Testen, ob der Spieler den Boss berührt hat
+    // Test whether the player has touched the boss
     for (int p = 0; p < NUMPLAYERS; p++)
         if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos, Player[p].CollideRect) ==
             true) {
-            // Spieler als Rad ? Dann abprallen
+            // Player as a wheel? Then bounce off
             if (Player[p].Handlung == PlayerActionEnum::RADELN ||
                     Player[p].Handlung == PlayerActionEnum::RADELN_FALL) {
                 if (Player[p].xpos < xPos)
@@ -85,11 +85,11 @@ void GegnerEvilHurri::DoKI() {
                     Player[p].Blickrichtung = DirectionEnum::RECHTS;
             }
 
-            // Sonst Energie abziehen
+            // Otherwise draw energy
             else {
                 Player[p].DamagePlayer(Timer.sync(10.0f));
 
-                // Spieler wegschieben
+                // Pushing players away
                 if (Player[p].xpos < xPos)
                     Player[p].xpos = xPos + GegnerRect[GegnerArt].left - Player[p].CollideRect.right;
                 if (Player[p].xpos > xPos)
@@ -97,7 +97,7 @@ void GegnerEvilHurri::DoKI() {
             }
         }
 
-    // Hat der Boss keine Energie mehr ? Dann fliegt er in die Luft
+    // Does the boss run out of energy? Then he flies into the air
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         ShakeAtCenter(5);
 
@@ -114,11 +114,11 @@ void GegnerEvilHurri::DoKI() {
         Handlung = GEGNER::EXPLODIEREN;
         ActionDelay = 0.0f;
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
-    // EvilHurri blinken lassen
+    // EvilHurrican flashing
     BlinkWert += Timer.sync(static_cast<float>(Direction::asInt(BlinkDirection)) * 30.0f);
 
     if (BlinkWert <= 0)
@@ -126,26 +126,26 @@ void GegnerEvilHurri::DoKI() {
     if (BlinkWert >= 128)
         BlinkDirection = DirectionEnum::LINKS;
 
-    // Rand checken
+    // Checking the edge
     if (Handlung != GEGNER::EINFLIEGEN && Handlung != GEGNER::INIT)
         xPos = std::clamp(xPos, static_cast<float>(Value1 + 10), static_cast<float>(Value1 + 550));
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::INIT:  // Warten bis der Screen zentriert wurde
+        case GEGNER::INIT:  // Wait for the camera to center on the arena
         {
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                // Und Boss erscheinen lassen
+                // Bring the boss into view
                 Handlung = GEGNER::EINFLIEGEN;
             }
         } break;
 
-        case GEGNER::STEHEN:  // Counter runterzählen und nächste Aktion entscheiden
+        case GEGNER::STEHEN:  // Counter count down and decide next action
         {
             AnimPhase = 0;
             AnimStart = 0;
@@ -162,7 +162,7 @@ void GegnerEvilHurri::DoKI() {
             if (ActionDelay < 0.0f) {
                 ActionDelay = 0.0f;
 
-                // Bei großem Abstand spieler zerquetschen
+                // Crush players at a great distance
                 if (PlayerAbstand() > 300) {
                     AnimPhase = 48;
                     ActionDelay = 1.0f;
@@ -179,7 +179,7 @@ void GegnerEvilHurri::DoKI() {
                     }
                 }
 
-                // Ansonsten im Kreis rum ballern
+                // Otherwise balling around in circles
                 else {
                     if (GetRandom(2) == 0 && xPos > Value1 + 200 && xPos < Value1 + 440) {
                         Handlung = GEGNER::BOMBARDIEREN;
@@ -190,7 +190,7 @@ void GegnerEvilHurri::DoKI() {
                         BlickRichtung = DirectionEnum::RECHTS;
                     }
 
-                    // oder ballernd auf den Spieler zurennen
+                    // Or running towards the player.
                     else {
                         ActionDelay = 1.0f;
                         AnimPhase = 3;
@@ -214,14 +214,14 @@ void GegnerEvilHurri::DoKI() {
             }
         } break;
 
-        case GEGNER::EINFLIEGEN:  // EvilHurri läuft ins Level
+        case GEGNER::EINFLIEGEN:  // EvilHurrican to the Level
         {
             Energy = 6000;
             DamageTaken = 0.0f;
 
             xSpeed = +15.0f;
 
-            if (xPos >= Value1 + 30)  // Weit genug eingelaufen ?
+            if (xPos >= Value1 + 30)  // Have you gone far enough?
             {
                 Handlung = GEGNER::STEHEN;
                 ActionDelay = 10.0f;
@@ -248,7 +248,7 @@ void GegnerEvilHurri::DoKI() {
 
         } break;
 
-        case GEGNER::CRUSHEN2:  // Nur bis zur Mitte des Screens und dann blitzen
+        case GEGNER::CRUSHEN2:  // Only to the middle of the screen and then flashing
         {
             ActionDelay -= Timer.sync(1.0f);
 
@@ -273,16 +273,16 @@ void GegnerEvilHurri::DoKI() {
             }
         } break;
 
-        case GEGNER::LAUFEN:  // Auf Spieler zulaufen
+        case GEGNER::LAUFEN:  // Approaching Players
         {
-            // Ballern
+            // Ballers
             ActionDelay -= Timer.sync(1.0f);
             if (ActionDelay < 0.0f) {
                 ActionDelay = 2.5f;
 
                 // PartikelSystem.PushPartikel(xPos+30, yPos+28, BULLET);
 
-                SoundManager.PlayWave(100, GetRandom(255), 8000 + GetRandom(4000), SOUND::CANON);
+                SoundManager.PlayWave(100, GetRandom(255), 8000 + SDL_rand(4000), SOUND::CANON);
 
                 if (BlickRichtung == DirectionEnum::RECHTS) {
                     PartikelSystem.PushPartikel(xPos + 50.0f, yPos + 20.0f, SMOKE);
@@ -293,7 +293,7 @@ void GegnerEvilHurri::DoKI() {
                 }
             }
 
-            // Spingen ?
+            // Spinging?
             if (pAim->ypos + 10 < yPos && ySpeed == 0.0f && GetRandom(10) == 0) {
                 ySpeed = -43.0f;
                 yAcc = 8.0f;
@@ -304,7 +304,7 @@ void GegnerEvilHurri::DoKI() {
             }
 
             if (ySpeed != 0.0f) {
-                // Gelandet ?
+                // Landed?
                 if (blocku & BLOCKWERT_WAND) {
                     ySpeed = 0.0f;
                     yAcc = 0.0f;
@@ -325,16 +325,16 @@ void GegnerEvilHurri::DoKI() {
             }
         } break;
 
-        case GEGNER::LAUFEN2:  // In die Mitte des Screens laufen und da Schweinereien machen
+        case GEGNER::LAUFEN2:  // Walking into the middle of the screen and doing mess
         {
-            // Ballern
+            // Ballers
             ActionDelay -= Timer.sync(1.0f);
             if (ActionDelay < 0.0f) {
                 ActionDelay = 2.5f;
 
                 //				PartikelSystem.PushPartikel(xPos+30, yPos+28, BULLET);
 
-                SoundManager.PlayWave(100, GetRandom(255), 8000 + GetRandom(4000), SOUND::CANON);
+                SoundManager.PlayWave(100, GetRandom(255), 8000 + SDL_rand(4000), SOUND::CANON);
 
                 if (BlickRichtung == DirectionEnum::RECHTS) {
                     PartikelSystem.PushPartikel(xPos + 50.0f, yPos + 20.0f, SMOKE);
@@ -357,12 +357,12 @@ void GegnerEvilHurri::DoKI() {
             }
         } break;
 
-        // Boss ballert im Kreis um sich herum
+        // Boss balloons in the circle around
         case GEGNER::BOMBARDIEREN: {
             ActionDelay -= Timer.sync(1.0f);
 
             if (ActionDelay < 0.0f) {
-                SoundManager.PlayWave(100, GetRandom(255), 8000 + GetRandom(4000), SOUND::CANON);
+                SoundManager.PlayWave(100, GetRandom(255), 8000 + SDL_rand(4000), SOUND::CANON);
                 PartikelSystem.PushPartikel(xPos + static_cast<float>((AnimPhase - 36) * 5),
                                             yPos - 23.0f + static_cast<float>(abs(AnimPhase - 41) * 8), SMOKE);
                 //				PartikelSystem.PushPartikel(xPos+30, yPos+28, BULLET);
@@ -382,7 +382,7 @@ void GegnerEvilHurri::DoKI() {
             }
         } break;
 
-        // Gegner Blitzt in den Himmel und Schüsse fallen von oben
+        // Enemy flashes into the sky and shots fall from above
         case GEGNER::SPECIAL: {
             ActionDelay += Timer.sync(1.0f);
 
@@ -400,7 +400,7 @@ void GegnerEvilHurri::DoKI() {
                 SoundManager.PlayWave(100, 128, 11025, SOUND::SPIDERGRENADE);
             }
 
-            // Screen blinken
+            // Screen flashing
             if (ActionDelay > 25.0f && ActionDelay < 35.0f) {
                 int w = 128 - static_cast<int>(ActionDelay - 25.0f) * 12;
 
@@ -441,9 +441,9 @@ void GegnerEvilHurri::DoKI() {
             }
         } break;
 
-        // Über den Screen rennen und dabei nach oben ballern
+        // Run over the screen and shoot up
         case GEGNER::AUSSPUCKEN: {
-            // Am Rand angekommen ?
+            // Arriving at the edge?
             if (xPos >= Value1 + 550) {
                 xSpeed = 0;
                 AnimPhase = 0;
@@ -454,7 +454,7 @@ void GegnerEvilHurri::DoKI() {
             ActionDelay -= Timer.sync(1.0f);
 
             if (ActionDelay < 0.0f) {
-                // schiessen ?
+                // Shooting?
                 if (AnimPhase != 40) {
                     xSpeed = 0.0f;
                     AnimEnde = 0;
@@ -466,7 +466,7 @@ void GegnerEvilHurri::DoKI() {
 
                     ActionDelay = 3.0f;
                 }
-                // oder weiterlaufen
+                // or continue to run
                 else {
                     xSpeed = 15.0f;
                     AnimPhase = 3;
@@ -477,9 +477,9 @@ void GegnerEvilHurri::DoKI() {
             }
         } break;
 
-        // Über den Screen rennen und dabei nach oben ballern
+        // Run over the screen and shoot up
         case GEGNER::AUSSPUCKENZWEI: {
-            // Am Rand angekommen ?
+            // Arriving at the edge?
             if (xPos <= Value1 + 20) {
                 xSpeed = 0;
                 AnimPhase = 0;
@@ -490,7 +490,7 @@ void GegnerEvilHurri::DoKI() {
             ActionDelay -= Timer.sync(1.0f);
 
             if (ActionDelay < 0.0f) {
-                // schiessen ?
+                // Shooting?
                 if (AnimPhase != 40) {
                     xSpeed = 0.0f;
                     AnimEnde = 0;
@@ -500,7 +500,7 @@ void GegnerEvilHurri::DoKI() {
 
                     ActionDelay = 4.0f;
                 }
-                // oder weiterlaufen
+                // or continue to run
                 else {
                     xSpeed = -15.0f;
                     AnimPhase = 3;
@@ -522,7 +522,7 @@ void GegnerEvilHurri::DoKI() {
             if (AnimCount < 0.0f) {
                 AnimCount = 2.0f;
 
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
                 PartikelSystem.PushPartikel(xPos - 20.0f + static_cast<float>(GetRandom(70)),
                                             yPos + static_cast<float>(GetRandom(80)), EXPLOSION_MEDIUM);
                 PartikelSystem.PushPartikel(xPos - 20.0f + static_cast<float>(GetRandom(70)),
@@ -538,7 +538,7 @@ void GegnerEvilHurri::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// EvilHurri explodiert
+// EvilHurrican Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerEvilHurri::GegnerExplode() {

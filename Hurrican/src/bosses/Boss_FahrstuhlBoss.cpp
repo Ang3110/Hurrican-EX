@@ -1,8 +1,7 @@
 // --------------------------------------------------------------------------------------
-// Der Fahrstuhl Boss
+// The elevator boss
 //
-// kommt von oben reingefahren und ballert mit zwei beweglichen Kanonen und einem
-// riesen fetten Laser, der auf einer Schiene läuft
+// comes in from above and balloons with two moving cannons and a huge large laser running on a rail
 // --------------------------------------------------------------------------------------
 
 #include "Boss_FahrstuhlBoss.hpp"
@@ -10,7 +9,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFahrstuhlBoss::GegnerFahrstuhlBoss(int Wert1, int Wert2, bool Light) :
@@ -35,17 +34,17 @@ GegnerFahrstuhlBoss::GegnerFahrstuhlBoss(int Wert1, int Wert2, bool Light) :
 
     yPos = 0.0f;
 
-    // Zusätzliche Grafiken für die Kanone und den Kopf laden
+    // Additional graphics for loading the cannon and head
     Head.LoadImage("fahrstuhlboss_head.png", 140, 186, 140, 186, 1, 1);
     Canon.LoadImage("fahrstuhlboss_canon.png", 177, 240, 59, 120, 3, 2);
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerFahrstuhlBoss::DoDraw() {
-    // Gegner mit Kopf und Kanonen rendern
+    // Render enemies with head and cannons
     //
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset, yPos - TileEngine.YOffset, 0,
                                            0xFFFFFFFF);
@@ -68,31 +67,31 @@ void GegnerFahrstuhlBoss::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFahrstuhlBoss::DoKI() {
     if (x1 < 0)
         x1 = 0;
 
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::NOTVISIBLE && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(6000, Energy);
 
-    // Boss aktivieren und Mucke laufen lassen
+    // Activate the boss and start the music
     if (Active == true && Activated == false) {
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
         Activated = true;
         Value1 = static_cast<int>(TileEngine.YOffset + 100.0f);
     }
 
-    // Zwischenboss blinkt nicht so lange wie die restlichen Gegner
+    // The miniboss flashes for less time than regular enemies
     if (DamageTaken > 0.0f)
-        DamageTaken -= Timer.sync(50.0f);  // Rotwerden langsam ausfaden lassen
+        DamageTaken -= Timer.sync(50.0f);  // Fade the red damage flash
     else
-        DamageTaken = 0.0f;  // oder ganz anhalten
+        DamageTaken = 0.0f;  // or clear it completely
 
-    // Hat der Boss keine Energie mehr ? Dann explodiert er
+    // Trigger the explosion when the boss runs out of health
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Handlung = GEGNER::EXPLODIEREN;
         ShotDelay = 1.0f;
@@ -100,18 +99,18 @@ void GegnerFahrstuhlBoss::DoKI() {
         dx1 = 0.0f;
         dx2 = 0.0f;
 
-        // Level wieder auf Spieler zentrieren
+        // Level again to center players
         //
         const auto &focus = Player[0].Handlung == PlayerActionEnum::TOT ? *pAim : Player[0];
         TileEngine.ScrollLevel(focus.xpos - 300, focus.ypos - 280, TileStateEnum::SCROLLTOPLAYER, 10.0f, 50.0f);
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
     static float smokecount = 0.0f;
 
-    // Füße an der Seite rauchen lassen
+    // Smoking feet on the side
     //
     smokecount -= Timer.sync(1.0f);
     if (smokecount < 0.0f) {
@@ -123,7 +122,7 @@ void GegnerFahrstuhlBoss::DoKI() {
         PartikelSystem.PushPartikel(xPos + 375.0f + static_cast<float>(GetRandom(10)), yPos, SMOKEBIG);
         PartikelSystem.PushPartikel(xPos + 375.0f + static_cast<float>(GetRandom(10)), yPos + 210.0f, SMOKEBIG);
 
-        // Wunden Punkt rauchen lassen bei wenig Energy
+        // Smoking point with little energy
         if (Energy <= 1500.0f) {
             PartikelSystem.PushPartikel(xPos + x1 + 35.0f + static_cast<float>(GetRandom(20)),
                                         yPos + y1 + static_cast<float>(GetRandom(15)), SMOKEBIG);
@@ -135,7 +134,7 @@ void GegnerFahrstuhlBoss::DoKI() {
         }
     }
 
-    // Kanonen bewegen
+    // Moving cannons
     x1 += Timer.sync(dx1);
     x2 += Timer.sync(dx2);
     x3 -= Timer.sync(dx2);
@@ -151,7 +150,7 @@ void GegnerFahrstuhlBoss::DoKI() {
         x3 = 340.0f;
     }
 
-    // Riesen Wumme begradigen
+    // Giant womb straightening
     if (Handlung == GEGNER::EINFLIEGEN || Handlung == GEGNER::ABSENKEN || Handlung == GEGNER::AUFRICHTEN) {
         if ((dx1 < 0.0f && x1 < 140.0f) || (dx1 > 0.0f && x1 > 140.0f)) {
             x1 = 140.0f;
@@ -159,56 +158,56 @@ void GegnerFahrstuhlBoss::DoKI() {
         }
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::NOTVISIBLE:  // Boss einfliegen lassen
+        case GEGNER::NOTVISIBLE:  // The Boss Flying In
         {
-            // Warten bis die Level Mucke ausgefadet ist
+            // Wait for the stage theme to fade out
             // DKS - Overhauled SoundManagerClass:
             // if (SoundManager.its_Songs[MUSIC::STAGEMUSIC]->Volume ==
             // SoundManager.its_Songs[MUSIC::STAGEMUSIC]->FadingEnd)
             //{
-            //    // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+            //    // Start the miniboss theme if it is not already playing
             //    if (MUSIC::IsPlaying(SoundManager.its_Songs[MUSIC::BOSS]->SongData) == false)
             //        SoundManager.PlaySong(MUSIC::BOSS, false);
 
-            //    Handlung = GEGNER::EINFLIEGEN2;				// Und Boss erscheinen lassen
+            //    Handlung = GEGNER::EINFLIEGEN2;				// Bring the boss into view
             //}
             if (SoundManager.SongIsPaused(MUSIC::STAGEMUSIC)) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS))
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                Handlung = GEGNER::EINFLIEGEN2;  // Und Boss erscheinen lassen
+                Handlung = GEGNER::EINFLIEGEN2;  // Bring the boss into view
             }
         } break;
 
-        case GEGNER::EINFLIEGEN2:  // Gegner kommt in den Screen geflogen am Anfang (einmalig)
+        case GEGNER::EINFLIEGEN2:  // Enemy gets flown into the screen at the beginning (once)
         {
             Energy = 6000;
             DamageTaken = 0.0f;
 
             TempY -= Timer.sync(5.0f);
 
-            // Gegner an der richtigen Position ?
+            // Enemies in the right position?
             if (TempY < 500.0f) {
                 Handlung = GEGNER::ABSENKEN;
                 TempY = 500.0f;
                 dx2 = 5.0f;
             }
 
-            // Levelausschnitt weiter nach unten scrollen damit man mehr vom Boss sieht
+            // Scroll down to see more of the boss
             if (g_Fahrstuhl_Offset < 150.0f)
                 g_Fahrstuhl_Offset += Timer.sync(4.0f);
             else
                 g_Fahrstuhl_Offset = 150.0f;
         } break;
 
-        case GEGNER::EINFLIEGEN:  // Gegner kommt in den Screen geflogen
+        case GEGNER::EINFLIEGEN:  // Fly into view
         {
             TempY -= Timer.sync(5.0f);
 
-            // Gegner an der richtigen Position ?
+            // Enemies in the right position?
             if (TempY < 500.0f) {
                 TempY = 500.0f;
                 int j = GetRandom(6);
@@ -235,22 +234,22 @@ void GegnerFahrstuhlBoss::DoKI() {
                 }
             }
 
-            // Levelausschnitt weiter nach unten scrollen damit man mehr vom Boss sieht
+            // Scroll down to see more of the boss
             if (g_Fahrstuhl_Offset < 150.0f)
                 g_Fahrstuhl_Offset += Timer.sync(4.0f);
             else
                 g_Fahrstuhl_Offset = 150.0f;
         } break;
 
-        case GEGNER::LAUFEN:  // yPos über dem Fahrstuhl
+        case GEGNER::LAUFEN:  // yPos above the elevator
         {
         } break;
 
-        case GEGNER::ABSENKEN:  // Gegner kommt nach unten
+        case GEGNER::ABSENKEN:  // Enemy comes down
         {
             TempY -= Timer.sync(5.0f);
 
-            // Gegner an der richtigen Position ?
+            // Enemies in the right position?
             if (TempY < 380.0f) {
                 TempY = 380.0f;
                 if (dx2 != 0.0f) {
@@ -265,11 +264,11 @@ void GegnerFahrstuhlBoss::DoKI() {
             }
         } break;
 
-        case GEGNER::AUFRICHTEN:  // Gegner fährt wieder hoch
+        case GEGNER::AUFRICHTEN:  // The enemy is back up again.
         {
             TempY += Timer.sync(5.0f);
 
-            // Gegner an der richtigen Position ?
+            // Enemies in the right position?
             if (TempY > 600.0f) {
                 TempY = 600.0f;
                 int j = GetRandom(3);
@@ -296,7 +295,7 @@ void GegnerFahrstuhlBoss::DoKI() {
             }
         } break;
 
-        case GEGNER::SCHIESSEN:  // Mit zwei lasern ballern
+        case GEGNER::SCHIESSEN:  // With two laser ballers
         {
             ShotDelay -= Timer.sync(1.0f);
 
@@ -317,7 +316,7 @@ void GegnerFahrstuhlBoss::DoKI() {
 
                 y2 = 75.0f;
 
-                // Genug geschossen ?
+                // Enough shot?
                 Shots--;
                 if (Shots <= 0) {
                     dx2 = 0.0f;
@@ -326,9 +325,9 @@ void GegnerFahrstuhlBoss::DoKI() {
             }
         } break;
 
-        case GEGNER::BOMBARDIEREN:  // Steine bröckeln lassen
+        case GEGNER::BOMBARDIEREN:  // Rocks are crumbling
         {
-            // An der Seite angekommen ? Dann ruckeln lassen und Steine werfen
+            // Arriving at the side? Then jerk and throw stones
             if ((x1 > 280 && dx1 > 0.0f) || (x1 < 0 && dx1 < 0.0f)) {
                 ShakeAtCenter(3);
                 dx1 *= -1.0f;
@@ -336,7 +335,7 @@ void GegnerFahrstuhlBoss::DoKI() {
                 Gegner.PushGegner(xPos + 10.0f + static_cast<float>(GetRandom(360)),
                                   yPos + RENDERHEIGHT, BOULDER, 40 + GetRandom(20), 0, false);
 
-                // aufhören damit ?
+                // Stop it?
                 Shots--;
                 if (Shots <= 0) {
                     Handlung = GEGNER::EINFLIEGEN;
@@ -349,22 +348,22 @@ void GegnerFahrstuhlBoss::DoKI() {
             }
         } break;
 
-        case GEGNER::SPECIAL:  // Hurri anvisieren und Laser ballern
+        case GEGNER::SPECIAL:  // Targeting Hurrican and Laser Baller
         {
             if (ShotDelay > 0.0f)
                 ShotDelay -= Timer.sync(1.0f);
 
-            // Bewegen
+            // Moving
             if (pAim->xpos + 35.0f < xPos + x1 + 60.0f)
                 x1 -= Timer.sync(8.0f);
             if (pAim->xpos + 35.0f > xPos + x1 + 80.0f)
                 x1 += Timer.sync(8.0f);
 
-            // Schiessen
+            // Fire
             if (pAim->xpos + 35.0f < xPos + x1 + 100.0f && pAim->xpos + 35.0f > xPos + x1 + 40.0f && ShotDelay <= 0.0f) {
                 ShotDelay = 8.0f;
 
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::LASERSHOT);
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::LASERSHOT);
 
                 Projectiles.PushProjectile(xPos + x1 + 80.0f - 28.0f,
                                            yPos + y1 + 155.0f, UFOLASER);
@@ -373,7 +372,7 @@ void GegnerFahrstuhlBoss::DoKI() {
 
                 y1 = 155.0f;
 
-                // Aufhören zu ballern
+                // Stop balling
                 Shots--;
                 if (Shots <= 0) {
                     Handlung = GEGNER::EINFLIEGEN;
@@ -386,7 +385,7 @@ void GegnerFahrstuhlBoss::DoKI() {
             }
         } break;
 
-        case GEGNER::AUSSPUCKEN:  // Stelzis herbeirufen =)
+        case GEGNER::AUSSPUCKEN:  // Stelzis call =)
         {
             ShotDelay -= Timer.sync(1.0f);
 
@@ -396,7 +395,7 @@ void GegnerFahrstuhlBoss::DoKI() {
                 Gegner.PushGegner(xPos + 10.0f + static_cast<float>(GetRandom(360)),
                                   yPos + RENDERHEIGHT, STELZSACK, 80, 0, false);
 
-                // Genug losgelassen ?
+                // Enough let go?
                 Shots--;
                 if (Shots <= 0) {
                     dx2 = 0.0f;
@@ -414,14 +413,14 @@ void GegnerFahrstuhlBoss::DoKI() {
 
         } break;
 
-        case GEGNER::CRUSHEN:  // Suchschüsse ballern
+        case GEGNER::CRUSHEN:  // Search shots balloon
         {
             ShotDelay -= Timer.sync(1.0f);
 
             if (ShotDelay < 0.0f) {
                 ShotDelay = 5.0f;
 
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::CANON);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::CANON);
 
                 Projectiles.PushProjectile(xPos + x2 + 28.0f,
                                            yPos + y2 + 95.0f + 5.0f, SUCHSCHUSS);
@@ -435,7 +434,7 @@ void GegnerFahrstuhlBoss::DoKI() {
 
                 y2 = 77.0f;
 
-                // Genug losgelassen ?
+                // Enough let go?
                 Shots--;
                 if (Shots <= 0) {
                     dx2 = 5.0f;
@@ -453,14 +452,14 @@ void GegnerFahrstuhlBoss::DoKI() {
         case GEGNER::FALLEN: {
         } break;
 
-        // Gegner fliegt in die Luft
+        // Enemies fly into the air
         //
         case GEGNER::EXPLODIEREN: {
             ShotDelay -= Timer.sync(1.0f);
 
             if (ShotDelay < 0.0f) {
                 ShotDelay = 0.5f;
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
                 PartikelSystem.PushPartikel(xPos - 30.0f + static_cast<float>(GetRandom(400)),
                                             yPos + static_cast<float>(GetRandom(280)), EXPLOSION_MEDIUM2);
@@ -474,7 +473,7 @@ void GegnerFahrstuhlBoss::DoKI() {
 
             Energy = 100.0f;
 
-            // Levelausschnitt wieder weiter nach oben Scrollen
+            // Level detail again scrolling up
             if (g_Fahrstuhl_Offset > 20.0f)
                 g_Fahrstuhl_Offset -= Timer.sync(4.0f);
             else
@@ -482,7 +481,7 @@ void GegnerFahrstuhlBoss::DoKI() {
 
             TempY -= Timer.sync(10.0f);
 
-            // Gegner aus dem Screen, dann fetzen
+            // Enemies from the screen, then shreds
             if (TempY < -400.0f)
                 Energy = 0.0f;
 
@@ -492,13 +491,13 @@ void GegnerFahrstuhlBoss::DoKI() {
             break;
     }  // switch
 
-    // yPosition über dem Fahrstuhl setzen
+    // Y Position above the elevator
     yPos = g_Fahrstuhl_yPos - TempY;
 
     if (yPos < 0.0f)
         yPos = 0.0f;
 
-    // Anhängsel am Fahrstuhl richtig positionieren
+    // Properly position the hanging on the elevator
     if (y2 < 80.0f)
         y2 += Timer.sync(2.0f);
     else
@@ -508,8 +507,8 @@ void GegnerFahrstuhlBoss::DoKI() {
     else
         y1 = 160.0f;
 
-    // Schüsse und Partikel jeweils anpassen, damit sie gerade fliegen und nicht nach oben
-    // abdriften wegen der FahrstuhlGeschwindigkeit
+    // Adjust shots and particles each so that they fly straight and do not drift upward because of the
+    // elevator speed
 
     for (int i = 0; i < NUMPLAYERS; i++)
         if (Player[i].AufPlattform == nullptr) {
@@ -520,19 +519,19 @@ void GegnerFahrstuhlBoss::DoKI() {
 
     for (auto& particle: PartikelSystem.particles) {
         if (particle->PartikelArt != FUNKE && particle->PartikelArt != BULLET && particle->PartikelArt != SMOKE) {
-            particle->yPos += Timer.sync(40.0f);  // Nach unten bewegen
+            particle->yPos += Timer.sync(40.0f);  // Move downwards
             particle->yPosOld += Timer.sync(40.0f);
         }
     }
 
     for (const auto& projectile: Projectiles.projectiles) {
         if (projectile->ShotArt != STELZLASER) {
-            projectile->yPos += Timer.sync(40.0f);  // Nach unten bewegen
+            projectile->yPos += Timer.sync(40.0f);  // Move downwards
             projectile->yPosOld += Timer.sync(40.0f);
         }
     }
 
-    // Level-Hintergrund wiederholen und alle Objekte wieder nach oben setzen
+    // Repeat level background and put all objects back up
     constexpr int A = 2 * 24 * 20;
     if (yPos > Value1 + A) {
         TileEngine.YOffset -= A;
@@ -543,25 +542,25 @@ void GegnerFahrstuhlBoss::DoKI() {
         for (auto& enemy: Gegner.enemies)
         {
             if (enemy->GegnerArt >= SPITTER && enemy->GegnerArt <= FAHRSTUHL) {
-                enemy->yPos -= A;  // Nach oben bewegen
+                enemy->yPos -= A;  // Move upwards
                 enemy->yPosOld -= A;
             }
         }
 
         for (const auto& projectile: Projectiles.projectiles) {
-            projectile->yPos -= A;  // Nach oben bewegen
+            projectile->yPos -= A;  // Move upwards
             projectile->yPosOld -= A;
         }
 
         for (auto& particle: PartikelSystem.particles) {
-            particle->yPos -= A;  // Nach oben bewegen
+            particle->yPos -= A;  // Move upwards
             particle->yPosOld -= A;
         }
     }
 }
 
 // --------------------------------------------------------------------------------------
-// FahrstuhlBoss explodiert
+// ElevatorBoss Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerFahrstuhlBoss::GegnerExplode() {
@@ -569,7 +568,7 @@ void GegnerFahrstuhlBoss::GegnerExplode() {
     SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
     Player[0].Score += 9000;
 
-    // Level Musik wieder einfaden lassen (aus Pause Zustand)
+    // Let level music re-enter (from break state)
     SoundManager.FadeSong(MUSIC::STAGEMUSIC, 2.0f, 100, true);
 
     // TileEngine.YOffset = float (Value1);

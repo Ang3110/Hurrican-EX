@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// T.R.Schmidts Gegnerorgie im Cave Level
+// T.R. Schmidt's enemy orgy in the Cave Level
 //
-// Gegnermassen hopsen von der Seite rein
+// Enemy crowds hop in from the side
 // --------------------------------------------------------------------------------------
 
 #include "Boss_SchmidtOrgie.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchmidtOrgie::GegnerSchmidtOrgie(int Wert1, int Wert2, bool Light) {
@@ -24,11 +24,11 @@ GegnerSchmidtOrgie::GegnerSchmidtOrgie(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSchmidtOrgie::DoKI() {
-    // Linseneffekt ausfaden
+    // Lens effect filament
     if (Handlung != GEGNER::EXPLODIEREN) {
         if (ShadowAlpha > 0.0f)
             ShadowAlpha -= Timer.sync(5.0f);
@@ -41,40 +41,40 @@ void GegnerSchmidtOrgie::DoKI() {
             ShadowAlpha = 255.0f;
     }
 
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::VERFOLGEN && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(4500, Energy);
 
-    // Boss aktivieren und Mucke laufen lassen
+    // Activate the boss and start the music
     //
     if (Active == true && Handlung != GEGNER::VERFOLGEN && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         TileEngine.ScrollBossArena(static_cast<float>(Value1), static_cast<float>(Value2),
                                    TileStateEnum::SCROLLTOLOCK);
 
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
         Gegner.PushGegner(xPos, yPos - 40, EXTRAS, 10, 0, false);
     }
 
-    // Hat der Boss keine Energie mehr ? Dann explodiert er
+    // Trigger the explosion when the boss runs out of health
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Handlung = GEGNER::EXPLODIEREN;
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::INIT:  // Warten bis der Screen zentriert wurde
+        case GEGNER::INIT:  // Wait for the camera to center on the arena
         {
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 //
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS)) {
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                    // Und Boss erscheinen lassen
+                    // Bring the boss into view
                     //
                     Handlung = GEGNER::STEHEN;
                 }
@@ -82,8 +82,7 @@ void GegnerSchmidtOrgie::DoKI() {
         } break;
 
         case GEGNER::STEHEN: {
-            // ActionCounter runterzählen
-            // bei null Gegner spawnen
+            // ActionCounter Counting Down at Zero Enemy Spawn
             ActionCounter -= Timer.sync(1.5f);
 
             // Keep the original entry offsets relative to the visible edges.
@@ -93,7 +92,7 @@ void GegnerSchmidtOrgie::DoKI() {
             if (ActionCounter <= 0.0f) {
                 ActionCounter = 1.2f + Energy / 600.0f;
 
-                // Gegner per Zufall wählen und spawnen
+                // Choose enemies by chance and spawn
                 //
                 int spawn = GetRandom(2);
 
@@ -106,14 +105,14 @@ void GegnerSchmidtOrgie::DoKI() {
 
                 Energy -= 10;
 
-                // ab und zu ein Paar Augen einstreuen
+                // Every now and then, a pair of eyes.
                 //
                 if (static_cast<int>(Energy) % 1000 == 0) {
                     Gegner.PushGegner(arena.left - 20.0f, static_cast<float>(Value2 + 130), AUGE, GetRandom(10), 0, false);
                     Gegner.PushGegner(arena.right - 20.0f, static_cast<float>(Value2 + 200), AUGE, GetRandom(10), 0, false);
                 }
 
-                // oder eine Stachelkugel, einen Firewalker oder ein großer Schleimboller;)
+                // or a spiked ball, a firewalker or a large slimeboller;
                 //
                 if (static_cast<int>(Energy) % 500 == 0) {
                     int const j = GetRandom(3);
@@ -138,7 +137,7 @@ void GegnerSchmidtOrgie::DoKI() {
             }
         } break;
 
-        // warten, bis der Spieler den Gegner berührt hat, und dann aktivieren
+        // wait until the player has touched the enemy, and then activate
         //
         case GEGNER::VERFOLGEN: {
             if (PlayerAbstand() < 600 && pAim->xpos + 80 > xPos)
@@ -157,11 +156,11 @@ void GegnerSchmidtOrgie::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// SchmidtOrgie explodiert (nicht)
+// SchmidtOrgie Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerSchmidtOrgie::GegnerExplode() {
-    // Extra Leben
+    // Extra life
     Gegner.PushGegner(xPos, yPos - 250, ONEUP, 10, 0, false);
 
     ScrolltoPlayeAfterBoss();

@@ -16,7 +16,7 @@ class GegnerRollmops : public GegnerClass {
     GegnerKettenglied *pKettenTeile[NUM_KETTENGLIEDER];
 
     float GunWinkel;
-    float SmokeCount;  // Für Antriebspartikel
+    float SmokeCount;  // For propulsion particles
     float ShotDelay;
     float ShotCount;
     float HookX, HookY;
@@ -32,11 +32,11 @@ class GegnerRollmops : public GegnerClass {
 
   public:
     GegnerRollmops(int Wert1,
-                   int Wert2,  // Konstruktor
+                   int Wert2,  // Constructor
                    bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
-    void DoDraw() override;         // Gegner individuell rendern
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
+    void DoDraw() override;         // Draw this enemy
 };
 
 #endif

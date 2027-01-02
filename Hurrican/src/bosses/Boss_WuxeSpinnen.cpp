@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Wuxe Spinnenansturm im SpinnenLevel
+// The Wuxe spider rush at SpiderLevel
 //
-// Spinnen krabbeln von der Decke
+// Spiders crawling from the ceiling
 // --------------------------------------------------------------------------------------
 
 #include "Boss_WuxeSpinnen.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerWuxeSpinnen::GegnerWuxeSpinnen(int Wert1, int Wert2, bool Light) {
@@ -24,44 +24,44 @@ GegnerWuxeSpinnen::GegnerWuxeSpinnen(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerWuxeSpinnen::DoKI() {
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::VERFOLGEN && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(2000, Energy);
 
-    // Boss aktivieren und Mucke laufen lassen
+    // Activate the boss and start the music
     //
     if (Active == true && Handlung != GEGNER::VERFOLGEN && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
         TileEngine.ScrollLevel(static_cast<float>(Value1), static_cast<float>(Value2),
-                               TileStateEnum::SCROLLTOLOCK);  // Level auf den Boss zentrieren
+                               TileStateEnum::SCROLLTOLOCK);  // Center the camera on the boss
 
-        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Ausfaden und pausieren
+        SoundManager.FadeSong(MUSIC::STAGEMUSIC, -2.0f, 0, true);  // Fade out and pause
         Gegner.PushGegner(xPos, yPos - 40.0f, EXTRAS, 10, 0, false);
     }
 
-    // Hat der Boss keine Energie mehr ? Dann explodiert er
+    // Trigger the explosion when the boss runs out of health
     if (Energy <= 100.0f && Handlung != GEGNER::EXPLODIEREN) {
         Handlung = GEGNER::EXPLODIEREN;
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::INIT:  // Warten bis der Screen zentriert wurde
+        case GEGNER::INIT:  // Wait for the camera to center on the arena
         {
             if (TileEngine.Zustand == TileStateEnum::LOCKED) {
-                // Zwischenboss-Musik abspielen, sofern diese noch nicht gespielt wird
+                // Start the miniboss theme if it is not already playing
                 //
                 // DKS - Added function SongIsPlaying() to SoundManagerClass:
                 if (!SoundManager.SongIsPlaying(MUSIC::BOSS)) {
                     SoundManager.PlaySong(MUSIC::BOSS, false);
 
-                    // Und Boss erscheinen lassen
+                    // Bring the boss into view
                     //
                     Handlung = GEGNER::STEHEN;
                 }
@@ -69,14 +69,13 @@ void GegnerWuxeSpinnen::DoKI() {
         } break;
 
         case GEGNER::STEHEN: {
-            // ActionCounter runterzählen
-            // bei null Gegner spawnen
+            // ActionCounter Counting Down at Zero Enemy Spawn
             ActionCounter -= Timer.sync(0.8f);
 
             if (ActionCounter <= 0.0f) {
                 ActionCounter = 1.5f + Energy / 500.0f;
 
-                // und spawnen
+                // and spawns
                 //
                 if (Energy > 500.0f) {
                     Gegner.PushGegner(static_cast<float>(Value1 + GetRandom(520)),
@@ -85,7 +84,7 @@ void GegnerWuxeSpinnen::DoKI() {
 
                 Energy -= 20.0f;
 
-                // ab und zu ein Paar Augen einstreuen
+                // Every now and then, a pair of eyes.
                 //
                 if (static_cast<int>(Energy) % 1000 == 0) {
                     for (int i = 0; i < 2; i++) {
@@ -98,7 +97,7 @@ void GegnerWuxeSpinnen::DoKI() {
                     }
                 }
 
-                // oder AutoFire ;)
+                // or AutoFire ;
                 //
                 if (static_cast<int>(Energy + 500.0f) % 600 == 0) {
                     Gegner.PushGegner(xPos, yPos - 40.0f, EXTRAS, 10, 0, false);
@@ -106,7 +105,7 @@ void GegnerWuxeSpinnen::DoKI() {
             }
         } break;
 
-        // warten, bis der Spieler den Gegner berührt hat, und dann aktivieren
+        // wait until the player has touched the enemy, and then activate
         //
         case GEGNER::VERFOLGEN: {
             if (PlayerAbstand() < 400)
@@ -124,11 +123,11 @@ void GegnerWuxeSpinnen::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// WuxeSpinnen explodiert (nicht)
+// Wuxe Spiders Explode (Don't)
 // --------------------------------------------------------------------------------------
 
 void GegnerWuxeSpinnen::GegnerExplode() {
-    // Extra Leben
+    // Extra life
     Gegner.PushGegner(xPos, yPos - 250.0f, ONEUP, 10, 0, false);
 
     ScrolltoPlayeAfterBoss();

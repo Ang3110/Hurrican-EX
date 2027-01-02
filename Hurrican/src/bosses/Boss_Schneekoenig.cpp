@@ -1,7 +1,7 @@
 // --------------------------------------------------------------------------------------
-// Der Schneekoenig
+// The Snow King
 //
-// Ist ein Fetter Sack, der den Spieler des öfteren nervt
+// Is a large sack that often annoys the player
 // --------------------------------------------------------------------------------------
 
 #include "Boss_Schneekoenig.hpp"
@@ -10,7 +10,7 @@
 int DamageAnims[4] = {1, 2, 1, 0};
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchneeKoenig::GegnerSchneeKoenig(int Wert1, int Wert2, bool Light) :
@@ -44,7 +44,7 @@ GegnerSchneeKoenig::GegnerSchneeKoenig(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerSchneeKoenig::DoDraw() {
@@ -67,7 +67,7 @@ void GegnerSchneeKoenig::DoDraw() {
             WackelCount -= Timer.sync(1.0f);
     }
 
-    // Knarre
+    // Shots
     float GunMod;
 
     if (KnarreWinkel > 0.0f)
@@ -96,7 +96,7 @@ void GegnerSchneeKoenig::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Laser rendern
+// Laser rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerSchneeKoenig::RenderLaser() {
@@ -113,19 +113,19 @@ void GegnerSchneeKoenig::RenderLaser() {
 }
 
 // --------------------------------------------------------------------------------------
-// Winkel zum Spieler ausrechnen
+// Calculate angles to the player
 // --------------------------------------------------------------------------------------
 
 float GegnerSchneeKoenig::WinkelToPlayer() {
 
-    // Abstände berechnen
+    // Compute the distances
     float dx = (xPos + 100.0f) - (pAim->xpos + 35.0f);
 
     return dx / 10.0f;
 }
 
 // --------------------------------------------------------------------------------------
-// Neuen Angriff festlegen
+// Setting up a new attack
 // --------------------------------------------------------------------------------------
 
 void GegnerSchneeKoenig::NextAction(int NewAction) {
@@ -134,11 +134,11 @@ void GegnerSchneeKoenig::NextAction(int NewAction) {
 
     Handlung = GEGNER::EINFLIEGEN;
 
-    // Neuen Angriff festgelegt?
+    // New attack set?
     if (NewAction != -1)
         NextAttack = NewAction;
 
-    // oder per Zufall?
+    // Or by chance?
     else {
         // if (Value1 > 0)
         NextAttack = LastAttack + 1;
@@ -148,23 +148,22 @@ void GegnerSchneeKoenig::NextAction(int NewAction) {
     }
 
     switch (NextAttack) {
-        // Schneekoppen ballern
+        // Snowcoats balloons
         case 0: {
             Action = GEGNER::INIT2;
         } break;
 
-        // Knarre einziehen und springen
+        // Pulling in the gun and jumping
         case 1: {
             Action = GEGNER::INIT3;
         } break;
 
-        // Knarre einziehen, von links nach rechts hopsen und wieder zurück
-        // und dabei Blaue Bomben abwerfen
+        // Move in guns, hop from left to right and back again, dropping blue bombs
         case 2: {
             Action = GEGNER::INIT2;
         } break;
 
-        // Schneekoppen ballern
+        // Snowcoats balloons
         case 3: {
             Action = GEGNER::INIT4;
         } break;
@@ -176,22 +175,22 @@ void GegnerSchneeKoenig::NextAction(int NewAction) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSchneeKoenig::DoKI() {
-    // Energie anzeigen
+    // Draw the health bar
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::EXPLODIEREN)
         HUD.ShowBossHUD(50000, Energy);
 
-    // Boss aktivieren und Mucke laufen lassen
+    // Activate the boss and start the music
     //
     if (Active && TileEngine.Zustand == TileStateEnum::SCROLLBAR) {
-        SoundManager.StopSong(MUSIC::STAGEMUSIC, true);  // Ausfaden und pausieren
+        SoundManager.StopSong(MUSIC::STAGEMUSIC, true);  // Fade out and pause
         SoundManager.PlaySong(MUSIC::BOSS, false);
         ySave = yPos;
 
-        // kommt von oben in der mitte des screens runter
+        // comes down from above in the middle of the screen
         xPos = TileEngine.HorizontalPlayfieldAt(TileEngine.XOffset, true).center() - 70.0f;
         yPos = TileEngine.YOffset - 300.0f;
         ySpeed = 50.0f;
@@ -199,17 +198,17 @@ void GegnerSchneeKoenig::DoKI() {
         TileEngine.ScrollBossArena(TileEngine.XOffset, TileEngine.YOffset, TileStateEnum::LOCKED);
     }
 
-    // Kanone zurückfahren
+    // Retrace the cannon
     if (GunSlide > 0.0f)
         GunSlide -= Timer.sync(1.0f);
     else
         GunSlide = 0.0f;
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        // Warten bis der Screen zentriert wurde
+        // Wait for the camera to center on the arena
         case GEGNER::INIT: {
-            // auf den Boden geknallt?
+            // slammed on the floor?
             if (yPos > ySave) {
                 yPos = ySave;
                 ShakeAtCenter(3.0f);
@@ -231,7 +230,7 @@ void GegnerSchneeKoenig::DoKI() {
             }
         } break;
 
-        // kurz abwarten nach dem Runterfallen und Kamera hochscrollen
+        // Wait a minute after falling and scrolling up the camera
         case GEGNER::INIT2: {
             AnimCount -= Timer.sync(1.0f);
 
@@ -245,7 +244,7 @@ void GegnerSchneeKoenig::DoKI() {
             }
         } break;
 
-        // Bein ausfahren
+        // Extending leg
         case GEGNER::EINFLIEGEN: {
             switch (Action) {
                 case GEGNER::EINFLIEGEN: {
@@ -323,14 +322,14 @@ void GegnerSchneeKoenig::DoKI() {
         } break;
 
         case GEGNER::SPRINGEN: {
-            // Kanone zurückfahren
+            // Retrace the cannon
             if (KnarreY < 60.0f)
                 KnarreY += Timer.sync(5.0f);
             else {
                 KnarreY = 60.0f;
 
                 switch (Action) {
-                    // abspringen
+                    // Jumping off
                     case GEGNER::STEHEN:
                     case GEGNER::BOMBARDIEREN: {
                         AnimCount -= Timer.sync(4.0f);
@@ -339,7 +338,7 @@ void GegnerSchneeKoenig::DoKI() {
                             AnimPhase--;
 
                             if (AnimPhase < 5) {
-                                // Auf Spieler springen?
+                                // Jumping to players?
                                 if (Action == GEGNER::STEHEN) {
                                     Action = GEGNER::SPRINGEN;
                                     ySpeed = -80.0f;
@@ -350,7 +349,7 @@ void GegnerSchneeKoenig::DoKI() {
                                         xSpeed *= -1.0f;
                                 }
 
-                                // an den Rand springen?
+                                // Jumping to the edge?
                                 else {
                                     const auto arena = TileEngine.HorizontalPlayfieldAt(TileEngine.XOffset, true);
                                     float target;
@@ -360,7 +359,7 @@ void GegnerSchneeKoenig::DoKI() {
                                     else
                                         target = arena.right - 100.0f;
 
-                                    // zurück zur Mitte springen
+                                    // Jump back to the middle
                                     if (ShotCount == 1)
                                         target = arena.center();
 
@@ -376,7 +375,7 @@ void GegnerSchneeKoenig::DoKI() {
                         }
                     } break;
 
-                    // aufkommen
+                    // Resources
                     case GEGNER::SCHLIESSEN:
                     case GEGNER::AUSSPUCKENZWEI: {
                         AnimCount -= Timer.sync(4.0f);
@@ -415,7 +414,7 @@ void GegnerSchneeKoenig::DoKI() {
                         }
 
                         if (ySpeed > 0.0f) {
-                            // auf den Boden geknallt?
+                            // slammed on the floor?
                             if (yPos > (ySave - 40.0f)) {
                                 for (int i = 0; i < 30; i++)
                                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(140) + 10),
@@ -435,7 +434,7 @@ void GegnerSchneeKoenig::DoKI() {
                                 else
                                     Action = GEGNER::AUSSPUCKENZWEI;
 
-                                // Spieler zerquetscht?
+                                // Players crushed?
                                 TestDamagePlayers(500.0f);
 
                                 SoundManager.PlayWave(50, 128, 11025, SOUND::DOORSTOP);
@@ -447,7 +446,7 @@ void GegnerSchneeKoenig::DoKI() {
         } break;
 
         case GEGNER::AUSFAHREN: {
-            // Kanone zurück
+            // Cannon back
             if (KnarreWinkel < 0.0f)
                 KnarreWinkel += Timer.sync(5.0f);
 
@@ -460,7 +459,7 @@ void GegnerSchneeKoenig::DoKI() {
                 KnarreY = 60.0f;
                 AnimCount -= Timer.sync(1.0f);
 
-                // losfliegen
+                // Flying away
                 if (AnimCount < 0.0f && yAcc == 0.0f) {
                     ySpeed = -5.0f;
                     yAcc = -0.6f;
@@ -469,7 +468,7 @@ void GegnerSchneeKoenig::DoKI() {
                 if (yPos < TileEngine.YOffset - 300.0f)
                     Energy = 0.0f;
 
-                // Auf der Hälfte explodieren lassen?
+                // Exploding at halfway?
                 if (Value1 >= 2 && yPos < TileEngine.YOffset + 150.0f) {
                     SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
                     ShakeAtCenter(5.0f);
@@ -497,7 +496,7 @@ void GegnerSchneeKoenig::DoKI() {
                     Energy = 0.0f;
                 }
 
-                // Dampf ablassen =)
+                // Discharge of vapour =
                 SmokeDelay -= Timer.sync(1.0f);
 
                 if (SmokeDelay < 0.0f) {
@@ -510,9 +509,9 @@ void GegnerSchneeKoenig::DoKI() {
                     Projectiles.PushProjectile(xPos + 75.0f + static_cast<float>(GetRandom(4)),
                                                yPos + 80.0f + yOffset, FEUERFALLE3);
 
-                    // Explodieren?
+                    // Exploding?
                     if (Value1 >= 2 && GetRandom(2) == 0) {
-                        SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+                        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
                         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(150)),
                                                     yPos + static_cast<float>(GetRandom(100)), EXPLOSION_MEDIUM2);
                     }
@@ -525,9 +524,9 @@ void GegnerSchneeKoenig::DoKI() {
             }
         } break;
 
-        // Auf Spieler ballern
+        // Balling on players
         case GEGNER::VERFOLGEN: {
-            // Winkel zum Spieler ausrechnen
+            // Calculate angles to the player
 
             float const aim = WinkelToPlayer();
 
@@ -578,11 +577,11 @@ void GegnerSchneeKoenig::DoKI() {
                                   yPos + cos_deg(KnarreWinkel + 180.0f) * 60.0f + KnarreY + 5.0f + yOffset, SCHNEEKOPPE,
                                   -static_cast<int>(w) - 3 + GetRandom(7), 40, false);
 
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(1000), SOUND::GRANATE);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(1000), SOUND::GRANATE);
 
                 GunSlide = 5.0f;
 
-                // Boss kommt nicht zum ersten mal? Dann Shusscount abziehen
+                // Boss doesn't come for the first time? Then Shusscount
                 if (Value1 > 0)
                     ShotCount--;
             }
@@ -595,9 +594,9 @@ void GegnerSchneeKoenig::DoKI() {
             break;
     }  // switch
 
-    // Boss hat Schaden genommen?
+    // Did the boss get damaged?
     if (DamageTaken > 0.0f) {
-        // War es eine seiner eigenen Bomben? Dann zieht das ganz schön was ab =)
+        // Was it one of his own bombs? Then it pulls something off.
         if (LastEnergy - Energy > 5000) {
         } else
             DamageTaken = 0.0f;
@@ -612,7 +611,7 @@ void GegnerSchneeKoenig::DoKI() {
         PlattformTest(GegnerRect[GegnerArt]);
     }
 
-    // Checken, ob der Schneekönig von einer Schneekoppe getroffen wurde =)
+    // Check if the Snow King has been hit by a Schneekoppe =
     if (Handlung != GEGNER::AUSFAHREN)
         for (auto& enemy: Gegner.enemies) {
             if (enemy->GegnerArt == SCHNEEKOPPE)
@@ -626,9 +625,9 @@ void GegnerSchneeKoenig::DoKI() {
                 }
         }
 
-    // kaputt? Dann rausfliegen
+    // Broken? Then fly out
     if (Energy < 100.0f && Handlung != GEGNER::AUSFAHREN) {
-        // Spieler fliegt runter
+        // Players fly down
         for (int p = 0; p < NUMPLAYERS; p++)
             if (Player[p].AufPlattform == this)
                 Player[p].AufPlattform = nullptr;
@@ -645,17 +644,17 @@ void GegnerSchneeKoenig::DoKI() {
 
         SoundManager.PlayWave(100, 128, 11025, SOUND::TAKEOFF);
 
-        // Endboss-Musik ausfaden und abschalten
+        // Fade out and stop the boss music
         SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
     }
 }
 
 // --------------------------------------------------------------------------------------
-// SchneeKoenig explodiert nicht, sondern bleibt kaputt stehen
+// Snow Koenig does not explode, but remains broken
 // --------------------------------------------------------------------------------------
 
 void GegnerSchneeKoenig::GegnerExplode() {
-    // Endboss-Musik ausfaden und abschalten
+    // Fade out and stop the boss music
     SoundManager.FadeSong(MUSIC::BOSS, -2.0f, 0, false);
 
     for (int p = 0; p < NUMPLAYERS; p++)

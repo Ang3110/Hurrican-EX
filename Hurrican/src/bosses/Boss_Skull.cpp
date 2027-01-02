@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Der Schädel vom Skeletor
+// The Skull of the Skeletor
 //
-// Der Counter, wann sich der Schädel wieder auf die Maschine setzt, darf erst abgezogen werden,
-// wenn der Schädel in der Nähe der Maschine ist. Er kann ja auch vom Skeletor gespawnt werden.
+// The counter, when the skull gets back on the machine, can only be pulled off when the skull is near the
+// machine, because it can also be spawned by the skeletor.
 // --------------------------------------------------------------------------------------
 
 #include "Boss_Skull.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSkull::GegnerSkull(int Wert1, int Wert2, bool Light) :
@@ -33,7 +33,7 @@ GegnerSkull::GegnerSkull(int Wert1, int Wert2, bool Light) :
 
     Handlung = GEGNER::SPECIAL;
 
-    // Position der Endboss Wand rausfinden
+    // Find out the position of the end boss wall
     for (auto& enemy: Gegner.enemies) {
         if (enemy->GegnerArt == THEWALL) {
             mxPos = enemy->xPos + 5;
@@ -46,7 +46,7 @@ GegnerSkull::GegnerSkull(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSkull::DoKI() {
@@ -54,7 +54,7 @@ void GegnerSkull::DoKI() {
     Energy = 100000;
     BlickRichtung = DirectionEnum::LINKS;
 
-    // Animphase abhängig von Position zum Spieler setzen
+    // Animation phase depending on the position to be set to the player
     //
     float dx = static_cast<float>(pAim->xpos + 35) - (xPos + 16);
     AnimPhase = static_cast<int>(dx / 30.0f);
@@ -64,7 +64,7 @@ void GegnerSkull::DoKI() {
         AnimPhase = 20 - AnimPhase;
     AnimPhase = std::clamp(AnimPhase, 0, 19);
 
-    // Antrieb
+    // Propulsion
     //
     SmokeDelay -= Timer.sync(1.0f);
     if (SmokeDelay <= 0.0f) {
@@ -77,10 +77,10 @@ void GegnerSkull::DoKI() {
                 PartikelSystem.PushPartikel(xPos + 10.0f, yPos + 40.0f, FUNKE);
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
-        // In die Mitte fliegen und explodieren
+        // Flying to the middle and exploding
         case GEGNER::SPECIAL3: {
             Disappear -= Timer.sync(1.0f);
 
@@ -91,7 +91,7 @@ void GegnerSkull::DoKI() {
 
             Timer.SetMoveSpeed(endwert);
 
-            // Explosionen
+            // Explosions
             if (AnimCount > 0.0f)
                 AnimCount -= Timer.sync(1.0f);
             else {
@@ -122,7 +122,7 @@ void GegnerSkull::DoKI() {
             ySpeed = std::clamp(ySpeed, -15.0f, 15.0f);
 
             if (Disappear < 0.0f) {
-                // explodieren lassen
+                // Explosive
                 SoundManager.PlayWave(100, 128, 11025, SOUND::EXPLOSION2);
                 SoundManager.PlayWave(100, 128, 9000, SOUND::EXPLOSION3);
                 SoundManager.PlayWave(100, 128, 7000, SOUND::EXPLOSION1);
@@ -154,7 +154,7 @@ void GegnerSkull::DoKI() {
 
                 Timer.SetMoveSpeed(10.0f);
 
-                // Flugsäcke spawnen
+                // Airbags spawning
                 Gegner.PushGegner(TileEngine.XOffset + 200.0f,
                                   TileEngine.YOffset - 40.0f, REITFLUGSACK, 1, 0, false);
 
@@ -164,9 +164,8 @@ void GegnerSkull::DoKI() {
             }
         } break;
 
-        // Der Schädel fliegt um den Spieler herum. Darf nicht aus dem Screen gedrängt werden
-        // So lange, bis der Counter abgelaufen ist
-        // dann setzt er sich wieder auf die Endboss Maschine
+        // The skull flies around the player. must not be pushed from the screen
+        // Until the counter has expired, he sits back on the final boss machine
         case GEGNER::SPECIAL: {
             if (AnimCount > 0.0f)
                 AnimCount -= Timer.sync(1.0f);
@@ -194,7 +193,7 @@ void GegnerSkull::DoKI() {
             }
         } break;
 
-        // Auf die Maschine zufliegen?
+        // Flying towards the machine?
         case GEGNER::SPECIAL2: {
             xAcc = 0.0f;
             yAcc = 0.0f;
@@ -222,7 +221,7 @@ void GegnerSkull::DoKI() {
             break;
     }  // switch
 
-    // Auf den Spieler schiessen?
+    // Shooting at the player?
     if (Value1 == 99) {
         if (pMachine->Energy < 1500.0f)
             ShotDelay -= Timer.sync(1.0f);
@@ -230,7 +229,7 @@ void GegnerSkull::DoKI() {
         if (ShotDelay < 0.0f) {
             ShotDelay = 15.0f;
             Projectiles.PushProjectile(xPos - 10.0f, yPos, SUCHSCHUSS2, pAim);
-            SoundManager.PlayWave(50, 128, 14000 + GetRandom(2000), SOUND::GOLEMSHOT);
+            SoundManager.PlayWave(50, 128, 14000 + SDL_rand(2000), SOUND::GOLEMSHOT);
         }
     }
 
@@ -239,7 +238,7 @@ void GegnerSkull::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Schädel explodiert
+// Skull Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSkull::GegnerExplode() {}
