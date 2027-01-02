@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Mutant, der aus der Röhre kam... Ein Film von Poke53280
+// The mutant that came out of the tube... A film by Poke53280
 //
-// Kann wahlweise ins Level gesetzt werden oder kommt aus der Röhre, wenn
-// der Spieler nahe genug dransteht
+// Can be set to the level or comes out of the tube if the player is close enough
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Mutant.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerMutant::GegnerMutant(int Wert1, int Wert2, bool Light) {
@@ -44,7 +43,7 @@ GegnerMutant::GegnerMutant(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerMutant::DoKI() {
@@ -53,7 +52,7 @@ void GegnerMutant::DoKI() {
             if (PlayerAbstandHoriz() > 20) {
                 SimpleAnimation();
 
-                // in Richtung Spieler kriechen
+                // Crawl towards the player
                 if (xPos + 50 < pAim->xpos + 35)
                     BlickRichtung = DirectionEnum::RECHTS;
                 else
@@ -65,7 +64,7 @@ void GegnerMutant::DoKI() {
                 AnimPhase = 3;
             }
 
-            // Runterfallen
+            // Falling down
             if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
                 yAcc = 5.0f;
             } else {
@@ -88,8 +87,8 @@ void GegnerMutant::DoKI() {
 
                     // DKS - Sound was barely audible with volume of 10, pretty sure this was a typo..
                     //      I went ahead and added 3D panning effect while fixing volume problem:
-                    // SoundManager.PlayWave(10, 128, 12000 + rand()%2000, SOUND::MUTANT);
-                    SoundManager.PlayWave3D(static_cast<int>(xPos) + 50, static_cast<int>(yPos) + 45, 12000 + GetRandom(2000),
+                    // SoundManager.PlayWave(10, 128, 12000 + SDL_rand(2000), SOUND::MUTANT);
+                    SoundManager.PlayWave3D(static_cast<int>(xPos) + 50, static_cast<int>(yPos) + 45, 12000 + SDL_rand(2000),
                                             SOUND::MUTANT);
                 }
             }
@@ -104,7 +103,7 @@ void GegnerMutant::DoKI() {
                 yAcc = 15.0f;
             }
 
-            // wieder laufen?
+            // Running again?
             if (ySpeed > 0.0f && (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)) {
                 Handlung = GEGNER::LAUFEN;
                 AnimSpeed = 0.8f;
@@ -117,11 +116,11 @@ void GegnerMutant::DoKI() {
         case GEGNER::EINFLIEGEN: {
             SimpleAnimation();
 
-            // Am Boden kurz warten
+            // Waiting for a short time on the floor
             if (AnimPhase > 2)
                 AnimSpeed = 4.0f;
 
-            // Aufgekommen?
+            // Did they come up?
             if (blocku & BLOCKWERT_WAND && ySpeed > 0.0f) {
                 // DKS - While fixing volume of jumping (look at note further above), made this 3D too:
                 // SoundManager.PlayWave(100, 128, 11025, SOUND::SCHLEIM);
@@ -131,7 +130,7 @@ void GegnerMutant::DoKI() {
                 yAcc = 0.0f;
             }
 
-            // Jetzt loskrabbeln
+            // Crawling off now
             if (AnimPhase > 3) {
                 Handlung = GEGNER::LAUFEN;
                 AnimSpeed = 0.8f;
@@ -147,7 +146,7 @@ void GegnerMutant::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Mutant explodiert
+// Mutant Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerMutant::GegnerExplode() {
@@ -164,13 +163,13 @@ void GegnerMutant::GegnerExplode() {
                                     yPos + 10.0f + static_cast<float>(GetRandom(60)), SCHLEIM);
 
     // DKS - While fixing volume of jumping (look at note further above), made this 3D too:
-    // SoundManager.PlayWave(75, 128, 8000 + rand()%4000, SOUND::MUTANT);
+    // SoundManager.PlayWave(75, 128, 8000 + SDL_rand(4000), SOUND::MUTANT);
     SoundManager.PlayWave3D(static_cast<int>(xPos) + 50,
-                            static_cast<int>(yPos) + 45, 8000 + GetRandom(4000),
+                            static_cast<int>(yPos) + 45, 8000 + SDL_rand(4000),
                             SOUND::MUTANT);
 
     SoundManager.PlayWave(40, 128, 11025, SOUND::EXPLOSION4);
-    SoundManager.PlayWave(40, 128, 6000 + GetRandom(4000), SOUND::SCHLEIM);
+    SoundManager.PlayWave(40, 128, 6000 + SDL_rand(4000), SOUND::SCHLEIM);
 
     Player[0].Score += 500;
 }

@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------
-// Der ausfahrbare Mini Drachen
+// The Retractable Mini Dragon
 //
 // Siehe Turrican 2 =)
 // --------------------------------------------------------------------------------------
@@ -8,7 +8,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerMiniDragon::GegnerMiniDragon(int Wert1, int Wert2, bool Light) :
@@ -23,7 +23,7 @@ GegnerMiniDragon::GegnerMiniDragon(int Wert1, int Wert2, bool Light) :
     Value2 = Wert2;
     OwnDraw = true;
 
-    // Vom Drache abgeworfen?
+    // Dropped from the dragon?
     if (Value2 == 99) {
         ySpeed = -(13.0f + static_cast<float>(GetRandom(4)));
         yAcc = 3.0f;
@@ -43,7 +43,7 @@ GegnerMiniDragon::GegnerMiniDragon(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerMiniDragon::DoDraw() {
@@ -58,7 +58,7 @@ void GegnerMiniDragon::DoDraw() {
                                                yPos - TileEngine.YOffset + static_cast<float>(6 - i) * muly, 4,
                                                0xFFFFFFFF);
 
-    // Kopf
+    // Head
     if (mirrored)
         BlickRichtung = DirectionEnum::LINKS;
     else
@@ -97,7 +97,7 @@ void GegnerMiniDragon::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerMiniDragon::DoKI() {
@@ -107,7 +107,7 @@ void GegnerMiniDragon::DoKI() {
     if ((blockl & BLOCKWERT_WAND && xSpeed < 0.0f) || (blockr & BLOCKWERT_WAND && xSpeed > 0.0f))
         xSpeed *= -1;
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
         case GEGNER::FALLEN: {
             SimpleAnimation();
@@ -115,7 +115,7 @@ void GegnerMiniDragon::DoKI() {
             if (ySpeed > 40.0f)
                 ySpeed = 40.0f;
 
-            // Am Boden angekommen?
+            // Arriving on the ground?
             blocku = TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]);
             if (blocku & BLOCKWERT_WAND) {
                 xSpeed = 0.0f;
@@ -127,7 +127,7 @@ void GegnerMiniDragon::DoKI() {
                 AnimEnde = 0;
                 AnimPhase = 0;
 
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(8000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(8000), SOUND::EXPLOSION1);
 
                 // int i = 0;
                 for (int i = 0; i < 10; i++)
@@ -140,12 +140,12 @@ void GegnerMiniDragon::DoKI() {
             }
         } break;
 
-        // Position sichern
+        // Secure position
         case GEGNER::INIT: {
             OldX = xPos;
             OldY = yPos;
 
-            // Spieler nah genug dran?
+            // Players close enough?
             for (int p = 0; p < NUMPLAYERS; p++)
                 if (PlayerAbstandHoriz(&Player[p]) < 300 && PlayerAbstandVert(&Player[p]) < 300) {
                     Handlung = GEGNER::INIT2;
@@ -180,7 +180,7 @@ void GegnerMiniDragon::DoKI() {
                 }
         } break;
 
-        // kurz nach oben "stechen"
+        // "Putting" shortly upwards
         case GEGNER::INIT2: {
             AnimCount -= Timer.sync(1.0f);
             if (AnimCount <= 0.0f) {
@@ -189,7 +189,7 @@ void GegnerMiniDragon::DoKI() {
             }
         } break;
 
-        // auf der stelle wackeln in Höhe des Hurris
+        // On the spot wiggling at the height of Hurrican
         case GEGNER::STEHEN: {
             if (PlayerAbstand() < 600)
                 ShotDelay -= Timer.sync(0.8f);
@@ -202,7 +202,7 @@ void GegnerMiniDragon::DoKI() {
                 else
                     WinkelUebergabe = 1.0f;
 
-                SoundManager.PlayWave(100, 128, 11000 + GetRandom(2000), SOUND::FIREBALL);
+                SoundManager.PlayWave(100, 128, 11000 + SDL_rand(2000), SOUND::FIREBALL);
 
                 WinkelUebergabe = static_cast<float>(90 * Direction::asInt(BlickRichtung));
                 Projectiles.PushProjectile(xPos + static_cast<float>(Direction::asInt(BlickRichtung) * 10), yPos, FIREBALL);
@@ -232,19 +232,19 @@ void GegnerMiniDragon::DoKI() {
 
         } break;
 
-        // Glieder explodieren der Reihe nach
+        // The limbs explode in turn
         case GEGNER::EXPLODIEREN: {
             Energy = 100.0f;
             Destroyable = false;
             ShotDelay -= Timer.sync(1.0f);
 
-            // Ein Segment explodieren lassen
+            // Exploding a segment
             if (ShotDelay < 0.0f) {
 
                 float muly = (OldY - yPos) / 6.0f;
                 float mulx = (OldX - xPos) / 6.0f;
 
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(8000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(8000), SOUND::EXPLOSION1);
                 PartikelSystem.PushPartikel(xPos + (6 - Segments) * mulx, yPos + (6 - Segments) * muly,
                                             EXPLOSION_MEDIUM2);
 
@@ -280,18 +280,18 @@ void GegnerMiniDragon::DoKI() {
         xAcc = 0.0f;
         yAcc = 0.0f;
 
-        SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION3);
+        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION3);
         PartikelSystem.PushPartikel(xPos - 26.0f, yPos - 22.0f, EXPLOSION_BIG);
     }
 
-    // Spieler berührt ?
+    // Touching the player?
     //
     if (Handlung != GEGNER::EXPLODIEREN)
         TestDamagePlayers(Timer.sync(4.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Drache explodiert
+// Dragon Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerMiniDragon::GegnerExplode() {

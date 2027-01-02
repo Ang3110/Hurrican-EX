@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die fette Rakete
+// The large Rocket
 //
-// fliegt im Flugsack Level von unten nach oben rauf
+// flies up in the flight drone level from bottom to top
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_BigRocket.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerBigRocket::GegnerBigRocket(int Wert1, int Wert2, bool Light) {
@@ -26,19 +26,19 @@ GegnerBigRocket::GegnerBigRocket(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerBigRocket::DoDraw() {
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                            yPos - TileEngine.YOffset, AnimPhase, 0xFFFFFFFF);
 
-    // Noch warten?
+    // Still waiting?
     //
     if (Handlung == GEGNER::STEHEN)
         return;
 
-    // Im Flug noch den Schweif anzeigen
+    // In flight still show the tail
     //
     if (options_Detail >= DETAIL_HIGH) {
         for (auto color : {0xCCFFFFFF, 0xCCAAAA00, 0xCCAA0000})
@@ -48,14 +48,14 @@ void GegnerBigRocket::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerBigRocket::DoKI() {
     SimpleAnimation();
 
     switch (Handlung) {
-        // Rakete wird "aktiviert" (unter den Hurri gesetzt, damit sie von unten nach oben fliegen kann)
+        // Rocket is "activated" (put under the Hurrican so it can fly from bottom to top)
         case GEGNER::STEHEN: {
             Handlung = GEGNER::FALLEN;
             yPos += RENDERHEIGHT + 300.0f;
@@ -64,7 +64,7 @@ void GegnerBigRocket::DoKI() {
             Value2 = static_cast<int>(xPos);
         } break;
 
-        // Rakete fliegt
+        // Rocket flies
         case GEGNER::FALLEN: {
             xPos = static_cast<float>(Value2) + ((static_cast<int>(yPos) % 14) / 7);
 
@@ -81,7 +81,7 @@ void GegnerBigRocket::DoKI() {
 
             blocko = TileEngine.BlockOben(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]);
 
-            // ausserhalb des Screens? Dann verschwinden lassen
+            // Outside the screen? Then disappear
             if (yPos + 350.0f < TileEngine.YOffset || blocko & BLOCKWERT_WAND)
                 Energy = 0.0f;
 
@@ -91,16 +91,16 @@ void GegnerBigRocket::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler die Rakete berührt hat
+    // Test whether the player has touched the rocket
     TestDamagePlayers(30.0f, true);
 }
 
 // --------------------------------------------------------------------------------------
-// BigRocket explodiert
+// BigRocket Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerBigRocket::GegnerExplode() {
-    // Nur explodieren lassen, wenn Rakete zu sehen ist
+    // Explode only when the rocket is seen
     //
     if (!(yPos + 350.0f < TileEngine.YOffset)) {
         ShakeAtCenter(5.0f);

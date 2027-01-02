@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Super-Mario Pflanze
+// The Super Mario Plant
 //
-// Spuckt Feuerbälle, wenn der Spieler in der Nähe ist
+// Spitting fireballs when the player is nearby
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Pflanze.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerPflanze::GegnerPflanze(int Wert1, int Wert2, bool Light) {
@@ -24,19 +24,19 @@ GegnerPflanze::GegnerPflanze(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerPflanze::DoKI() {
-    // Animieren
+    // Animate
     //
-    AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;  // Dann wieder auf Null setzen
-        AnimPhase++;    // Und nächste Animationsphase
+        AnimCount = 0;  // Reset the counter
+        AnimPhase++;    // Advance to the next animation frame
 
-        if (AnimPhase == 14)  // Schuss abgeben
+        if (AnimPhase == 14)  // Delivering projectile
         {
             if (BlickRichtung == DirectionEnum::RECHTS)
                 Projectiles.PushProjectile(xPos + 84.0f, yPos + 16.0f, PFLANZESHOT, pAim);
@@ -44,9 +44,9 @@ void GegnerPflanze::DoKI() {
                 Projectiles.PushProjectile(xPos + 12.0f, yPos + 16.0f, PFLANZESHOT, pAim);
         }
 
-        if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+        if (AnimPhase >= AnimEnde)  // Has the animation finished?
         {
-            // Schiessen ?
+            // Fire now?
             //
             if (RunningTutorial == false && (PlayerAbstand() < 300 || GetRandom(2) == 0)) {
                 Handlung = GEGNER::SCHIESSEN;
@@ -55,7 +55,7 @@ void GegnerPflanze::DoKI() {
                 AnimPhase = 9;
             }
 
-            // oder normal wippen
+            // Or normal tapping
             //
             else {
                 Handlung = GEGNER::LAUFEN;
@@ -66,7 +66,7 @@ void GegnerPflanze::DoKI() {
         }
     }
 
-    // In Richtung Spieler kucken
+    // Towards the player
     //
     if (pAim->xpos + 35 < xPos + 55)
         BlickRichtung = DirectionEnum::LINKS;
@@ -74,30 +74,30 @@ void GegnerPflanze::DoKI() {
         BlickRichtung = DirectionEnum::RECHTS;
 #if 0
     switch (Handlung) {
-        // Nur rumwackeln
+        // Wiggles only
         //
         case GEGNER::LAUFEN:
             break;
     }
 #endif
-    // Testen, ob der Spieler die Pflanze berührt hat
+    // Test whether the player has touched the plant
     //
     TestDamagePlayers(Timer.sync(1.5f));
 }
 
 // --------------------------------------------------------------------------------------
-// Pflanze explodiert
+// The plant exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerPflanze::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
     for (int i = 0; i < 5; i++)
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(50)),
                                     yPos + static_cast<float>(GetRandom(40)), EXPLOSION_GREEN);
 
     for (int i = 0; i < 30; i++)
-        // Blätter erzeugen
+        // Leaves are produced
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(100)),
                                     yPos + 10.0f + static_cast<float>(GetRandom(50)), BLATT);
 

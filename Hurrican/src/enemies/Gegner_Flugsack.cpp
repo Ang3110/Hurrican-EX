@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der fliegende Fettsack
+// The Flying large Bag
 //
-// Fliegt rum, ist fett und ballert auf den Hurri
+// Flying around, is large and balls on the hurri
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Flugsack.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFlugsack::GegnerFlugsack(int Wert1, int Wert2, bool Light) {
@@ -32,15 +32,15 @@ GegnerFlugsack::GegnerFlugsack(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFlugsack::DoKI() {
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Normal fliegen und dabei ab und zu schiessen
+        case GEGNER::LAUFEN:  // Fly normally and shoot every now and then
         {
             if (pAim->xpos + 45 < xPos + GegnerRect[GegnerArt].left)
                 BlickRichtung = DirectionEnum::LINKS;
@@ -48,7 +48,7 @@ void GegnerFlugsack::DoKI() {
             if (pAim->xpos + 45 > xPos + GegnerRect[GegnerArt].right)
                 BlickRichtung = DirectionEnum::RECHTS;
 
-            // umherfliegen
+            // Flying around
             if (ySpeed > 6.0f)
                 yAcc = -2.0f;
             if (ySpeed < -6.0f)
@@ -58,7 +58,7 @@ void GegnerFlugsack::DoKI() {
             if (xSpeed < -5.0f)
                 xAcc = 2.0f;
 
-            // Spieler verfolgen
+            // Follow the player
             if (pAim->xpos + 45 < xPos + 40 && !(blockl & BLOCKWERT_WAND))
                 xPos -= Timer.sync(4.0f);
             if (pAim->xpos + 45 > xPos + 40 && !(blockr & BLOCKWERT_WAND))
@@ -77,7 +77,7 @@ void GegnerFlugsack::DoKI() {
             if (blockr & BLOCKWERT_WAND || blockr & BLOCKWERT_GEGNERWAND)
                 xSpeed = -4.0f;
 
-            // Rauch ausgeben
+            // Smoke issuing
             SmokeCount -= Timer.sync(1.0f);
             if (SmokeCount < 0.0f) {
                 SmokeCount += 0.1f;
@@ -88,7 +88,7 @@ void GegnerFlugsack::DoKI() {
                     PartikelSystem.PushPartikel(xPos, yPos + 50.0f, FLUGSACKSMOKE);
             }
 
-            // Bei bestimmten Mindestabstand schiessen lassen
+            // Shooting at a certain minimum distance
             if (PlayerAbstand() <= 400 && ((BlickRichtung == DirectionEnum::LINKS && pAim->xpos + 45 <= xPos) ||
                                            (BlickRichtung == DirectionEnum::RECHTS && pAim->xpos - 45 >= xPos))) {
                 ShotCount -= Timer.sync(1.0f);
@@ -113,18 +113,18 @@ void GegnerFlugsack::DoKI() {
             }
         } break;
 
-        // Sack stürzt ab
+        // The sack falls
         case GEGNER::FALLEN: {
-            // An die Wand gekracht ?
+            // Hit a wall?
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND ||
                 blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)
                 Energy = 0.0f;
 
-            // Grenze der Fallgeschwindigkeit
+            // Maximum falling speed
             if (ySpeed > 35.0f)
                 yAcc = 0.0f;
 
-            // FlugSack rauchen lassen
+            // Smoking a flight drone
             if (AnimCount == 0.0f) {
                 PartikelSystem.PushPartikel(xPos + 20.0f + static_cast<float>(GetRandom(40)),
                                             yPos + 20.0f + static_cast<float>(GetRandom(30)), SMOKE);
@@ -133,7 +133,7 @@ void GegnerFlugsack::DoKI() {
             if (PlayerAbstand() <= 600 && AnimCount == 0.0f && AnimPhase % 2 == 0 && GetRandom(2) == 0) {
                 PartikelSystem.PushPartikel(xPos - 30.0f + static_cast<float>(GetRandom(80)),
                                             yPos - 30.0f + static_cast<float>(GetRandom(70)), EXPLOSION_MEDIUM2);
-                SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::EXPLOSION1);
             }
         } break;
 
@@ -141,7 +141,7 @@ void GegnerFlugsack::DoKI() {
             break;
     }  // switch
 
-    // Soviel Energie verloren, dass der Spacko abstürzt ?
+    // So much energy lost that the Spacko crashes?
     if (Energy <= 0.0f && Handlung != GEGNER::FALLEN) {
         Handlung = GEGNER::FALLEN;
         Energy = 40.0f;
@@ -159,13 +159,13 @@ void GegnerFlugsack::DoKI() {
             xSpeed = 0.0f;
     }
 
-    // Testen, ob der Spieler den Sack berührt hat
+    // Check for contact with the player
     if (Handlung != GEGNER::FALLEN)
         TestDamagePlayers(Timer.sync(4.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerFlugsack::GegnerExplode() {
@@ -177,7 +177,7 @@ void GegnerFlugsack::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + 20.0f + static_cast<float>(GetRandom(40)),
                                     yPos + 20.0f + static_cast<float>(GetRandom(30)), SPLITTER);
 
-    SoundManager.PlayWave(75, 128, 11025 + GetRandom(2000), SOUND::EXPLOSION4);  // Sound ausgeben
+    SoundManager.PlayWave(75, 128, 11025 + SDL_rand(2000), SOUND::EXPLOSION4);  // Play the sound
 
     Player[0].Score += 225;
 }

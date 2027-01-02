@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Das Kettenglied
+// The chain link
 //
-// hängt zb. an dem Rollmops
+// hangs, for example, on the rollermop
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Kettenglied.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerKettenglied::GegnerKettenglied(int Wert1, int Wert2, bool Light) {
@@ -24,9 +24,9 @@ GegnerKettenglied::GegnerKettenglied(int Wert1, int Wert2, bool Light) {
 }
 
 void GegnerKettenglied::DoDraw() {
-    // rendern
+    // Render
     //
-    // Gegner getroffen? Dann nochmal in weiss aufleuchten lassen
+    // Encounter hit? Then light up again in white
     int Wert = 255 - static_cast<int>(DamageTaken);
 
     D3DCOLOR Color;
@@ -47,16 +47,16 @@ void GegnerKettenglied::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerKettenglied::DoKI() {
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
-        // Stein wartet bis der Spieler darüber läuft
+        // Stone waits until the player runs over it
         case GEGNER::STEHEN: {
-            // Schaden genommen? Dann diesen Schaden dem Parent zufügen
+            // Damaged? then do this damage to the parent
             if (Energy < 1000.0f) {
                 if (pParent->AnimCount <= 0.0f) {
                     pParent->AnimCount = 0.1f;
@@ -67,7 +67,7 @@ void GegnerKettenglied::DoKI() {
             }
         } break;
 
-        // Kettenglied fliegt los
+        // Chain link flies
         case GEGNER::SPECIAL: {
             AnimCount = static_cast<float>(GetRandom(360));
 
@@ -110,7 +110,7 @@ void GegnerKettenglied::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerKettenglied::GegnerExplode() {}

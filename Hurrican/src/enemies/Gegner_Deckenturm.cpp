@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Der Geschützturm an der Decke
+// The turret on the ceiling
 //
-// Hängt geschlossen und unverwundbar an der Decke, und öffnet sich,
-// sobald der Spieler in Reichweite kommt und schiesst dann in die Richtung des Spielers
+// Hangs closed and invulnerable on the ceiling, and opens as soon as the player comes within range and
+// then shoots in the direction of the player
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Deckenturm.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerDeckenturm::GegnerDeckenturm(int Wert1, int Wert2, bool Light) {
@@ -25,7 +25,7 @@ GegnerDeckenturm::GegnerDeckenturm(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerDeckenturm::DoKI() {
@@ -33,16 +33,16 @@ void GegnerDeckenturm::DoKI() {
 
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::UNVERWUNDBAR:  // Kanone hängt an der Decke und wartet
-                                   // bis der Spieler in seine Reichweite kommt
+        case GEGNER::UNVERWUNDBAR:  // Cannon hangs on the ceiling and waits
+                                   // Until the player comes within his reach
         {
-            DamageTaken = 0.0f;               // Auch nicht rot leuchten
-            Destroyable = false;              // Gegner wird unverwundbar
-            if (PlayerAbstand() <= Value2 &&  // Spieler in Sichtweite ? Dann aufmachen
+            DamageTaken = 0.0f;               // Also not red light
+            Destroyable = false;              // Enemy becomes invulnerable
+            if (PlayerAbstand() <= Value2 &&  // Players in sight? then open
                 pAim->ypos + 70 >= yPos) {
-                Destroyable = true;  // Gegner wird verwundbar
+                Destroyable = true;  // Enemies become vulnerable
                 Handlung = GEGNER::OEFFNEN;
                 AnimPhase = 1;
                 AnimStart = 0;
@@ -52,7 +52,7 @@ void GegnerDeckenturm::DoKI() {
         } break;
 
         case GEGNER::OEFFNEN: {
-            if (AnimPhase == AnimStart)  // Fertig mit öffnen ?
+            if (AnimPhase == AnimStart)  // Finished with opening?
             {
                 Handlung = GEGNER::VERFOLGEN;
                 AnimPhase = 10;
@@ -64,7 +64,7 @@ void GegnerDeckenturm::DoKI() {
         } break;
 
         case GEGNER::SCHLIESSEN: {
-            if (AnimPhase == AnimStart)  // Fertig mit schliessen ?
+            if (AnimPhase == AnimStart)  // Finished with closing?
             {
                 Handlung = GEGNER::UNVERWUNDBAR;
                 AnimEnde = 0;
@@ -72,12 +72,12 @@ void GegnerDeckenturm::DoKI() {
             }
         } break;
 
-        case GEGNER::VERFOLGEN:  // Auf den Spieler ballern oder ggf
+        case GEGNER::VERFOLGEN:  // The player will be played or, if necessary,
         {
-            // wieder zusammenklappen
-            // Je nach Winkel zum Spieler die Kanone richtig ausrichten
+            // folding back together
+            // Depending on the angle to the player, align the cannon correctly
 
-            // Hypothenuse
+            // Hypotenuse
             float d1 = static_cast<float>(PlayerAbstand());
 
             // Ankathete
@@ -90,13 +90,13 @@ void GegnerDeckenturm::DoKI() {
 
             AnimPhase = static_cast<int>(16.0f - Winkel / 12.0f);
 
-            // Nicht über die Seitengrenze hinausgehen
+            // Do not go beyond the lateral border
             AnimPhase = std::clamp(AnimPhase, 10, 21);
 
             AnimEnde = AnimPhase;
             AnimStart = AnimPhase;
 
-            // Schiessen
+            // Fire
             if (AnimCount == 0.0f) {
                 // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
                 // float w = Winkel * PI / 180.0f;
@@ -106,7 +106,7 @@ void GegnerDeckenturm::DoKI() {
                                            yPos + 5.0f + (cos_deg(Winkel) * 30.0f), SUCHSCHUSS);
             }
 
-            if (PlayerAbstand() > Value2 ||  // Spieler ausserhalb der Sichtweite ? Dann zumachen
+            if (PlayerAbstand() > Value2 ||  // Players out of sight? Then close
                 pAim->ypos + 70 < yPos) {
                 Handlung = GEGNER::SCHLIESSEN;
                 AnimStart = 0;
@@ -123,14 +123,14 @@ void GegnerDeckenturm::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Deckenturm explodiert
+// Ceiling tower exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerDeckenturm::GegnerExplode() {
     // Explosion
     PartikelSystem.PushPartikel(xPos - 10.0f, yPos - 10.0f, EXPLOSION_MEDIUM2);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 200;
 }

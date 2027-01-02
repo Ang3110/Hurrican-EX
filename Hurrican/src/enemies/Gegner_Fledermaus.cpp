@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Fledermaus
+// The bat
 //
-// Hängt an der Decke und fliegt auf den Hurri zu, wenn er in die Nähe kommt,
-// oder wenn sie angeschossen wird
+// Hangs on the ceiling and flies towards the Hurrican when it comes close, or when she is shot
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Fledermaus.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFledermaus::GegnerFledermaus(int Wert1, int Wert2, bool Light) {
@@ -24,14 +23,14 @@ GegnerFledermaus::GegnerFledermaus(int Wert1, int Wert2, bool Light) {
     Value1 = Wert1;
     Value2 = Wert2;
 
-    // gleich losfliegen ? (Beim Cave "Boss" T.R.Schmidt Orgien Quark)
+    // Flying off right away? (Cave "Boss" T.R. Schmidt Orgien Quark)
     //
     if (Value2 == 1)
         Handlung = GEGNER::LAUFEN;
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFledermaus::DoKI() {
@@ -50,29 +49,29 @@ void GegnerFledermaus::DoKI() {
         BlickRichtung = DirectionEnum::RECHTS;
     }
 
-    // Je nach Handlung richtig
+    // Correct depending on the action
     switch (Handlung) {
         case GEGNER::STEHEN: {
-            // Hurri in der Nähe oder von einem Schuss getroffen ?
-            // Dann losfliegen
+            // Hurrican hit near or by a projectile?
+            // Then fly away.
             //
             if ((PlayerAbstandHoriz() < 240 && pAim->ypos > yPos) || DamageTaken > 0)
                 Handlung = GEGNER::LAUFEN;
         } break;
 
-        case GEGNER::LAUFEN:  // Warten bis der Spieler nahe genug rankommt
+        case GEGNER::LAUFEN:  // Wait until the player gets close enough
         {
             AnimSpeed = 0.5f;
             AnimEnde = 14;
             AnimStart = 0;
-            Value1 = static_cast<int>(pAim->xpos) + GetRandom(80) - 30;   // Flugziel zufällig in Richtung Spieler
-            Value2 = static_cast<int>(pAim->ypos) - 50 + GetRandom(100);  // setzen mit etwas Variation
+            Value1 = static_cast<int>(pAim->xpos) + GetRandom(80) - 30;   // Pick a random destination toward the player
+            Value2 = static_cast<int>(pAim->ypos) - 50 + GetRandom(100);  // with a small random offset
             Handlung = GEGNER::VERFOLGEN;
         } break;
 
-        case GEGNER::VERFOLGEN:  // Mücke verfolgt den Spieler
+        case GEGNER::VERFOLGEN:  // Mosquitoes chasing the player
         {
-            // Punkt links
+            // Point left
             if (Value1 < xPos) {
                 if (!(blockl & BLOCKWERT_WAND)) {
                     xAcc = -3.0;
@@ -80,7 +79,7 @@ void GegnerFledermaus::DoKI() {
                 }
             }
 
-            // Punkt rechts
+            // Point right
             if (Value1 > xPos) {
                 if (!(blockr & BLOCKWERT_WAND)) {
                     xAcc = 3.0;
@@ -88,7 +87,7 @@ void GegnerFledermaus::DoKI() {
                 }
             }
 
-            // Punkt oben
+            // Point above
             if (Value2 < yPos) {
                 if (!(blocko & BLOCKWERT_WAND))
                     yAcc = -3.0;
@@ -96,7 +95,7 @@ void GegnerFledermaus::DoKI() {
                     ySpeed = 20;
             }
 
-            // Punkt unterhalb
+            // Point below
             if (Value2 > yPos) {
                 if (!(blocku & BLOCKWERT_WAND))
                     yAcc = 3.0;
@@ -112,12 +111,12 @@ void GegnerFledermaus::DoKI() {
             int dx = abs(static_cast<int>(xPos - Value1));
             int dy = abs(static_cast<int>(yPos - Value2));
 
-            // Punkt erreicht oder Abstand zu groß ? Dann neues Ziel setzen
+            // Point reached or distance too large? then set new goal
             //
             if (PlayerAbstand() > 300 || (dx * dx + dy * dy) < 20 * 20)
                 Handlung = GEGNER::LAUFEN;
 
-            // An die Wand gekommen ? Dann auch neues Ziel setzen
+            // Come to the wall? Then also set a new goal
             //
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND ||
                 blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM) {
@@ -125,7 +124,7 @@ void GegnerFledermaus::DoKI() {
                 AnimPhase = 0;
             }
 
-            // Wieder an der Decke?
+            // Back on the ceiling?
             //
             static float DeckenCount = 0.0f;
 
@@ -147,12 +146,12 @@ void GegnerFledermaus::DoKI() {
         } break;
     }
 
-    // Spieler berührt ?
+    // Touching the player?
     TestDamagePlayers(Timer.sync(4.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Fledermaus explodiert
+// Bat Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerFledermaus::GegnerExplode() {
@@ -162,7 +161,7 @@ void GegnerFledermaus::GegnerExplode() {
 
     PartikelSystem.PushPartikel(xPos - 5.0f, yPos - 5.0f, EXPLOSION_MEDIUM2);
 
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
     Player[0].Score += 100;
 }

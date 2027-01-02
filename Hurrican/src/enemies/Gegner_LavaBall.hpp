@@ -12,11 +12,11 @@ class GegnerLavaBall : public GegnerClass {
 
   public:
     GegnerLavaBall(int Wert1,
-                   int Wert2,  // Konstruktor
+                   int Wert2,  // Constructor
                    bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
-    void DoDraw() override;         // Eigene Drawroutine
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
+    void DoDraw() override;         // Own Drawroutine
 };
 
 #endif

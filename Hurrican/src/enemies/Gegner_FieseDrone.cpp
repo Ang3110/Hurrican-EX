@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die kleine Drone
+// The Little Drone
 //
-// Umkreist den Spieler und Ballert auf ihn
+// Surrounds the player and Ballert on him
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_FieseDrone.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFieseDrone::GegnerFieseDrone(int Wert1, int Wert2, bool Light) {
@@ -28,29 +28,29 @@ GegnerFieseDrone::GegnerFieseDrone(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFieseDrone::DoKI() {
     static int flamex = 0;
 
-    // Animieren
+    // Animate
     //
-    AnimCount += Timer.getSpeedFactor();  // Animationscounter weiterzählen
+    AnimCount += Timer.getSpeedFactor();  // Advance the animation timer
     if (Handlung == GEGNER::LAUFEN) {
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                AnimPhase = AnimStart;  // Restart the animation
         }
     } else if (Handlung == GEGNER::DREHEN) {
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;             // Dann wieder auf Null setzen
-            AnimPhase++;               // Und nächste Animationsphase
-            if (AnimPhase > AnimEnde)  // Animation von zu Ende	?
+            AnimCount = 0;             // Reset the counter
+            AnimPhase++;               // Advance to the next animation frame
+            if (AnimPhase > AnimEnde)  // Has the animation finished?
             {
                 AnimCount = 0.0f;
                 Handlung = GEGNER::DREHEN2;
@@ -60,13 +60,13 @@ void GegnerFieseDrone::DoKI() {
             }
         }
     } else if (Handlung == GEGNER::DREHEN2) {
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;        // Dann wieder auf Null setzen
-            AnimPhase--;          // Und nächste Animationsphase
-            if (AnimPhase <= 13)  // Animation von zu Ende	?
+            AnimCount = 0;        // Reset the counter
+            AnimPhase--;          // Advance to the next animation frame
+            if (AnimPhase <= 13)  // Has the animation finished?
             {
-                AnimPhase = 0;  // Dann wieder von vorne beginnen
+                AnimPhase = 0;  // Restart the animation
                 AnimStart = 0;
                 AnimEnde = 12;
                 Handlung = GEGNER::LAUFEN;
@@ -75,7 +75,7 @@ void GegnerFieseDrone::DoKI() {
         }
     }
 
-    // in Richtung Spieler fliegen
+    // Fly toward the player
     //
     if (xPos + 30.0f < pAim->xpos + 35.0f)
         xAcc = 1.0f;
@@ -120,7 +120,7 @@ void GegnerFieseDrone::DoKI() {
 
             Projectiles.PushProjectile(xPos + 20.0f, yPos + 20.0f, FLUGLASER);
             PartikelSystem.PushPartikel(xPos + 20.0f, yPos + 20.0f, SMOKE);
-            SoundManager.PlayWave(50, 128, 25000 + GetRandom(5000), SOUND::LASERSHOT);
+            SoundManager.PlayWave(50, 128, 25000 + SDL_rand(5000), SOUND::LASERSHOT);
         }
     }
 
@@ -134,7 +134,7 @@ void GegnerFieseDrone::DoKI() {
         xSpeed *= 1.0f;
 
     switch (Handlung) {
-        // In der Luft rumdümpeln
+        // Floundering in the air
         //
         case GEGNER::LAUFEN: {
             if ((xPos + 30.0f < pAim->xpos + 35.0f && BlickRichtung == DirectionEnum::LINKS) ||
@@ -150,7 +150,7 @@ void GegnerFieseDrone::DoKI() {
         } break;
     }
 
-    // Rauch
+    // Smoke
     //
     if (Handlung == GEGNER::LAUFEN) {
         if (BlickRichtung == DirectionEnum::LINKS)
@@ -172,12 +172,12 @@ void GegnerFieseDrone::DoKI() {
         PartikelSystem.PushPartikel(xPos + static_cast<float>(flamex), yPos + 28.0f, SMOKE);
     }
 
-    // Testen, ob der Spieler die Drone berührt hat
+    // Test whether the player has touched the drone
     TestDamagePlayers(Timer.sync(1.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// FieseDrone explodiert
+// FieseDrone Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerFieseDrone::GegnerExplode() {
@@ -188,7 +188,7 @@ void GegnerFieseDrone::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + 10.0f + static_cast<float>(GetRandom(30)),
                                     yPos + 10.0f + static_cast<float>(GetRandom(30)), LASERFUNKE2);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 80;
 }

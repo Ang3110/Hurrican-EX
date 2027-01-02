@@ -1,12 +1,12 @@
 // --------------------------------------------------------------------------------------
-// Der Fiese Walker mit dem Laser
+// The nasty walker with the laser
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_FieserWalker.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFieserWalker::GegnerFieserWalker(int Wert1, int Wert2, bool Light) {
@@ -23,16 +23,16 @@ GegnerFieserWalker::GegnerFieserWalker(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFieserWalker::DoKI() {
     SimpleAnimation();
 
-    // Je nach Handlung anders verhalten
+    // Behavior different depending on the action
     //
     switch (Handlung) {
-        // rumhopsen
+        // Rumhops
         //
         case GEGNER::LAUFEN: {
             if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
@@ -41,7 +41,7 @@ void GegnerFieserWalker::DoKI() {
                 yAcc = 3.0f;
             }
 
-            // nahe genug zum schiessen?
+            // Close enough to shoot?
             //
             if (ShotDelay <= 0.0f && AnimPhase == 3 && PlayerAbstand() < 400 && PlayerAbstandVert() < 150 &&
                 ((BlickRichtung == DirectionEnum::RECHTS && xPos < pAim->xpos) ||
@@ -68,7 +68,7 @@ void GegnerFieserWalker::DoKI() {
                 AnimEnde = 14;
                 xSpeed = 5.0f * Direction::asInt(BlickRichtung);
 
-                SoundManager.PlayWave(100, 128, 10000 + GetRandom(2000), SOUND::LASERSHOT);
+                SoundManager.PlayWave(100, 128, 10000 + SDL_rand(2000), SOUND::LASERSHOT);
 
                 PartikelSystem.PushPartikel(xPos + 10.0f + static_cast<float>(Direction::asInt(BlickRichtung) * 40),
                                             yPos + 6.0f, LASERFLAME);
@@ -95,12 +95,12 @@ void GegnerFieserWalker::DoKI() {
 
     TurnonWall();
 
-    // Spieler berührt den Gegner?
+    // Does the player touch the enemy?
     TestDamagePlayers(Timer.sync(4.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// FieserWalker explodiert
+// FieserWalker Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerFieserWalker::GegnerExplode() {
@@ -113,7 +113,7 @@ void GegnerFieserWalker::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(50)),
                                     yPos + static_cast<float>(GetRandom(50)), SPIDERSPLITTER);
 
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION4);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION4);  // Play the sound
 
     Player[0].Score += 80;
 }

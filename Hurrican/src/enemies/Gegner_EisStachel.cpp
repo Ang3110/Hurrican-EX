@@ -1,7 +1,7 @@
 // --------------------------------------------------------------------------------------
-// Der sich drehende Eisstachel
+// The spinning ice spike
 //
-// Bewegt sich sinusförmig (auf der x-achse) hin und her und dreht sich dabei
+// Moves back and forth sinusoidally (on the x-axis) and rotates
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_EisStachel.hpp"
@@ -10,7 +10,7 @@
 #include <cmath>
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerEisStachel::GegnerEisStachel(float x, float y, int Wert1, int Wert2, bool Light) {
@@ -62,15 +62,15 @@ GegnerEisStachel::GegnerEisStachel(float x, float y, int Wert1, int Wert2, bool 
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerEisStachel::DoKI() {
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Umherdrehen
+        case GEGNER::LAUFEN:  // Turning around
         {
             if (patrolRadius >= 0.0f) {
                 // Keep the authored peak speed and ease through each turnaround.
@@ -92,7 +92,7 @@ void GegnerEisStachel::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// EisStachel explodiert
+// Ice sting explosion
 // --------------------------------------------------------------------------------------
 
 void GegnerEisStachel::GegnerExplode() {}

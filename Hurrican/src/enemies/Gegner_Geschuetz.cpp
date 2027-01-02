@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Geschützturm an der Decke
+// The turret on the ceiling
 //
-// Hängt geschlossen an der Decke, und öffnet sich im Loop, wenn der Spieler in der nähe ist
+// Hangs closed on the ceiling, and opens in the loop when the player is nearby
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Geschuetz.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerGeschuetz::GegnerGeschuetz(int Wert1, int Wert2, bool Light) {
@@ -24,7 +24,7 @@ GegnerGeschuetz::GegnerGeschuetz(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerGeschuetz::DoKI() {
@@ -32,11 +32,11 @@ void GegnerGeschuetz::DoKI() {
 
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        // Kanone hängt an der Decke und wartet bis der Spieler in seine Reichweite kommt
+        // Cannon hangs on the ceiling and waits until the player comes into his range
         case GEGNER::STEHEN: {
-            // Spieler in Sichtweite ? Dann aufmachen
+            // Players in sight? then open
             if (pAim->ypos + 70 >= yPos && PlayerAbstandHoriz() < 400 && PlayerAbstandVert() < 400) {
                 Handlung = GEGNER::SCHIESSEN;
                 AnimPhase = 1;
@@ -47,7 +47,7 @@ void GegnerGeschuetz::DoKI() {
         } break;
 
         case GEGNER::SCHIESSEN: {
-            // Schuss abgeben?
+            // Give up the projectile?
             if (AnimPhase == AnimStart) {
                 Projectiles.PushProjectile(xPos + 27.0f, yPos + 36.0f, KRABBLERLASER1);
                 SoundManager.PlayWave3D(static_cast<int>(xPos + 30.0f), static_cast<int>(yPos + 30.0f), 44000,
@@ -59,7 +59,7 @@ void GegnerGeschuetz::DoKI() {
         } break;
 
         case GEGNER::SCHLIESSEN: {
-            // ganz geschlossen?
+            // Quite closed?
             if (AnimPhase == AnimStart) {
                 Handlung = GEGNER::STEHEN;
                 AnimEnde = 0;
@@ -76,7 +76,7 @@ void GegnerGeschuetz::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Geschuetz explodiert
+// Geshuetz exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerGeschuetz::GegnerExplode() {
@@ -89,7 +89,7 @@ void GegnerGeschuetz::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + 10.0f + static_cast<float>(GetRandom(40)),
                                     yPos + static_cast<float>(GetRandom(40)), LONGFUNKE);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 200;
 }

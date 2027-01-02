@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Kletter Spinne
+// The Climbing Spider
 //
-// Klettert hinten an der Wand rum und dreht sich in Richtung Hurri
+// Climbs around the back of the wall and turns towards Hurrican
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Climber.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerClimber::GegnerClimber(int Wert1, int Wert2, bool Light) {
@@ -26,7 +26,7 @@ GegnerClimber::GegnerClimber(int Wert1, int Wert2, bool Light) {
     shotdelay = 10.0f;
     OwnDraw = true;
 
-    // Aus der Spinnenmaschine? Dann anfangs per Zufall drehen
+    // From the spinning machine? Then, at first, shoot by chance
     if (Wert1 == 99) {
         rot = static_cast<float>((360 + GetRandom(50) - 50) % 360);
     }
@@ -35,11 +35,11 @@ GegnerClimber::GegnerClimber(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerClimber::DoDraw() {
-    // Spinne rendern
+    // Spider rendering
     //
     pGegnerGrafix[GegnerArt]->RenderSpriteRotated(xPos - TileEngine.XOffset,
                                                   yPos - TileEngine.YOffset, rot, AnimPhase,
@@ -47,26 +47,26 @@ void GegnerClimber::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerClimber::DoKI() {
     blocku = TileEngine.BlockUntenNormal(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]);
 
-    // Animationscounter weiterzählen
+    // Advance the animation timer
     AnimCount += Timer.getSpeedFactor();
 
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;  // Dann wieder auf Null setzen
+        AnimCount = 0;  // Reset the counter
 
         if (Handlung == GEGNER::LAUFEN) {
-            AnimPhase--;                 // Und nächste Animationsphase
-            if (AnimPhase <= AnimStart)  // Animation von zu Ende	?
-                AnimPhase = AnimEnde;    // Dann wieder von vorne beginnen
+            AnimPhase--;                 // Advance to the next animation frame
+            if (AnimPhase <= AnimStart)  // Has the animation finished?
+                AnimPhase = AnimEnde;    // Restart the animation
         } else if (Handlung == GEGNER::SCHIESSEN) {
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende? Dann wieder laufen
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Animation from the end? Then run again
             {
                 Handlung = GEGNER::LAUFEN;
                 AnimPhase = 3;
@@ -74,20 +74,20 @@ void GegnerClimber::DoKI() {
                 AnimEnde = 13;
             }
         }
-    }  // animieren
+    }  // Animate
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        // Gegner zu Beginn einmalig auf Spieler ausrichten, falls nicht Value1 auf 99 steht
+        // Target enemies at the beginning once on players if value1 is not 99
         //
         case GEGNER::INIT: {
             if (Value1 != 99) {
 
-                // Abstände berechnen
+                // Compute the distances
                 float dx = (xPos + 25.0f) - (pAim->xpos + 35.0f);
                 float dy = (yPos + 18.0f) - (pAim->ypos + 20.0f);
 
-                // Division durch Null verhinden
+                // Prevent division by zero
                 if (dy == 0.0f)
                     dy = 0.01f;
 
@@ -118,14 +118,14 @@ void GegnerClimber::DoKI() {
         } break;
 
         case GEGNER::LAUFEN: {
-            // Gegner auf Spieler ausrichten
+            // Turn the enemy toward the player
             //
 
-            // Abstände berechnen
+            // Compute the distances
             float dx = (xPos + 25.0f) - (pAim->xpos + 35.0f);
             float dy = (yPos + 18.0f) - (pAim->ypos + 40.0f);
 
-            // Division durch Null verhinden
+            // Prevent division by zero
             if (dy == 0.0f)
                 dy = 0.01f;
 
@@ -148,13 +148,13 @@ void GegnerClimber::DoKI() {
 
             winkel = 360.0f - winkel;
 
-            // Spinne aus der Spinnenmaschine erst ein stück nach rechts laufen lassen
+            // Let the spider from the spinning machine run a bit to the right
             if (Value1 == 99) {
                 if (xPos - TileEngine.XOffset < 250.0f && winkel > 75.0f)
                     winkel = 75.0f;
             }
 
-            // Spinne rotieren
+            // Spider rotating
             //
             float inc = rotspeed;
             if (PlayerAbstand() > 150)
@@ -162,7 +162,7 @@ void GegnerClimber::DoKI() {
             if (PlayerAbstand() > 250)
                 inc = rotspeed * 3.0f;
 
-            // An der Wand schneller rotieren
+            // Rotate faster on the wall
             if (blocko & BLOCKWERT_WAND || blocku & BLOCKWERT_WAND || blockl & BLOCKWERT_WAND ||
                 blockr & BLOCKWERT_WAND)
                 inc *= 5.0f;
@@ -172,11 +172,11 @@ void GegnerClimber::DoKI() {
             if (rot > winkel)
                 rot -= Timer.sync(inc);
 
-            // Direkt in Richtung Spieler kucken?
+            // Go straight to the player?
             if (PlayerAbstand() > 300 && Value1 != 99)
                 rot = winkel;
 
-            // Spieler entsprechend verfolgen
+            // Track players accordingly
             //
             if (PlayerAbstand() < 1000)
 
@@ -191,7 +191,7 @@ void GegnerClimber::DoKI() {
                 ySpeed = 0;
             }
 
-            // An der Wand anhalten rotieren
+            // Stopping on the wall
             if (xSpeed < 0.0f && (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND))
                 xSpeed = 0.0f;
 
@@ -206,8 +206,8 @@ void GegnerClimber::DoKI() {
 
             shotdelay -= Timer.sync(1.0f);
 
-            // Schusscounter unten und Blickwinkel in Richtung Spieler ?
-            // Dann schiessen
+            // Projectile counter below and viewing angle towards the player?
+            // Then shoot
             if (shotdelay < 0.0f && Value1 != 99 && abs(static_cast<int>(winkel - rot)) < 10 && PlayerAbstand() < 350) {
                 shotdelay = static_cast<float>(GetRandom(10) + 10);
                 Handlung = GEGNER::SCHIESSEN;
@@ -218,7 +218,7 @@ void GegnerClimber::DoKI() {
                 ySpeed = 0.0f;
 
                 Projectiles.PushProjectile(xPos + 21.0f, yPos + 13.0f, SUCHSCHUSS);
-                SoundManager.PlayWave(100, 128, 15000 + GetRandom(2000), SOUND::CANON);
+                SoundManager.PlayWave(100, 128, 15000 + SDL_rand(2000), SOUND::CANON);
             }
         } break;
 
@@ -227,7 +227,7 @@ void GegnerClimber::DoKI() {
 
             clampAngle(rot);
 
-            // An Wand gestossen ?
+            // Bumbling on the wall?
             //
             if (blocko & BLOCKWERT_WAND || blocku & BLOCKWERT_WAND || blockl & BLOCKWERT_WAND ||
                 blockr & BLOCKWERT_WAND)
@@ -243,13 +243,13 @@ void GegnerClimber::DoKI() {
         } break;
     }
 
-    // Spieler berührt ?
+    // Touching the player?
     //
     if (Handlung != GEGNER::FALLEN)
         TestDamagePlayers(Timer.sync(4.0f));
 
-    // Spinne abgeknallt ?
-    // Dann Explosion erzeugen und Spinne lossegeln lassen ;)
+    // The spider is cracked?
+    // Then create explosion and let spider sail out ;
     //
     if (Energy <= 0.0f && Handlung != GEGNER::FALLEN) {
         Energy = 100.0f;
@@ -257,16 +257,16 @@ void GegnerClimber::DoKI() {
         xSpeed = static_cast<float>(GetRandom(15)) - 7.0f, ySpeed = -static_cast<float>(GetRandom(8)) - 8.0f;
         yAcc = 3.0f;
 
-        // Drehspeed beim Runterfallen setzen
+        // Set rotational speed when falling down
         //
         Value2 = GetRandom(20) + 20;
 
-        // evtl negativ (andere Richtung drehen)
+        // possibly negative (turning the other direction)
         //
         if (GetRandom(2) == 0)
             Value2 *= -1;
 
-        SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
         PartikelSystem.PushPartikel(xPos + 5.0f, yPos, EXPLOSION_MEDIUM2);
 
         shotdelay = 1.0f;
@@ -274,11 +274,11 @@ void GegnerClimber::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Climber explodiert
+// Climber Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerClimber::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
     PartikelSystem.PushPartikel(xPos + 5.0f, yPos, EXPLOSION_MEDIUM2);
 
     for (int i = 0; i < 10; i++) {

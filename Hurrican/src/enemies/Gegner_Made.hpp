@@ -10,11 +10,11 @@ class GegnerMade : public GegnerClass {
 
   public:
     GegnerMade(int Wert1,
-               int Wert2,  // Konstruktor
+               int Wert2,  // Constructor
                bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner KI bewegen
-    void DoDraw() override;         // eigene draw routine
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Move enemies individually with their AI
+    void DoDraw() override;         // Own draw routine
 };
 
 #endif

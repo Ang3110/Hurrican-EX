@@ -1,30 +1,29 @@
 // --------------------------------------------------------------------------------------
-// Die grosse Stachelkugel
+// The large spiked ball
 //
-// Hüpft nur im Gang entlang
-// Je nachdem wie hoch sie im Editor über dem Boden gesetzt wurde springt sie auch
-// später umher. Springt zu Beginn in eine zufällige Richtung links/rechts
-// Wird sie zerstört, zerteil sie sich in 2 kleinere Kugeln
+// Just jumping in the aisle
+// Depending on how high it was placed above the ground in the editor, it will also jump around later.
+// If it is destroyed, it is divided into 2 smaller balls
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_KugelGross.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerKugelGross::GegnerKugelGross(int Wert1, int Wert2, bool Light) {
     Handlung = GEGNER::LAUFEN;
     Energy = 40;
     BlickRichtung = DirectionEnum::LINKS;
-    yAcc = 5.0f;                                         // Fallen lassen
+    yAcc = 5.0f;                                         // Dropping
     Value1 = Wert1;
     Value2 = Wert2;
-    if (Value1 != 0)  // ggf vorgegebene Speed benutzen
+    if (Value1 != 0)  // Use predefined speed if applicable
         xSpeed = static_cast<float>(Value1);
     else
-        xSpeed = (GetRandom(2) == 0) ? -8.0f : 8.0f;  // x-Richtung zu Beginn Zufall
+        xSpeed = (GetRandom(2) == 0) ? -8.0f : 8.0f;  // x-direction at the beginning random
     AnimSpeed = 0.3f;
     AnimStart = 0;
     AnimEnde = 19;
@@ -33,57 +32,57 @@ GegnerKugelGross::GegnerKugelGross(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerKugelGross::DoKI() {
     BlickRichtung = DirectionEnum::LINKS;
-    AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;  // Dann wieder auf Null setzen
+        AnimCount = 0;  // Reset the counter
 
-        // Vorwärts oder rückwärts animieren, je nachdem, in welche Richtung die Kugel gerade fliegt
+        // Animate forwards or backwards, depending on which direction the ball is flying
         //
         if (xSpeed > 0.0f) {
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                AnimPhase = AnimStart;  // Restart the animation
         } else {
-            AnimPhase--;                // Und vorherige Animationsphase
-            if (AnimPhase < AnimStart)  // Animation von zu Ende	?
-                AnimPhase = AnimEnde;   // Dann wieder von hinten her beginnen
+            AnimPhase--;                // Go back one animation frame
+            if (AnimPhase < AnimStart)  // Has the animation finished?
+                AnimPhase = AnimEnde;   // Restart from the last frame
         }
-    }  // animieren
+    }  // Animate
 
-    // Grenze für y-Bewegung setzen
+    // Setting the limit for y-movement
     //
     if (ySpeed > 20.0f)
         ySpeed = 20.0f;
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Kugel hüpft im Gang rum
+        case GEGNER::LAUFEN:  // Ball bouncing along the corridor
         {
-            // Vertikal abhüpfen
+            // vertically hopping off
             //
-            if ((ySpeed > 0.0f &&  // Boden
+            if ((ySpeed > 0.0f &&  // Floor
                  (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_GEGNERWAND ||
-                  blocku & BLOCKWERT_PLATTFORM)) ||  // Decke
+                  blocku & BLOCKWERT_PLATTFORM)) ||  // Ceiling
                 (ySpeed < 0.0f && (blocko & BLOCKWERT_WAND || blocko & BLOCKWERT_GEGNERWAND))) {
                 ySpeed *= -1.0f;
 
-                // Mindestsprunghöhe setzen
+                // Set minimum jump height
                 //
                 if (ySpeed < 0.0f && ySpeed > -18.0f)
                     ySpeed = -18.0f;
             }
 
-            // Horizontal abhüpfen
+            // Hop horizontally
             //
-            if ((xSpeed < 0.0f &&                                                // Links
-                 (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND)) ||  // Rechts
+            if ((xSpeed < 0.0f &&                                                // Left
+                 (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND)) ||  // Right
                 (xSpeed > 0.0f && (blockr & BLOCKWERT_WAND || blockr & BLOCKWERT_GEGNERWAND)))
                 xSpeed *= -1.0f;
         } break;
@@ -92,24 +91,24 @@ void GegnerKugelGross::DoKI() {
             break;
     }  // switch
 
-    // Berührt die Kugel den Spieler ?
+    // Does the ball touch the player?
     //
     TestDamagePlayers(Timer.sync(6.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Stachelkugel explodiert
+// Spiked ball explosion
 // --------------------------------------------------------------------------------------
 
 void GegnerKugelGross::GegnerExplode() {
-    // Zwei neue Kugeln spawnen
+    // Spawning two new balls
     Gegner.PushGegner(xPos + 12.0f, yPos + 12.0f, KUGELMEDIUM, -8, 0, ChangeLight);
     Gegner.PushGegner(xPos + 12.0f, yPos + 12.0f, KUGELMEDIUM, 8, 0, ChangeLight);
 
     // Explosion
     PartikelSystem.PushPartikel(xPos - 20.0f, yPos - 20.0f, EXPLOSION_BIG);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION4);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION4);  // Play the sound
 
     Player[0].Score += 300;
 }

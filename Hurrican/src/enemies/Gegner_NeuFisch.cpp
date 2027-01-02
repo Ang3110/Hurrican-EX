@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der neue Fisch
+// The New Fish
 //
-// Schwimmt wie der alte Fisch im Wasser, und geht auf den Hurri los
+// Swim like the old fish in the water, and go for the Hurrican
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_NeuFisch.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerNeuFisch::GegnerNeuFisch(int Wert1, int Wert2, bool Light) {
@@ -25,27 +25,27 @@ GegnerNeuFisch::GegnerNeuFisch(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerNeuFisch::DoKI() {
-    // Animieren
+    // Animate
     //
-    AnimCount += Timer.getSpeedFactor();  // Animationscounter weiterzählen
+    AnimCount += Timer.getSpeedFactor();  // Advance the animation timer
     if (Handlung == GEGNER::LAUFEN || Handlung == GEGNER::SPECIAL) {
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                AnimPhase = AnimStart;  // Restart the animation
         }
     } else if (Handlung == GEGNER::DREHEN) {
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
             {
                 AnimCount = 0.0f;
                 Handlung = GEGNER::DREHEN2;
@@ -53,13 +53,13 @@ void GegnerNeuFisch::DoKI() {
             }
         }
     } else if (Handlung == GEGNER::DREHEN2) {
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;       // Dann wieder auf Null setzen
-            AnimPhase--;         // Und nächste Animationsphase
-            if (AnimPhase <= 9)  // Animation von zu Ende	?
+            AnimCount = 0;       // Reset the counter
+            AnimPhase--;         // Advance to the next animation frame
+            if (AnimPhase <= 9)  // Has the animation finished?
             {
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+                AnimPhase = AnimStart;  // Restart the animation
                 AnimEnde = 9;
                 Handlung = GEGNER::LAUFEN;
                 AnimSpeed = 0.5f;
@@ -69,12 +69,12 @@ void GegnerNeuFisch::DoKI() {
         }
     }
 
-    // Spieler verfolgen
+    // Follow the player
     //
     ySpeed = 0.0f;
 
     if (Handlung != GEGNER::SPECIAL) {
-        // verfolgen
+        // Tracing
         xSpeed = Direction::asInt(BlickRichtung) * MoveSpeed;
 
         if (pAim->InLiquid == true) {
@@ -86,7 +86,7 @@ void GegnerNeuFisch::DoKI() {
     }
 
     switch (Handlung) {
-        // In der Suppe rumdümpeln
+        // In the soup floundering
         //
         case GEGNER::LAUFEN: {
 
@@ -118,7 +118,7 @@ void GegnerNeuFisch::DoKI() {
                 rect.right = 80;
             }
 
-            // festgebissen?
+            // Pinned down?
             for (int p = 0; p < NUMPLAYERS; p++)
                 if (SpriteCollision(Player[p].xpos, Player[p].ypos, Player[p].CollideRect, xPos, yPos, rect) == true) {
                     pFest = &Player[p];
@@ -135,7 +135,7 @@ void GegnerNeuFisch::DoKI() {
                 }
         } break;
 
-        // Fisch hängt am Spieler fest
+        // Fish Sticks to Player
         case GEGNER::SPECIAL: {
             pFest->GegnerDran = true;
             AnimPhase = 0;
@@ -161,23 +161,23 @@ void GegnerNeuFisch::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// NeuFisch explodiert
+// NewFish Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerNeuFisch::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
     for (int i = 0; i < 10; i++) {
-        // Fetzen erzeugen
+        // Creating shreds
         PartikelSystem.PushPartikel(xPos - 20.0f + static_cast<float>(GetRandom(90)),
                                     yPos - 5.0f + static_cast<float>(GetRandom(70)), PIRANHATEILE);
 
-        // und noch n paar Luftblässchen dazu
+        // and n more air bubbles.
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(90)),
                                     yPos + 10.0f + static_cast<float>(GetRandom(70)), BUBBLE);
     }
 
-    // Blutwolke dazu
+    // Blood cloud for this
     //
     for (int i = 0; i < 5; i++)
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(60)),

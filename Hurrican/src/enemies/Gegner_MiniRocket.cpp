@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------
-// Die zielsuchende MiniRakete
+// The aim-seeking mini rocket
 //
 // --------------------------------------------------------------------------------------
 
@@ -7,7 +7,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerMiniRocket::GegnerMiniRocket(int Wert1, int Wert2, bool Light) {
@@ -26,11 +26,11 @@ GegnerMiniRocket::GegnerMiniRocket(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerMiniRocket::DoDraw() {
-    // Flare rendern
+    // Flare rendering
     //
     float xoff = sin_deg(360.0f - rot) * 12.0f;
     float yoff = cos_deg(360.0f - rot) * 12.0f;
@@ -41,7 +41,7 @@ void GegnerMiniRocket::DoDraw() {
 
     DirectGraphics.SetColorKeyMode();
 
-    // Rakete rendern
+    // Rocket rendering
     //
     pGegnerGrafix[GegnerArt]->RenderSpriteRotated(xPos - TileEngine.XOffset,
                                                   yPos - TileEngine.YOffset,
@@ -49,17 +49,17 @@ void GegnerMiniRocket::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerMiniRocket::DoKI() {
     BlickRichtung = DirectionEnum::LINKS;
 
-    // Am Anfang erst etwas senkrecht hoch fliegen
+    // At the beginning, flying a little vertically high
     if (AnimCount > 0.0f)
         AnimCount -= Timer.sync(1.0f);
 
-    // Flare pulsieren lassen
+    // pulsating flares
     //
     FlareSin += Timer.sync(3.0f);
 
@@ -67,14 +67,14 @@ void GegnerMiniRocket::DoKI() {
         FlareSin = 0;
 
     if (AnimCount <= 0.0f) {
-        // Winkel zum Spieler ausrechnen
+        // Calculate angles to the player
         //
 
-        // Abstände berechnen
+        // Compute the distances
         float dx = (xPos + 6) - (pAim->xpos + 35);
         float dy = (yPos + 12) - (pAim->ypos + 20);
 
-        // Division durch Null verhinden
+        // Prevent division by zero
         if (dy == 0.0f)
             dy = 0.01f;
 
@@ -92,7 +92,7 @@ void GegnerMiniRocket::DoKI() {
             rot = 180.0f + w;
         rot = 360.0f - rot;
 
-        // Auf Spieler zubewegen
+        // Moving towards players
         //
         if (xPos + 6 < pAim->xpos + 35)
             xAcc = 2.5f;
@@ -108,7 +108,7 @@ void GegnerMiniRocket::DoKI() {
         ySpeed = std::clamp(ySpeed, -10.0f, 10.0f);
     }
 
-    // Rauchen lassen
+    // Smoking
     SmokeDelay -= Timer.sync(1.0f);
 
     while (SmokeDelay < 0.0f) {
@@ -120,22 +120,22 @@ void GegnerMiniRocket::DoKI() {
                                     yPos - 8.0f + (cos_deg(360.0f - rot) * 15.0f), SMOKE);
     }
 
-    // Spieler getroffen?
-    // Dann explodieren lassen und Energy abziehen
+    // Players hit?
+    // Then explode and pull off energy
     //
     TestDamagePlayers(8.0f, true);
 
-    // an der Wand explodieren
+    // Exploding on the wall
     if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND || blocku & BLOCKWERT_WAND)
         Energy = 0.0f;
 }
 
 // --------------------------------------------------------------------------------------
-// FetteRakete explodiert
+// large rocket exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerMiniRocket::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
     for (int i = 0; i < 5; i++)
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(20)),

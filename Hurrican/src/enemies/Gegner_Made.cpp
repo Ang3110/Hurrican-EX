@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Made
+// The Made
 //
-// Wird vom Bratklops gekotzt und explodiert am Boden/Hurri oder bei Beschuss
+// Is puked by the Bratklops and explodes on the ground/hurrican or when fired
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Made.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerMade::GegnerMade(int Wert1, int Wert2, bool Light) {
@@ -27,7 +27,7 @@ GegnerMade::GegnerMade(int Wert1, int Wert2, bool Light) {
     OwnDraw = true;
     movesin = 0.0f;
 
-    // Nur nach rechts fliegen? (Bratklops)
+    // Only fly to the right? (Bratklops)
     //
     if (Value1 == 98) {
         AnimPhase = GetRandom(20);
@@ -37,7 +37,7 @@ GegnerMade::GegnerMade(int Wert1, int Wert2, bool Light) {
         Handlung = GEGNER::FALLEN;
     }
 
-    // oder in alle Richtungen (Schwabbel)
+    // Or in all directions (Swabbel)
     else if (Value1 == 99) {
         AnimPhase = GetRandom(20);
         yAcc = 4.0f;
@@ -48,7 +48,7 @@ GegnerMade::GegnerMade(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Draw funktion
+// Draw function
 // --------------------------------------------------------------------------------------
 
 void GegnerMade::DoDraw() {
@@ -79,11 +79,11 @@ void GegnerMade::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerMade::DoKI() {
-    // langsame zugrunde gehen :P
+    // Slowly perishing :P
     Energy -= Timer.sync(0.1f);
 
     BlickRichtung = DirectionEnum::LINKS;
@@ -114,24 +114,24 @@ void GegnerMade::DoKI() {
         }
     }
 
-    // an der Wand umdrehen
+    // Turning around on the wall
     if ((xSpeed < 0.0f && (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND)) ||
 
         (xSpeed > 0.0f && (blockr & BLOCKWERT_WAND || blockr & BLOCKWERT_GEGNERWAND))) {
         xSpeed *= -1;
     }
 
-    // Testen, ob der Spieler die Made berührt hat
+    // Test whether the player has touched the maggot
     //
     TestDamagePlayers(Timer.sync(2.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Made explodiert
+// Made exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerMade::GegnerExplode() {
-    SoundManager.PlayWave(100, GetRandom(200) + 20, 8000 + GetRandom(4000), SOUND::MADE);
+    SoundManager.PlayWave(100, GetRandom(200) + 20, 8000 + SDL_rand(4000), SOUND::MADE);
 
     for (int i = 0; i < 10; i++)
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(24)),

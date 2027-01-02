@@ -1,12 +1,12 @@
 // --------------------------------------------------------------------------------------
-// Der Fiese Walker mit dem Flammenwerfer
+// The Fieese Walker with the Flamethrower
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_FieserFireWalker.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFieserFireWalker::GegnerFieserFireWalker(int Wert1, int Wert2, bool Light) {
@@ -25,11 +25,11 @@ GegnerFieserFireWalker::GegnerFieserFireWalker(int Wert1, int Wert2, bool Light)
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerFieserFireWalker::DoDraw() {
-    // Gegner rendern
+    // Render enemies
     int Wert = 255 - static_cast<int>(DamageTaken);
     bool mirror = (BlickRichtung != DirectionEnum::LINKS);
 
@@ -41,7 +41,7 @@ void GegnerFieserFireWalker::DoDraw() {
         return;
 
     if (Handlung == GEGNER::STEHEN) {
-        // Leuchten beim Schiessen rendern
+        // Lighting up when shooting
         //
         Projectiles.QueueLight(Projectiles.LavaFlare, xPos - TileEngine.XOffset - 24.0f +
                                Direction::asInt(BlickRichtung) * 36, yPos - TileEngine.YOffset - 30.0f, 0xFFFF8822);
@@ -51,16 +51,16 @@ void GegnerFieserFireWalker::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFieserFireWalker::DoKI() {
     SimpleAnimation();
 
-    // Je nach Handlung anders verhalten
+    // Behavior different depending on the action
     //
     switch (Handlung) {
-        // rumhopsen
+        // Rumhops
         //
         case GEGNER::LAUFEN: {
             if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
@@ -69,7 +69,7 @@ void GegnerFieserFireWalker::DoKI() {
                 yAcc = 3.0f;
             }
 
-            // nahe genug zum schiessen?
+            // Close enough to shoot?
             //
             if (ShotDelay <= 0.0f && AnimPhase == 3 && PlayerAbstand() < 400 && PlayerAbstandVert() < 150 &&
                 ((BlickRichtung == DirectionEnum::RECHTS &&
@@ -93,7 +93,7 @@ void GegnerFieserFireWalker::DoKI() {
 
         } break;
 
-        // Flammenwerfer schiessen
+        // Shooting flamethrowers
         //
         case GEGNER::STEHEN: {
             if (ShotDelay2 > 0.0f)
@@ -107,7 +107,7 @@ void GegnerFieserFireWalker::DoKI() {
                                            yPos - 7.0f, WALKERFIRE, pAim);
             }
 
-            // Spieler nicht mehr vor dem Walker? Dann auch nicht mehr schiessen
+            // Players no longer in front of the Walker?
             if ((BlickRichtung == DirectionEnum::RECHTS && xPos + 60 >= pAim->xpos) ||
                 (BlickRichtung == DirectionEnum::LINKS && xPos <= pAim->xpos + 80))
                 ShotDelay = -1.0f;
@@ -138,13 +138,13 @@ void GegnerFieserFireWalker::DoKI() {
 
     TurnonWall();
 
-    // Spieler berührt den Gegner?
+    // Does the player touch the enemy?
     //
     TestDamagePlayers(Timer.sync(4.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// FieserFireWalker explodiert
+// FieserFireWalker Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerFieserFireWalker::GegnerExplode() {
@@ -157,7 +157,7 @@ void GegnerFieserFireWalker::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(50)),
                                     yPos + static_cast<float>(GetRandom(50)), SPIDERSPLITTER);
 
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION4);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION4);  // Play the sound
 
     Player[0].Score += 80;
 }

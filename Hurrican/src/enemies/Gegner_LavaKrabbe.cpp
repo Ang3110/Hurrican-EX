@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Lava Krabbe
+// The lava crab
 //
-// Fliegt aus dem Hintergrund auf den Fahrstuhl
+// Flying from the background to the elevator
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_LavaKrabbe.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerLavaKrabbe::GegnerLavaKrabbe(int Wert1, int Wert2, bool Light) {
@@ -23,15 +23,15 @@ GegnerLavaKrabbe::GegnerLavaKrabbe(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerLavaKrabbe::DoDraw() {
-    // rotierend runterfallen?
+    // Falling down rotatingly?
     //
     if (Handlung == GEGNER::FALLEN) {
 
-        // Farbe setzen (leichte orangetönung)
+        // Setting colour (slight orange tinting)
         int r = 60 + static_cast<int>(zPos);
         int g = 20 + static_cast<int>(zPos);
         int b = 20 + static_cast<int>(zPos);
@@ -63,7 +63,7 @@ void GegnerLavaKrabbe::DoDraw() {
                                                             34.0f - size / 2.0f, zPos * 4.0f, Color);
     }
 
-    // oder schon auf dem Fahrstuhl?
+    // Or already on the elevator?
     //
     else {
         int a = static_cast<int>(255 - DamageTaken);
@@ -77,7 +77,7 @@ void GegnerLavaKrabbe::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerLavaKrabbe::DoKI() {
@@ -93,14 +93,14 @@ void GegnerLavaKrabbe::DoKI() {
             ySpeed = g_Fahrstuhl_Speed - 15.05f;
         } break;
 
-        // Krabbe ist gelandet und dreht sich in Richtung Spieler
+        // Krabbe has landed and turns towards the player
         case GEGNER::DREHEN: {
-            AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0.0f;    // Dann wieder auf Null setzen
-                AnimPhase--;         // Und nächste Animationsphase
-                if (AnimPhase <= 0)  // Animation von zu Ende	?
+                AnimCount = 0.0f;    // Reset the counter
+                AnimPhase--;         // Advance to the next animation frame
+                if (AnimPhase <= 0)  // Has the animation finished?
                 {
                     AnimPhase = 0;
                     AnimCount = 0.0f;
@@ -110,14 +110,14 @@ void GegnerLavaKrabbe::DoKI() {
             }
         } break;
 
-        // Krabbe ist gelandet und dreht sich in Richtung Spieler
+        // Krabbe has landed and turns towards the player
         case GEGNER::DREHEN2: {
-            AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0.0f;    // Dann wieder auf Null setzen
-                AnimPhase++;         // Und nächste Animationsphase
-                if (AnimPhase >= 4)  // Animation von zu Ende	?
+                AnimCount = 0.0f;    // Reset the counter
+                AnimPhase++;         // Advance to the next animation frame
+                if (AnimPhase >= 4)  // Has the animation finished?
                 {
                     AnimPhase = 5;
                     AnimCount = 0.0f;
@@ -126,20 +126,20 @@ void GegnerLavaKrabbe::DoKI() {
             }
         } break;
 
-        // Krabbe ist gelandet und Krabbelt auf den Spieler zu
+        // Crab has landed and crawls towards the player
         case GEGNER::STEHEN: {
             xPos += Timer.sync(5.0f * static_cast<float>(Direction::asInt(Direction::invert(BlickRichtung))));
 
-            AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0.0f;     // Dann wieder auf Null setzen
-                AnimPhase++;          // Und nächste Animationsphase
-                if (AnimPhase >= 14)  // Animation von zu Ende	?
+                AnimCount = 0.0f;     // Reset the counter
+                AnimPhase++;          // Advance to the next animation frame
+                if (AnimPhase >= 14)  // Has the animation finished?
                     AnimPhase = 5;
             }
 
-            // Rumdrehen ?
+            // Turning around?
             if ((BlickRichtung == DirectionEnum::LINKS && xPos + 35 > pAim->xpos + 35) ||
                 (BlickRichtung == DirectionEnum::RECHTS && xPos + 35 < pAim->xpos + 35)) {
                 Handlung = GEGNER::DREHEN;
@@ -148,7 +148,7 @@ void GegnerLavaKrabbe::DoKI() {
             }
         } break;
 
-        // Krabbe fliegt vom Hintergrund ein
+        // Crab flies in from the background
         case GEGNER::FALLEN: {
             if (ySpeed > g_Fahrstuhl_Speed + 60.0f) {
                 ySpeed = g_Fahrstuhl_Speed + 60.0f;
@@ -162,7 +162,7 @@ void GegnerLavaKrabbe::DoKI() {
             if (zPos > 200.0f)
                 Destroyable = true;
 
-            // Auf Fahrstuhl gelandet ?
+            // Landed on an elevator?
             if (yPos >= g_Fahrstuhl_yPos - 34 && ySpeed > 0.0f) {
                 Handlung = GEGNER::DREHEN2;
                 ySpeed = 0.0f;
@@ -183,17 +183,17 @@ void GegnerLavaKrabbe::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler die Krabbe berührt hat
+    // Test whether the player has touched the crab
     if (Handlung == GEGNER::STEHEN || Handlung == GEGNER::DREHEN || Handlung == GEGNER::DREHEN2)
         TestDamagePlayers(Timer.sync(8.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// LavaKrabbe explodiert
+// Lava crab exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerLavaKrabbe::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 9000 + GetRandom(2000), SOUND::EXPLOSION3);
+    SoundManager.PlayWave(100, 128, 9000 + SDL_rand(2000), SOUND::EXPLOSION3);
 
     PartikelSystem.PushPartikel(xPos + 15.0f, yPos + 10.0f, LAVAKRABBE_KOPF);
 

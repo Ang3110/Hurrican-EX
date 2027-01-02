@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Lava Ball Spawner
+// The Lava Ball Spawner
 //
-// ERZEUGT Lava Bälle, die aus der Lava hopsen
+// Creates lava balls that hop from the lava
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_LavaBallSpawner.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerLavaBallSpawner::GegnerLavaBallSpawner(int Wert1, int Wert2, bool Light) {
@@ -25,11 +25,11 @@ GegnerLavaBallSpawner::GegnerLavaBallSpawner(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerLavaBallSpawner::DoKI() {
-    // Warten bis ein neuer geschossen wird
+    // Wait until a new one is shot
     //
     int pa = PlayerAbstand();
     if (pa < 2000) {
@@ -43,7 +43,7 @@ void GegnerLavaBallSpawner::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// LavaBall explodiert
+// LavaBall Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerLavaBallSpawner::GegnerExplode() {}

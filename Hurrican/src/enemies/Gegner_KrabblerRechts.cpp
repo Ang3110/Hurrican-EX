@@ -1,16 +1,16 @@
 // --------------------------------------------------------------------------------------
-// Der Wandkrabbler rechts
+// The wall crawler on the right
 //
-// krabbelt an der Wand entlang bis er auf eine (Gegner) Wand stösst und dreht dann um
-// Schiesst in gleichen Abständen zur Seite
-// Hat Speed == Value2 und SchussDelay == Value1
+// Then he wanders down the wall until he reaches a wall and turns around.
+// Shoot at equal distances to the side
+// Hat Speed == Value2 and ProjektilDelay == Value1
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_KrabblerRechts.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerKrabblerRechts::GegnerKrabblerRechts(int Wert1, int Wert2, bool Light) {
@@ -29,7 +29,7 @@ GegnerKrabblerRechts::GegnerKrabblerRechts(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerKrabblerRechts::DoKI() {
@@ -37,21 +37,21 @@ void GegnerKrabblerRechts::DoKI() {
 
     SimpleAnimation();
 
-    // An der Decke bzw dem Boden
+    // On the ceiling or floor
     if (blocko & BLOCKWERT_WAND || blocko & BLOCKWERT_GEGNERWAND)
         ySpeed = static_cast<float>(Value2);
 
     if (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_GEGNERWAND)
         ySpeed = static_cast<float>(-Value2);
 
-    // Schuss Delay verzögern
+    // Delay projectile delay
     ShotDelay -= Timer.sync(1.0f);
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Krabbler krabbelt an der Decke entlang
+        case GEGNER::LAUFEN:  // Crawler crawls along the ceiling
         {
-            // Schiessen ?
+            // Fire now?
             if (ShotDelay <= 0.0f) {
                 ShotDelay = static_cast<float>(Value1);
                 Handlung = GEGNER::SCHIESSEN;
@@ -67,7 +67,7 @@ void GegnerKrabblerRechts::DoKI() {
         } break;
 
         case GEGNER::SCHIESSEN: {
-            // Fertig mit schiessen ?
+            // Finished with shooting?
             if (AnimPhase == AnimStart) {
                 AnimEnde = 9;
                 AnimPhase = 0;
@@ -82,7 +82,7 @@ void GegnerKrabblerRechts::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// WandKrabbler explodiert
+// WandKrabbler Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerKrabblerRechts::GegnerExplode() {
@@ -91,7 +91,7 @@ void GegnerKrabblerRechts::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 15.0f + static_cast<float>(GetRandom(20)),
                                     yPos - 15.0f + static_cast<float>(GetRandom(40)), EXPLOSION_MEDIUM3);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 300;
 }

@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die mittelgroße Spinne
+// The medium-sized spider
 //
-// Klettert beim Wuxe Spinnenansturm von der Decke
+// Climbs at the Wuxe spider rush from the ceiling
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_MittelSpinne.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerMittelSpinne::GegnerMittelSpinne(int Wert1, int Wert2, bool Light) {
@@ -29,13 +29,13 @@ GegnerMittelSpinne::GegnerMittelSpinne(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerMittelSpinne::DoDraw() {
-    // Helligkeit abhängig vom der Entfernung zum oberen Rand berechnen, damit
-    // es aussieht, als kämen die Spinnen aus der Dunkelheit
-    // Ich bin schon ein Fux ;)
+    // Calculate brightness depending on the distance to the top so that it looks like spiders are coming
+    // out of darkness
+    // I am already a fux ;
     //
 
     // DKS - Removed superfluous "/1.0f"
@@ -54,36 +54,36 @@ void GegnerMittelSpinne::DoDraw() {
                       static_cast<int>(lightred),
                       255);
 
-    // Schatten rendern
+    // Shadow rendering
     //
     pGegnerGrafix[GegnerArt]->RenderSpriteRotated(xPos - TileEngine.XOffset + 6.0f,
                                                   yPos - TileEngine.YOffset + 6.0f, rot, AnimPhase,
                                                   0x55000000);
 
-    // Spinne rendern
+    // Spider rendering
     //
     pGegnerGrafix[GegnerArt]->RenderSpriteRotated(xPos - TileEngine.XOffset,
                                                   yPos - TileEngine.YOffset, rot, AnimPhase, Color);
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerMittelSpinne::DoKI() {
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
         case GEGNER::LAUFEN: {
-            // Gegner auf Spieler ausrichten
+            // Turn the enemy toward the player
             //
 
-            // Abstände berechnen
+            // Compute the distances
             float dx = (xPos + 25) - (pAim->xpos + 35);
             float dy = (yPos + 18) - (pAim->ypos + 40);
 
-            // Division durch Null verhinden
+            // Prevent division by zero
             if (dy == 0.0f)
                 dy = 0.01f;
 
@@ -106,7 +106,7 @@ void GegnerMittelSpinne::DoKI() {
 
             winkel = 360.0f - winkel;
 
-            // Spinne rotieren
+            // Spider rotating
             //
             float inc = 0.3f;
 
@@ -118,7 +118,7 @@ void GegnerMittelSpinne::DoKI() {
             if (rot > winkel)
                 rot -= Timer.sync(inc);
 
-            // Bewegen
+            // Moving
             //
             // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
             // xSpeed = float ( sin(rot * D3DX_PI / 180.0f) * 15.0f * (5.0f - AnimSpeed) SYNC);
@@ -133,7 +133,7 @@ void GegnerMittelSpinne::DoKI() {
 
             clampAngle(rot);
 
-            // An Wand gestossen ?
+            // Bumbling on the wall?
             //
             if (blocko & BLOCKWERT_WAND || blocku & BLOCKWERT_WAND || blockl & BLOCKWERT_WAND ||
                 blockr & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)
@@ -149,18 +149,18 @@ void GegnerMittelSpinne::DoKI() {
         } break;
     }
 
-    // Spieler berührt ?
+    // Touching the player?
     //
     if (Handlung != GEGNER::FALLEN)
         TestDamagePlayers(Timer.sync(4.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerMittelSpinne::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
     PartikelSystem.PushPartikel(xPos + 5.0f, yPos, EXPLOSION_MEDIUM3);
 
     for (int i = 0; i < 10; i++)

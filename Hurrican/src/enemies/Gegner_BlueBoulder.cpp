@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Der blaue Boulder
+// The Blue Boulder
 //
-// fällt dem Hurri von oben auf die Birne
+// The Hurrican falls on the bulb from above
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_BlueBoulder.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
-// Achtung: Light gibt hier an false = fahrstuhl, true = golemwurf
+// Constructor
+// Attention: Light gives here false = elevator, true = golem throw
 // --------------------------------------------------------------------------------------
 
 GegnerBlueBoulder::GegnerBlueBoulder(int Wert1, int Wert2, bool Light) {
@@ -23,13 +23,13 @@ GegnerBlueBoulder::GegnerBlueBoulder(int Wert1, int Wert2, bool Light) {
     AnimStart = 0;
     AnimSpeed = 1.0f;
 
-    // Im Fahrstuhl? Dann auf den Spieler runterfallen
+    // In the elevator? Then fall down on the player
     if (Light == false)
         ySpeed = g_Fahrstuhl_Speed + static_cast<float>(Value1);
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerBlueBoulder::DoKI() {
@@ -39,15 +39,15 @@ void GegnerBlueBoulder::DoKI() {
         Energy = 0.0f;
 
     switch (Handlung) {
-        // Stein wird "aktiviert" (über den Hurri gesetzt damit er von dort runterfallen kann)
+        // Stone is "activated" (set over the Hurrican so that it can fall from there)
         case GEGNER::NOTVISIBLE: {
             Handlung = GEGNER::FALLEN;
 
-            // Im Fahrstuhllevel runterfallen
+            // Falling down in the elevator level
             if (g_Fahrstuhl_yPos > -1.0f)
                 yPos -= RENDERHEIGHT;
 
-            // andererseits, bei Golemwurf direkt auf den Spieler zufliegen
+            // on the other hand, fly directly to the player at Golemwurf
             else {
                 xSpeed = static_cast<float>(Value1);
                 ySpeed = static_cast<float>(Value2);
@@ -56,7 +56,7 @@ void GegnerBlueBoulder::DoKI() {
             }
         } break;
 
-        // Stein fällt runter
+        // The rock falls
         case GEGNER::FALLEN: {
         } break;
 
@@ -64,24 +64,24 @@ void GegnerBlueBoulder::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Stein berührt hat
+    // Test whether the player has touched the stone
     TestDamagePlayers(20.0f, true);
 
-    // Testen, ob der Stein den Fahrstuhl getroffen hat
+    // Testing if the stone hit the elevator
     if (g_Fahrstuhl_yPos > -1.0f && yPos >= g_Fahrstuhl_yPos - GegnerRect[GegnerArt].bottom)
         Energy = 0.0f;
 
-    // oder ob er an eine Wand gekommen ist
+    // Or if he came to a wall.
     if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocku & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND)
         Energy = 0.0f;
 }
 
 // --------------------------------------------------------------------------------------
-// Boulder explodiert
+// Boulder Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerBlueBoulder::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::STONEEXPLODE);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::STONEEXPLODE);
 
     for (int i = 0; i < 16; i++)
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(60)),

@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die fette Spinne
+// The large Spider
 //
-// Krabbelt auf den Hurri zu und ballert Laser
+// Crawling towards the Hurrican and ballooning lasers
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_FetteSpinne.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFetteSpinne::GegnerFetteSpinne(int Wert1, int Wert2, bool Light) {
@@ -27,12 +27,12 @@ GegnerFetteSpinne::GegnerFetteSpinne(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerFetteSpinne::DoDraw() {
 
-    // normal oder auf dem Kopf?
+    // Normal or on the head?
     bool v = (WalkState != 0);
 
     bool h = (BlickRichtung == DirectionEnum::RECHTS);
@@ -43,25 +43,25 @@ void GegnerFetteSpinne::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFetteSpinne::DoKI() {
-    // Animieren
-    if (AnimEnde > 0)  // Soll überhaupt anmiert werden ?
+    // Animate
+    if (AnimEnde > 0)  // Is animation enabled?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;  // Dann wieder auf Null setzen
-            AnimPhase++;    // Und nächste Animationsphase
+            AnimCount = 0;  // Reset the counter
+            AnimPhase++;    // Advance to the next animation frame
 
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                AnimPhase = AnimStart;  // Restart the animation
         }
-    }  // animieren
+    }  // Animate
 
-    // Umdrehen wenn der Spieler von hinten drauf schiesst
+    // Turn around when the player shoots from behind
     //
     if (DamageTaken > 0.0f) {
         if (pAim->xpos + 40.0f < xPos + 70.0f)
@@ -70,29 +70,29 @@ void GegnerFetteSpinne::DoKI() {
             BlickRichtung = DirectionEnum::RECHTS;
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
         case GEGNER::LAUFEN: {
-            // Speed setzen
+            // Setting the speed
             xAcc = 5.0f * Direction::asInt(BlickRichtung);
 
             xSpeed = std::clamp(xSpeed, -12.0f, 12.0f);
 
-            // An Mauern umdrehen
+            // Turning around on walls
             //
             if ((xSpeed < 0.0f && (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND)) ||
                 (xSpeed > 0.0f && (blockr & BLOCKWERT_WAND || blockr & BLOCKWERT_GEGNERWAND)))
                 BlickRichtung = Direction::invert(BlickRichtung);
 
-            // Am Boden? Dann checken : Spieler schiesst auf die Spinne?
+            // Then check : Player shoots at the spider?
             if (WalkState == 0)
                 if (((pAim->xpos + 35.0f < xPos + 50.0f &&
                     pAim->Blickrichtung == DirectionEnum::RECHTS && BlickRichtung == DirectionEnum::LINKS) ||
                     (pAim->xpos + 35.0f >= xPos + 50.0f &&
                     pAim->Blickrichtung == DirectionEnum::LINKS && BlickRichtung == DirectionEnum::RECHTS)) &&
                     pAim->Aktion[AKTION_SHOOT]) {
-                    // Decke über der Spinne suchen
+                    // Looking for a blanket over the spider
                     bool block = false;
                     int a = 0;
                     uint32_t b =
@@ -106,14 +106,14 @@ void GegnerFetteSpinne::DoKI() {
                                         static_cast<int>(yPos / TILESIZE_Y) + a)
                                 .Block;
 
-                        // Decke gefunden?
+                        // Ceiling found?
                         if (b & BLOCKWERT_WAND)
                             block = true;
 
                         a++;
                     }
 
-                    // Decke drüber? Dann hochspringen
+                    // Ceiling over it? Then jump up
                     if (block == true) {
                         Handlung = GEGNER::SPECIAL;
                         AnimPhase = 20;
@@ -125,7 +125,7 @@ void GegnerFetteSpinne::DoKI() {
                     }
                 }
 
-            // An der Decke? Dann auf den Spieler fallen lassen
+            // Then drop on the player.
             if (WalkState == 1) {
                 if (yPos < pAim->ypos && PlayerAbstandHoriz() < 20) {
                     Handlung = GEGNER::SPECIAL;
@@ -138,7 +138,7 @@ void GegnerFetteSpinne::DoKI() {
                 }
             }
 
-            // Zu weit vom Spieler weg? Dann umdrehen
+            // Too far away from the player?
             if (xPos + 50.0f < pAim->xpos + 35.0f - 200.0f)
                 BlickRichtung = DirectionEnum::RECHTS;
             if (xPos + 50.0f > pAim->xpos + 35.0f + 200.0f)
@@ -146,11 +146,11 @@ void GegnerFetteSpinne::DoKI() {
 
         } break;
 
-        // kurz in die Hocke gehen
+        // Go into the squat for a short time
         case GEGNER::SPECIAL: {
             AnimCount -= Timer.sync(1.0f);
 
-            // abspringen
+            // Jumping off
             if (AnimCount < 0.0f) {
                 Handlung = GEGNER::SPRINGEN;
                 AnimPhase = 10;
@@ -167,9 +167,9 @@ void GegnerFetteSpinne::DoKI() {
             }
         } break;
 
-        // im Flug drehen
+        // Turning in flight
         case GEGNER::SPRINGEN: {
-            // An der Decke oder am Boden angekommen?
+            // Arriving at the ceiling or on the floor?
             if ((ySpeed < 0.0f && blocko & BLOCKWERT_WAND) || (ySpeed > 0.0f && blocku & BLOCKWERT_WAND) ||
                 (ySpeed > 0.0f && blocku & BLOCKWERT_PLATTFORM)) {
                 AnimPhase = 0;
@@ -182,7 +182,7 @@ void GegnerFetteSpinne::DoKI() {
 
                 Handlung = GEGNER::LAUFEN;
 
-                // umdrehen
+                // Reversing
                 if (WalkState == 0)
                     WalkState = 1;
                 else
@@ -198,7 +198,7 @@ void GegnerFetteSpinne::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Fette Spinne explodiert
+// large spider exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerFetteSpinne::GegnerExplode() {
@@ -214,7 +214,7 @@ void GegnerFetteSpinne::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(100)),
                                     yPos + static_cast<float>(GetRandom(30)), SPIDERSPLITTER);
 
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION3);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION3);
 
-    Player[0].Score += 800;  // Punkte geben
+    Player[0].Score += 800;  // Award points
 }

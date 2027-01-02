@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Decken Krabbe
+// The ceilings crab
 //
-// Hängt an der Decke und fällt bei Beschuss oder wenn der Spieler drunter ist runter
+// Hangs on the ceiling and falls when fired or if the player is down below
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_DeckenKrabbe.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerDeckenKrabbe::GegnerDeckenKrabbe(int Wert1, int Wert2, bool Light) {
@@ -24,7 +24,7 @@ GegnerDeckenKrabbe::GegnerDeckenKrabbe(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerDeckenKrabbe::DoDraw() {
@@ -34,13 +34,13 @@ void GegnerDeckenKrabbe::DoDraw() {
                                                   yPos - TileEngine.YOffset, zRot, AnimPhase,
                                                   0xFFFFFFFF, mirror);
 
-    // Testen, ob der Spieler die Krabbe berührt hat
+    // Test whether the player has touched the crab
     if (AdvanceDrawEffects)
         TestDamagePlayers(Timer.sync(8.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerDeckenKrabbe::DoKI() {
@@ -59,12 +59,12 @@ void GegnerDeckenKrabbe::DoKI() {
     }
 
     switch (Handlung) {
-        // Krabbe hängt an der Decke
+        // Crab hangs on the ceiling
         case GEGNER::STEHEN: {
-            // angeschossen oder Spieler drunter? Dann runterfallen
+            // Shot or player underneath?
             //
             if (DamageTaken != 0.0f || (PlayerAbstandHoriz() < 100 && PlayerAbstandVert() < 800 && pAim->ypos > yPos)) {
-                // Rotationsspeed errechnen, je nachdem, wie weit der Boden entfernt ist
+                // Calculate rotational speed, depending on how far the ground is
                 //
                 const float landingY = TileEngine.ClipVerticalMotion(yPos, yPos + 20 * TILESIZE_Y, xPos,
                     GegnerRect[GegnerArt], BLOCKWERT_WAND | BLOCKWERT_PLATTFORM | BLOCKWERT_GEGNERWAND);
@@ -75,15 +75,15 @@ void GegnerDeckenKrabbe::DoKI() {
             }
         } break;
 
-        // Krabbe ist gelandet und dreht sich in Richtung Spieler
+        // Krabbe has landed and turns towards the player
         case GEGNER::DREHEN: {
             zRot = 0.0f;
-            AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0.0f;    // Dann wieder auf Null setzen
-                AnimPhase--;         // Und nächste Animationsphase
-                if (AnimPhase <= 0)  // Animation von zu Ende	?
+                AnimCount = 0.0f;    // Reset the counter
+                AnimPhase--;         // Advance to the next animation frame
+                if (AnimPhase <= 0)  // Has the animation finished?
                 {
                     AnimPhase = 0;
                     AnimCount = 0.0f;
@@ -93,15 +93,15 @@ void GegnerDeckenKrabbe::DoKI() {
             }
         } break;
 
-        // Krabbe ist gelandet und dreht sich in Richtung Spieler
+        // Krabbe has landed and turns towards the player
         case GEGNER::DREHEN2: {
             zRot = 0.0f;
-            AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0.0f;    // Dann wieder auf Null setzen
-                AnimPhase++;         // Und nächste Animationsphase
-                if (AnimPhase >= 4)  // Animation von zu Ende	?
+                AnimCount = 0.0f;    // Reset the counter
+                AnimPhase++;         // Advance to the next animation frame
+                if (AnimPhase >= 4)  // Has the animation finished?
                 {
                     AnimPhase = 5;
                     AnimCount = 0.0f;
@@ -110,12 +110,12 @@ void GegnerDeckenKrabbe::DoKI() {
             }
         } break;
 
-        // Krabbe ist gelandet und Krabbelt auf den Spieler zu
+        // Crab has landed and crawls towards the player
         case GEGNER::LAUFEN: {
-            // an Schrägen drehen?
+            // Turning at the bevels?
             //
             if (Handlung != GEGNER::STEHEN && Handlung != GEGNER::FALLEN) {
-                // schräge links hochlaufen
+                // Run up obliquely to the left
                 if (BlickRichtung == DirectionEnum::RECHTS) {
                     if (blockl & BLOCKWERT_SCHRAEGE_L) {
                         if (zRot < 45.0f) {
@@ -147,16 +147,16 @@ void GegnerDeckenKrabbe::DoKI() {
 
             xPos += Timer.sync(7.0f * static_cast<float>(Direction::asInt(Direction::invert(BlickRichtung))));
 
-            AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0.0f;     // Dann wieder auf Null setzen
-                AnimPhase++;          // Und nächste Animationsphase
-                if (AnimPhase >= 14)  // Animation von zu Ende	?
+                AnimCount = 0.0f;     // Reset the counter
+                AnimPhase++;          // Advance to the next animation frame
+                if (AnimPhase >= 14)  // Has the animation finished?
                     AnimPhase = 5;
             }
 
-            // Rumdrehen ?
+            // Turning around?
             if ((BlickRichtung == DirectionEnum::LINKS && xPos + 35.0f > pAim->xpos + 35.0f) ||
                 (BlickRichtung == DirectionEnum::RECHTS && xPos + 35.0f < pAim->xpos + 35.0f)) {
                 Handlung = GEGNER::DREHEN;
@@ -165,7 +165,7 @@ void GegnerDeckenKrabbe::DoKI() {
             }
         } break;
 
-        // Krabbe fliegt von der Decke runter
+        // Crab flies from the ceiling
         case GEGNER::FALLEN: {
             if (ySpeed > 30.0f) {
                 ySpeed = 30.0f;
@@ -177,7 +177,7 @@ void GegnerDeckenKrabbe::DoKI() {
             else
                 zRot = 0.0f;
 
-            // Auf Boden gelandet ?
+            // Landed on the ground?
             if (grounded) {
                 Handlung = GEGNER::DREHEN2;
                 ySpeed = 0.0f;
@@ -200,11 +200,11 @@ void GegnerDeckenKrabbe::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// DeckenKrabbe explodiert
+// Ceiling crab exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerDeckenKrabbe::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 9000 + GetRandom(2000), SOUND::EXPLOSION3);
+    SoundManager.PlayWave(100, 128, 9000 + SDL_rand(2000), SOUND::EXPLOSION3);
 
     PartikelSystem.PushPartikel(xPos + 15.0f, yPos + 10.0f, LAVAKRABBE_KOPF);
 

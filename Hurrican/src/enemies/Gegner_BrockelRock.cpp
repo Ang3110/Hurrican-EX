@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der bröckelnde Felsblock
+// The crumbling rock
 //
-// fängt an zu bröckeln sobald der Spieler darüber läuft und fällt dann runter
+// begins to crumble as soon as the player runs over it and then falls down
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_BrockelRock.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerBrockelRock::GegnerBrockelRock(int Wert1, int Wert2, bool Light) {
@@ -23,7 +23,7 @@ GegnerBrockelRock::GegnerBrockelRock(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerBrockelRock::DoDraw() {
@@ -37,32 +37,32 @@ void GegnerBrockelRock::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerBrockelRock::DoKI() {
     PlattformTest(GegnerRect[GegnerArt]);
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
-        // Stein wartet bis der Spieler darüber läuft
+        // Stone waits until the player runs over it
         case GEGNER::STEHEN: {
             for (int i = 0; i < NUMPLAYERS; i++)
                 if (Player[i].AufPlattform == this)
                     Handlung = GEGNER::SPRINGEN;
         } break;
 
-        // Counter zählt runter bis Stein fällt
+        // Counter counts down until stone falls
         //
         case GEGNER::SPRINGEN: {
             AnimCount -= Timer.sync(50.0f);
 
-            if (AnimCount < 0.0f)  // Langsam zerbröckeln
+            if (AnimCount < 0.0f)  // Slowly crumbling
             {
                 AnimCount = 0.0f;
 
-                // Partikel erzeugen
+                // Particles are produced
                 //
                 for (int i = 0; i < 5; i++) {
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(60)),
@@ -71,23 +71,23 @@ void GegnerBrockelRock::DoKI() {
                                                 yPos, SMOKEBIG);
                 }
 
-                // Sound ausgeben
+                // Play the sound
                 //
-                SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::STONEFALL);
+                SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::STONEFALL);
                 Handlung = GEGNER::FALLEN;
                 yAcc = 4.0f;
             }
 
         } break;
 
-        // Stein fällt runter
+        // The rock falls
         //
         case GEGNER::FALLEN: {
-            // Maximale Geschwindigkeitsbegrenzung
+            // Maximum speed limitation
             if (ySpeed > 50.0f)
                 yAcc = 0.0f;
 
-            // Stein ist am Boden gelandet
+            // Stone has landed on the ground
             if (blocku & BLOCKWERT_WAND) {
                 Energy = 0;
             }
@@ -99,7 +99,7 @@ void GegnerBrockelRock::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerBrockelRock::GegnerExplode() {
@@ -107,7 +107,7 @@ void GegnerBrockelRock::GegnerExplode() {
         if (Player[i].AufPlattform == this)
             Player[i].AufPlattform = nullptr;
 
-    // Splitter erzeugen Rauch
+    // Slivers produce smoke
     for (int i = 0; i < 10; i++) {
         PartikelSystem.PushPartikel(xPos - 12.0f + static_cast<float>(GetRandom(80)),
                                     yPos + 20.0f + static_cast<float>(GetRandom(20)), SMOKE);
@@ -117,5 +117,5 @@ void GegnerBrockelRock::GegnerExplode() {
                                     yPos + static_cast<float>(GetRandom(40)), ROCKSPLITTERSMALL);
     }
 
-    SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::STONEEXPLODE);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::STONEEXPLODE);  // Play the sound
 }

@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Abfangjaeger
+// The interceptor
 //
-// flieget erst im Hintergrund vorbei und saust dann von oben runter
+// First fly past in the background and then rush down from above
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Jaeger.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerJaeger::GegnerJaeger(int Wert1, int Wert2, bool Light) {
@@ -27,17 +27,17 @@ GegnerJaeger::GegnerJaeger(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerJaeger::DoDraw() {
-    // beim Hoch fliegen
+    // Flying high
     //
     if (Handlung == GEGNER::DREHEN)
         pGegnerGrafix[GegnerArt]->RenderSpriteScaled(xPos - TileEngine.XOffset,
                                                      yPos - TileEngine.YOffset, 35, 26, AnimPhase,
                                                      0xFFFFFFFF);
-    // und beim runterfliegen
+    // and flying down
     //
     else if (Handlung == GEGNER::DREHEN2)
         pGegnerGrafix[GegnerArt]->RenderSpriteRotated(xPos - TileEngine.XOffset,
@@ -46,26 +46,26 @@ void GegnerJaeger::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerJaeger::DoKI() {
     SimpleAnimation();
 
     switch (Handlung) {
-        // Jaeger wird "aktiviert" (unter den Hurri gesetzt, damit er von dort hochfliegen kann)
+        // Jaeger is "activated" (put under the Hurrican so he can fly up from there)
         //
         case GEGNER::INIT: {
             Handlung = GEGNER::DREHEN;
             yPos += 512.0f;
         } break;
 
-        // Gegner fliegt von unten nach oben
+        // Enemy flies from the bottom up
         //
         case GEGNER::DREHEN: {
             Destroyable = false;
 
-            // Gegner oben aus dem Screeb raus? Dann kurz in Pausemodus setzen
+            // Enemy upstairs out of screeb? then briefly put in pause mode
             //
             if (yPos - TileEngine.YOffset < -53.0f) {
                 Handlung = GEGNER::STEHEN;
@@ -74,16 +74,16 @@ void GegnerJaeger::DoKI() {
 
         } break;
 
-        // Gegner fliegt von oben nach unten
+        // Enemy flies from top to bottom
         //
         case GEGNER::DREHEN2: {
-            // Gegner unten aus dem Screen raus? Dann explodieren lassen
+            // Enemies at the bottom of the screen?
             //
             if (yPos - TileEngine.YOffset > RENDERHEIGHT) {
                 Energy = 0.0f;
             }
 
-            // Antriebspartikel erzeugen
+            // Propulsion Particles
 
             smokeDelay -= Timer.sync(1.0f);
 
@@ -96,7 +96,7 @@ void GegnerJaeger::DoKI() {
 
         } break;
 
-        // warten, bis Counter abgelaufen ist, und dann nach unten fliegen
+        // Wait until Counter expires, and then fly down
         //
         case GEGNER::STEHEN: {
             smokeDelay -= Timer.sync(10.0f);
@@ -114,15 +114,15 @@ void GegnerJaeger::DoKI() {
             break;
     }  // switch
 
-    // Spieler getroffen beim runterfliegen?
-    // Dann explodieren lassen und Energy abziehen
+    // Players hit while flying down?
+    // Then explode and pull off energy
     //
     if (Handlung == GEGNER::DREHEN2)
         TestDamagePlayers(50.0f, true);
 }
 
 // --------------------------------------------------------------------------------------
-// Jaeger explodiert
+// Jaeger Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerJaeger::GegnerExplode() {

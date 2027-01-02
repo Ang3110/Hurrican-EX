@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------
-// Die Rakete, die die Riesenspinnen spuckt
+// The rocket that spits the giant spiders
 //
 // --------------------------------------------------------------------------------------
 
@@ -7,7 +7,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFetteRakete::GegnerFetteRakete(int Wert1, int Wert2, bool Light) {
@@ -24,7 +24,7 @@ GegnerFetteRakete::GegnerFetteRakete(int Wert1, int Wert2, bool Light) {
     rot = static_cast<float>(Wert1);
     BlickRichtung = DirectionEnum::LINKS;
 
-    // Rakete kommt vom Drachen? Dann verhält sie sich anders
+    // Rocket comes from the dragon? Then it behaves differently
     if (Wert2 == 99) {
         xSpeed = 0.0f;
         ySpeed = -10.0f;
@@ -35,11 +35,11 @@ GegnerFetteRakete::GegnerFetteRakete(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerFetteRakete::DoDraw() {
-    // Rakete rendern
+    // Rocket rendering
     //
     pGegnerGrafix[GegnerArt]->RenderSpriteRotated(xPos - TileEngine.XOffset,
                                                   yPos - TileEngine.YOffset,
@@ -47,7 +47,7 @@ void GegnerFetteRakete::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFetteRakete::DoKI() {
@@ -55,8 +55,8 @@ void GegnerFetteRakete::DoKI() {
 
     switch (Handlung) {
         case GEGNER::INIT: {
-            // Rakete kam nicht vom Drachen? Dann
-            // enthält Wert1 den Winkel, in den die Raketen fliegen sollen
+            // Rocket did not come from the dragon? Then value1 contains the angle into which the rockets
+            // should fly
 
             // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
             // xSpeed =  float (sin (Value1 * PI / 180.0f) * 35);
@@ -67,18 +67,18 @@ void GegnerFetteRakete::DoKI() {
             Handlung = GEGNER::LAUFEN;
         } break;
 
-        // Rakete dreht sich in Richtung Hurrican
+        // Rocket turns towards Hurrican
         case GEGNER::DREHEN: {
             AnimCount -= Timer.sync(1.0f);
 
-            // Gegner auf Spieler ausrichten
+            // Turn the enemy toward the player
             //
 
-            // Abstände berechnen
+            // Compute the distances
             float dx = (xPos + 12.0f) - (pAim->xpos + 35.0f);
             float dy = (yPos + 17.0f) - (pAim->ypos + 40.0f);
 
-            // Division durch Null verhinden
+            // Prevent division by zero
             if (dy == 0.0f)
                 dy = 0.01f;
 
@@ -106,10 +106,10 @@ void GegnerFetteRakete::DoKI() {
             if (rot > winkel)
                 rot -= Timer.sync(25.0f);
 
-            // zuende gedreht? Dann losfliegen
+            // Finished? Then fly off.
             if (AnimCount < 0.0f) {
                 Handlung = GEGNER::LAUFEN;
-                SoundManager.PlayWave(100, 128, 9000 + GetRandom(2000), SOUND::ROCKET);
+                SoundManager.PlayWave(100, 128, 9000 + SDL_rand(2000), SOUND::ROCKET);
 
                 xAcc = 0;
                 yAcc = 0;
@@ -121,7 +121,7 @@ void GegnerFetteRakete::DoKI() {
             }
         } break;
 
-        // Rakete fliegt
+        // Rocket flies
         //
         case GEGNER::LAUFEN: {
             SimpleAnimation();
@@ -135,7 +135,7 @@ void GegnerFetteRakete::DoKI() {
                 // PartikelSystem.PushPartikel(xPos + 8, yPos + 12, ROCKETSMOKE);
             }
 
-            // Gegen die Wand geflogen? Dann explodieren lassen
+            // Flying against the wall? Then exploding
             //
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND ||
                 blocku & BLOCKWERT_WAND)
@@ -147,18 +147,18 @@ void GegnerFetteRakete::DoKI() {
             break;
     }  // switch
 
-    // Spieler getroffen?
-    // Dann explodieren lassen und Energy abziehen
+    // Players hit?
+    // Then explode and pull off energy
     //
     TestDamagePlayers(25.0f, true);
 }
 
 // --------------------------------------------------------------------------------------
-// FetteRakete explodiert
+// large rocket exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerFetteRakete::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
     PartikelSystem.PushPartikel(xPos - 10.0f, yPos - 20.0f, EXPLOSION_MEDIUM2);
 

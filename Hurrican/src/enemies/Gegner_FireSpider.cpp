@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Feuerspuckende Kletter Spinne
+// The Fire-Spitting Climbing Spider
 //
-// Klettert hinten an der Wand rum und dreht sich in Richtung Hurri
-// schiesst mit nem fiesen Flammenwerfer
+// Climbs around the back of the wall and turns towards Hurrican shooting with a nasty flamethrower
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_FireSpider.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFireSpider::GegnerFireSpider(int Wert1, int Wert2, bool Light) {
@@ -29,11 +28,11 @@ GegnerFireSpider::GegnerFireSpider(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerFireSpider::DoDraw() {
-    // Spinne rendern
+    // Spider rendering
     //
     pGegnerGrafix[GegnerArt]->RenderSpriteRotated(xPos - TileEngine.XOffset,
                                                   yPos - TileEngine.YOffset, rot, AnimPhase,
@@ -41,21 +40,21 @@ void GegnerFireSpider::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFireSpider::DoKI() {
     blocku = TileEngine.BlockUntenNormal(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]);
     SimpleAnimation();
 
-    // Gegner auf Spieler ausrichten
+    // Turn the enemy toward the player
     //
 
-    // Abstände berechnen
+    // Compute the distances
     float dx = (xPos + 25.0f) - (pAim->xpos + 35.0f);
     float dy = (yPos + 18.0f) - (pAim->ypos + 40.0f);
 
-    // Division durch Null verhinden
+    // Prevent division by zero
     if (dy == 0.0f)
         dy = 0.01f;
 
@@ -78,10 +77,10 @@ void GegnerFireSpider::DoKI() {
 
     winkel = 360.0f - winkel;
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
         case GEGNER::LAUFEN: {
-            // Spinne rotieren
+            // Spider rotating
             //
             float inc = 5.0f;
             if (PlayerAbstand() > 150)
@@ -96,7 +95,7 @@ void GegnerFireSpider::DoKI() {
             if (PlayerAbstand() > 300)
                 rot = winkel;
 
-            // Spieler entsprechend verfolgen
+            // Track players accordingly
             //
             if (PlayerAbstand() < 1000) {
                 // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
@@ -109,8 +108,8 @@ void GegnerFireSpider::DoKI() {
                 ySpeed = 0;
             }
 
-            // Schusscounter unten und Blickwinkel in Richtung Spieler ?
-            // Dann schiessen
+            // Projectile counter below and viewing angle towards the player?
+            // Then shoot
             shotdelay -= Timer.sync(1.0f);
 
             if (shotdelay < 0.0f && abs(static_cast<int>(winkel - rot)) < 10 && PlayerAbstand() < 200) {
@@ -125,8 +124,8 @@ void GegnerFireSpider::DoKI() {
             }
         } break;
 
-        // ballern ?
-        // solange, bis Hurri aus dem Schussfeld raus ist, oder der Counter abgelaufen ist
+        // Balling?
+        // until Hurrican is out of the projectile field, or the counter has expired
         //
         case GEGNER::SCHIESSEN: {
             shotdelay -= Timer.sync(1.0f);
@@ -151,7 +150,7 @@ void GegnerFireSpider::DoKI() {
                 shotdelay = 0.5f;
             }
 
-            // Spieler nicht mehr im Schussfeld oder Schuss dauert schon eine Weile ?
+            // Player no longer in the projectile field or projectile has been taking a while?
             //
             if (abs(static_cast<int>(winkel - rot)) > 10 || PlayerAbstand() > 350 || AnimCount > 20.0f) {
                 Handlung = GEGNER::LAUFEN;
@@ -162,14 +161,14 @@ void GegnerFireSpider::DoKI() {
             }
         } break;
 
-        // rumfliegen, weil abgeschossen ?
+        // Flying around because they were shot down?
         //
         case GEGNER::FALLEN: {
             rot += Timer.sync(static_cast<float>(Value2));
 
             clampAngle(rot);
 
-            // An Wand gestossen ?
+            // Bumbling on the wall?
             //
             if (blocko & BLOCKWERT_WAND || blocku & BLOCKWERT_WAND || blockl & BLOCKWERT_WAND ||
                 blockr & BLOCKWERT_WAND)
@@ -189,13 +188,13 @@ void GegnerFireSpider::DoKI() {
         } break;
     }
 
-    // Spieler berührt ?
+    // Touching the player?
     //
     if (Handlung != GEGNER::FALLEN)
         TestDamagePlayers(Timer.sync(4.0f));
 
-    // Spinne abgeknallt ?
-    // Dann Explosion erzeugen und Spinne lossegeln lassen ;)
+    // The spider is cracked?
+    // Then create explosion and let spider sail out ;
     //
     if (Energy <= 0.0f && Handlung != GEGNER::FALLEN) {
         Energy = 100.0f;
@@ -203,16 +202,16 @@ void GegnerFireSpider::DoKI() {
         xSpeed = static_cast<float>(GetRandom(15)) - 7.0f, ySpeed = -static_cast<float>(GetRandom(8)) - 8.0f;
         yAcc = 3.0f;
 
-        // Drehspeed beim Runterfallen setzen
+        // Set rotational speed when falling down
         //
         Value2 = GetRandom(20) + 20;
 
-        // evtl negativ (andere Richtung drehen)
+        // possibly negative (turning the other direction)
         //
         if (GetRandom(2) == 0)
             Value2 *= -1;
 
-        SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
         PartikelSystem.PushPartikel(xPos + 5, yPos, EXPLOSION_MEDIUM2);
 
         shotdelay = 1.0f;
@@ -220,11 +219,11 @@ void GegnerFireSpider::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// FireSpider explodiert
+// FireSpider Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerFireSpider::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
     PartikelSystem.PushPartikel(xPos + 5, yPos, EXPLOSION_MEDIUM2);
 
     for (int i = 0; i < 10; i++) {

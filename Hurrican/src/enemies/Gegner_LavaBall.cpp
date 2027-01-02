@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Lava Ball
+// The Lava Ball
 //
-// Hopst aus der Lava raus und wieder rein
+// Hop out of the lava and back in
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_LavaBall.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerLavaBall::GegnerLavaBall(int Wert1, int Wert2, bool Light) {
@@ -31,27 +31,27 @@ GegnerLavaBall::GegnerLavaBall(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerLavaBall::DoDraw() {
-    // Render
+    // Renders
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                            yPos - TileEngine.YOffset, AnimPhase, 0xFFFFFFFF);
 
-    // Flare rendern
+    // Flare rendering
     Projectiles.QueueLight(Projectiles.LavaFlare, xPos - 60.0f - TileEngine.XOffset,
                            yPos - 60.0f - TileEngine.YOffset, 0xFFFFCC88, 180, 0, yPos / 4);
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerLavaBall::DoKI() {
     SimpleAnimation();
 
-    // erst erschienen? Dann yPos merken
+    // First appeared? then remember yPos
     //
     if (Handlung == GEGNER::EINFLIEGEN) {
         yStart = yPos;
@@ -60,7 +60,7 @@ void GegnerLavaBall::DoKI() {
     }
 
     if (TileEngine.BlockUntenNormal(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]) & BLOCKWERT_LIQUID) {
-        // eben erst reingefallen?
+        // Just dropped in?
         //
         if (InLava == false) {
             for (int i = 0; i < 12; i++)
@@ -69,13 +69,13 @@ void GegnerLavaBall::DoKI() {
                                             LAVA_SPRITZER2);
 
             SoundManager.PlayWave3D(static_cast<int>(xPos) + 30,
-                                    static_cast<int>(yPos) + 30, 10000 + GetRandom(2050),
+                                    static_cast<int>(yPos) + 30, 10000 + SDL_rand(2050),
                                     SOUND::WATERIN);
         }
 
         InLava = true;
     } else {
-        // eben erst rausgekommen?
+        // Just got out?
         //
         if (InLava == true) {
             for (int i = 0; i < 12; i++)
@@ -84,14 +84,14 @@ void GegnerLavaBall::DoKI() {
                                             LAVA_SPRITZER);
 
             SoundManager.PlayWave3D(static_cast<int>(xPos) + 30,
-                                    static_cast<int>(yPos) + 30, 10000 + GetRandom(2050),
+                                    static_cast<int>(yPos) + 30, 10000 + SDL_rand(2050),
                                     SOUND::WATEROUT);
         }
 
         InLava = false;
     }
 
-    // Rauchen lassen und Funken erzeugen
+    // Smoking and creating sparks
     //
     SmokeDelay -= Timer.sync(1.0f);
 
@@ -110,19 +110,19 @@ void GegnerLavaBall::DoKI() {
         // PartikelSystem.PushPartikel (xPos - 16 + rand ()%56, yPos  - 16 + rand ()%56, MINIFLARE);
     }
 
-    // Maximale Fall-Geschwindigkeit
+    // Maximum drop speed
     //
     if (ySpeed > 50.0f)
         ySpeed = 50.0f;
 
-    // verschwinden?
+    // Disappearance?
     //
     if (ySpeed > 0.0f && yPos > yStart)
         Energy = 0.0f;
 
-    // Spieler berührt
-    // Explosion passiert schon hier und nicht erst im Destruktor, da der Ball auch, wenn er wieder in die Lava
-    // zurückfliegt, zerstört wird, aber dabei nicht explodieren soll
+    // Players touched
+    // Explosion happens here and not only in the destructor, as the ball is destroyed even when it returns
+    // to the lava, but should not explode.
     //
     for (int i = 0; i < NUMPLAYERS; i++)
         if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[i].xpos, Player[i].ypos, Player[i].CollideRect) ==
@@ -130,7 +130,7 @@ void GegnerLavaBall::DoKI() {
             Player[i].DamagePlayer(50.0f);
             Energy = 0.0f;
 
-            SoundManager.PlayWave(100, 128, 9000 + GetRandom(2000), SOUND::EXPLOSION1);
+            SoundManager.PlayWave(100, 128, 9000 + SDL_rand(2000), SOUND::EXPLOSION1);
 
             PartikelSystem.PushPartikel(xPos - 10.0f, yPos - 30.0f, EXPLOSION_GIANT);
 
@@ -149,7 +149,7 @@ void GegnerLavaBall::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// LavaBall explodiert
+// LavaBall Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerLavaBall::GegnerExplode() {}

@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Eiszapfen
+// The icicle
 //
-// hängt faul an der Decke und fällt runter, wenn der Hurri drunter vorbeikommt
+// hangs lazy on the ceiling and falls down when the Hurrican passes underneath
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Eiszapfen.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerEiszapfen::GegnerEiszapfen(int Wert1, int Wert2, bool Light) {
@@ -19,19 +19,19 @@ GegnerEiszapfen::GegnerEiszapfen(int Wert1, int Wert2, bool Light) {
     Value1 = Wert1;
     Value2 = Wert2;
 
-    // schon vorher runterfallen? (bei Eisfaust Boss)
+    // Falling down before? (at Eisfaust Boss)
     //
     if (Value1 == 1.0f) {
         Handlung = GEGNER::FALLEN;
         ySpeed = 30.0f;
         yAcc = 5.0f;
 
-        SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::STONEFALL);
+        SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::STONEFALL);
     }
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerEiszapfen::DoKI() {
@@ -46,7 +46,7 @@ void GegnerEiszapfen::DoKI() {
                 ySpeed = 30.0f;
                 yAcc = 5.0f;
 
-                SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::STONEFALL);
+                SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::STONEFALL);
 
                 for (int i = 0; i < 15; i++) {
                     PartikelSystem.PushPartikel(xPos - 20.0f + static_cast<float>(GetRandom(35)),
@@ -72,12 +72,12 @@ void GegnerEiszapfen::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Zapfen berührt hat
+    // Test whether the player has touched the pin
     TestDamagePlayers(30.0f, true);
 }
 
 // --------------------------------------------------------------------------------------
-// Eiszapfen explodiert
+// The ice caps exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerEiszapfen::GegnerExplode() {

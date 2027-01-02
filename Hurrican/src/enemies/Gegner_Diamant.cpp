@@ -1,7 +1,7 @@
 // --------------------------------------------------------------------------------------
-// Diamant
+// Diamonds
 //
-// Bringt Punkte beim Einsammeln und aber einer gewissen Anzahl ein Extra Leben
+// Brings points when collecting and but an extra life to a certain number
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Diamant.hpp"
@@ -9,7 +9,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerDiamant::GegnerDiamant(int Wert1, int Wert2, bool Light) {
@@ -27,42 +27,42 @@ GegnerDiamant::GegnerDiamant(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerDiamant::DoKI() {
     BlickRichtung = DirectionEnum::LINKS;
 
-    // Bei Animationsphase 1 kurze Pause damit er nich blinkt wie ein Feuerwehrauto =)
+    // During animation phase 1 short pause so that it does not flash like a fire truck =
     if (AnimPhase == 0)
         AnimSpeed = 4.0f;
     else
         AnimSpeed = 1.0f;
 
-    // Animieren
-    AnimCount += Timer.sync(1.0f);     // Animationscounter weiterzählen
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    // Animate
+    AnimCount += Timer.sync(1.0f);     // Advance the animation timer
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;              // Dann wieder auf Null setzen
-        AnimPhase++;                // Und nächste Animationsphase
-        if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-            AnimPhase = 0;          // Dann wieder von vorne beginnen
+        AnimCount = 0;              // Reset the counter
+        AnimPhase++;                // Advance to the next animation frame
+        if (AnimPhase >= AnimEnde)  // Has the animation finished?
+            AnimPhase = 0;          // Restart the animation
     }
 
     switch (Handlung) {
-        case GEGNER::FALLEN:  // Diamant fällt runter
+        case GEGNER::FALLEN:  // Diamond falls down
         {
-            if (ySpeed > 35.0f)  // Fall-Limit nicht überschreiten
+            if (ySpeed > 35.0f)  // Do not exceed the fall limit
                 ySpeed = 35.0f;
 
-            // Am Boden abhopfen ?
+            // Taking off on the ground?
             if (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM) {
                 // blocku = TileEngine.BlockUnten (xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]);
 
                 if (ySpeed > 0.0f) {
                     ySpeed = -ySpeed / 2.0f;
 
-                    if (ySpeed > -0.5f)  // Wieder abspringen oder liegenbleiben ?
+                    if (ySpeed > -0.5f)  // Are you going to jump back or stay?
                     {
                         ySpeed = 0.0f;
                         yAcc = 0.0f;
@@ -74,7 +74,7 @@ void GegnerDiamant::DoKI() {
         } break;
 
         case GEGNER::STEHEN: {
-            // Value1 == 0? Dann runterfallen lassen
+            // Value1 == 0? then drop down
             //
             if (Value1 == 0)
                 if (!(TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]) & BLOCKWERT_WAND) &&
@@ -88,20 +88,20 @@ void GegnerDiamant::DoKI() {
 
     }  // switch
 
-    // Testen, ob der Spieler den Diamant eingesammelt hat
+    // Test whether the player has collected the diamond
     for (int i = 0; i < NUMPLAYERS; i++)
         if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[i].xpos, Player[i].ypos, Player[i].CollideRect) ==
             true) {
-            // Partikel erzeugen
+            // Particles are produced
             if (!Player[0].PunisherActive && !Player[1].PunisherActive)
                 PartikelSystem.PushPartikel(xPos, yPos, DIAMANTCOLLECTED);
 
-            // Punisher anschiessen
+            // Shooting Punishers
             else {
                 Projectiles.PushProjectile(xPos, yPos, DIAMONDSHOT);
             }
 
-            Player[0].Score += 100;         // Punkte erhöhen
+            Player[0].Score += 100;         // Increase points
             Player[i].DiamondsThisLevel++;
             Player[0].DiamondsFullGame++;
             // A targeted grant pays out on its owner's next pickup, then rejoins
@@ -120,9 +120,9 @@ void GegnerDiamant::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Diamant verschwindet
+// The diamond is disappearing
 // --------------------------------------------------------------------------------------
 
 void GegnerDiamant::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 11025, SOUND::COLLECT);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, 11025, SOUND::COLLECT);  // Play the sound
 }

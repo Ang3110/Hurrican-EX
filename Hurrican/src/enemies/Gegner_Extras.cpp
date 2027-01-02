@@ -1,33 +1,33 @@
 // --------------------------------------------------------------------------------------
-// Die Extras
+// The Extras
 //
-// Fliegen munter herum und warten darauf eingesammelt zu werden
-// Value1 gibt den jeweiligen Typ des Extras an
+// Flying around, waiting to be collected
+// Value1 specifies the respective type of extra
 // --------------------------------------------------------------------------------------
 
 // --------------------------------------------------------------------------------------
-// Die Extras
-// Value1 gibt jeweils an, um welches Extra es sich handelt, wobei
+// The Extras
+// Value1 indicates in each case which extra is involved, wherein
 // 0  : Spreadshot
 // 1  : Laser
 // 2  : Bounceshot
-// 3  : Blitzstrahl
-// 4  : Schutzschild
-// 5  : Energie
+// 3 : flash beam
+// 4 : Protective shield
+// 5 : Energy
 // 6  : Rad-Power
 // 7  : Powerline
 // 8  : Grenade
 // 9  : SmartBomb
 // 10 : Autofire
-// 11 : Fettboller
-// 12 : Bonuspunkte
+// 11 : large Boller
+// 12 : Bonus Points
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Extras.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerExtras::GegnerExtras(int Wert1, int Wert2, bool Light) {
@@ -38,7 +38,7 @@ GegnerExtras::GegnerExtras(int Wert1, int Wert2, bool Light) {
     AnimPhase = Value1;
     ChangeLight = false;
 
-    // Rausfliegen?
+    // Flying out?
     if (Value2 == 0) {
         Handlung = GEGNER::SPRINGEN;
         ySpeed = static_cast<float>(GetRandom(40)) / 10.0f - 20.0f;
@@ -59,7 +59,7 @@ GegnerExtras::GegnerExtras(int Wert1, int Wert2, bool Light) {
         xSpeed += static_cast<float>(GetRandom(20) - 10) / 5.0f;
     }
 
-    // ansonsten liegenbleiben
+    // Otherwise remain
     else
         Handlung = GEGNER::SPECIAL;
 
@@ -67,45 +67,45 @@ GegnerExtras::GegnerExtras(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerExtras::DoKI() {
     BlickRichtung = DirectionEnum::LINKS;
 
     switch (Handlung) {
-        case GEGNER::SPRINGEN:  // Extra fällt noch im Bogen raus
+        case GEGNER::SPRINGEN:  // Extra still falls out in the arc
         {
-            // an der Decke abprallen
+            // bounce off the ceiling
             /*if (blocko & BLOCKWERT_WAND &&
                 ySpeed < 0.0f)
                 ySpeed = -ySpeed;*/
 
-            // an der Wand abprallen
+            // ricochet on the wall
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND)
                 xSpeed = -xSpeed;
 
-            // Fall beendet oder auf den Boden gekommen
+            // Fall ended or come to the ground
             if (ySpeed >= 25.0f) {
                 ySpeed = -1.0f;
                 xSpeed = 0;
                 yAcc = 0;
                 Handlung = GEGNER::STEHEN;
 
-                // Im Tutorial fliegen die Granaten schneller nach oben =)
+                // In the tutorial, the grenades fly faster up =
                 if (RunningTutorial == true && Value1 == 8)
                     ySpeed = -3.0f;
             }
 
         } break;
 
-        case GEGNER::STEHEN:  // Extra schwebt langsam nach oben
+        case GEGNER::STEHEN:  // The extra is slowly floating up
         {
-            // An der Decke anhalten
+            // Stop at the ceiling
             if (blocko & BLOCKWERT_WAND)
                 ySpeed = 0;
 
-            // Speed verlangsamen
+            // Slowing down speed
             if (xSpeed > 0.0f) {
                 xSpeed -= Timer.sync(0.5f);
 
@@ -123,7 +123,7 @@ void GegnerExtras::DoKI() {
 
     }  // switch
 
-    // Testen, ob der Spieler das Extra eingesammelt hat
+    // Test whether the player has collected the extra
     PlayerClass *pCollector = nullptr;
 
     for (int i = 0; i < NUMPLAYERS; i++)
@@ -134,27 +134,27 @@ void GegnerExtras::DoKI() {
     if (pCollector != nullptr)  // &&
                              // Handlung != GEGNER::SPRINGEN)
     {
-        // Punkte fürs Extras sammeln gebe
+        // Give points for extras
         pCollector->Score += 10;
 
-        // "Einsammel" Effekt anzeigen
+        // Show "Collection" effect
         PartikelSystem.PushPartikel(xPos - 4.0f, yPos - 4.0f, EXTRACOLLECTED);
 
-        // Waffen-Upgrade eingesammelt ?
+        // Weapons upgrade collected?
         if (Value1 < 3) {
-            // Upgraden überhaupt noch notwendig ?
+            // Are upgrades still necessary?
             if (pCollector->CurrentWeaponLevel[Value1] < 8) {
-                // Anzahl eingesammelter Powerups erhöhen
+                // Increase the number of powerups collected
                 // pCollector->CollectedPowerUps[Value1]++;
 
-                // Maximum erreicht ? dann neuen Waffenlevel setzen
+                // Maximum achieved? then set new weapons level
                 // if (pCollector->CollectedPowerUps[Value1] >= pCollector->NextWeaponLevel[Value1])
                 {
                     // pCollector->CollectedPowerUps [Value1] = 0;
                     pCollector->CurrentWeaponLevel[Value1]++;
                     // pCollector->CalcWeaponLevels();
 
-                    // PowerUp Effekt erzeugen
+                    // Creating PowerUp Effect
                     //
                     PartikelSystem.ClearPowerUpEffects();
 
@@ -167,7 +167,7 @@ void GegnerExtras::DoKI() {
                     //    //DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
                     //    //DKS BUGFIX - why did the original code use radian sin/cos with random numbers within
                     //    //       huge ranges.. above values look like they were meant to be degrees - switched to
-                    //    deg..
+                    //    deg.
                     //    // ORIGINAL LINE:
                     //    //PartikelSystem.PushPartikel (float (pCollector->xpos + 40 - 6 + sin ((float)p)*r),
                     //    //	      float (pCollector->ypos + 40 - 6 + cos ((float)p)*r), KRINGELR + Value1,
@@ -191,29 +191,28 @@ void GegnerExtras::DoKI() {
                 }
             }
 
-            // Aktuelle Waffe auf zuletzt gesammeltes Extra setzen,
-            // wenn die Waffe dadurch stärker wird
+            // Put current weapon on last collected extra if the weapon becomes stronger as a result
             //
             if (pCollector->CurrentWeaponLevel[Value1] > pCollector->CurrentWeaponLevel[pCollector->SelectedWeapon] ||
                 RunningTutorial == true)
                 pCollector->SelectedWeapon = Value1;
         }
 
-        // Blitz-Upgrade eingesammelt ?
+        // Lightning upgrade collected?
         if (Value1 == 3) {
-            // Upgraden überhaupt noch notwendig ?
+            // Are upgrades still necessary?
             if (pCollector->CurrentWeaponLevel[Value1] < 16) {
-                // Anzahl eingesammelter Powerups erhöhen
+                // Increase the number of powerups collected
                 // pCollector->CollectedPowerUps[Value1]++;
 
-                // Maximum erreicht ? dann neuen Waffenlevel setzen
+                // Maximum achieved? then set new weapons level
                 // if (pCollector->CollectedPowerUps[Value1] >= pCollector->NextWeaponLevel[Value1])
                 {
                     // pCollector->CollectedPowerUps [Value1] = 0;
                     pCollector->CurrentWeaponLevel[Value1]++;
                     // pCollector->NextWeaponLevel   [Value1] = 3;
 
-                    // PowerUp Effekt erzeugen
+                    // Creating PowerUp Effect
                     //
                     PartikelSystem.ClearPowerUpEffects();
 
@@ -239,15 +238,15 @@ void GegnerExtras::DoKI() {
             }
         }
 
-        // Schutzschild
+        // Protective shield
         if (Value1 == 4)
             pCollector->GiveShield();
 
-        // Energie auffrischen
+        // Refreshing energy
         if (Value1 == 5)
             pCollector->Energy = MAX_ENERGY;
 
-        // Rad-Energie auffrischen
+        // Refreshing wheel energy
         if (Value1 == 6)
             pCollector->Armour = MAX_ARMOUR;
 
@@ -255,7 +254,7 @@ void GegnerExtras::DoKI() {
         if (Value1 == 7 && pCollector->PowerLines < PLAYER_MAXEXTRAS)
             pCollector->PowerLines++;
 
-        // Granate
+        // Grenades
         if (Value1 == 8 && pCollector->Grenades < PLAYER_MAXEXTRAS)
             pCollector->Grenades++;
 
@@ -277,33 +276,33 @@ void GegnerExtras::DoKI() {
 
         Energy = 0.0f;
 
-        SoundManager.PlayWave(100, 128, 11025, SOUND::VOICE_SPREAD + Value1);  // Sound ausgeben
+        SoundManager.PlayWave(100, 128, 11025, SOUND::VOICE_SPREAD + Value1);  // Play the sound
 
         switch (Value1) {
             case 0:
             case 1:
             case 2:
             case 4:
-                SoundManager.PlayWave(100, 128, 11025, SOUND::COLLECT);  // Sound ausgeben
+                SoundManager.PlayWave(100, 128, 11025, SOUND::COLLECT);  // Play the sound
                 break;
 
             case 8:
             case 9:
             case 10:
-                SoundManager.PlayWave(100, 128, 11000 + GetRandom(1000), SOUND::AMMO);  // Sound ausgeben
+                SoundManager.PlayWave(100, 128, 11000 + SDL_rand(1000), SOUND::AMMO);  // Play the sound
                 break;
 
             default:
-                SoundManager.PlayWave(100, 128, 11025, SOUND::COLLECT);  // Sound ausgeben
+                SoundManager.PlayWave(100, 128, 11025, SOUND::COLLECT);  // Play the sound
                 break;
         }
 
-        SoundManager.PlayWave(100, 128, 11025, SOUND::COLLECT);  // Sound ausgeben
+        SoundManager.PlayWave(100, 128, 11025, SOUND::COLLECT);  // Play the sound
     }
 }
 
 // --------------------------------------------------------------------------------------
-// Extra verschwindet
+// The extra disappears
 // --------------------------------------------------------------------------------------
 
 void GegnerExtras::GegnerExplode() {}

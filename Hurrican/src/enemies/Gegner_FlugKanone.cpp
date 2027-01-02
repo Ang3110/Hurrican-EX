@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die FlugKanone
+// The Flight Cannon
 //
-// Umkreist den Spieler und Ballert auf ihn runter
+// Surrounds the player and Ballert down on him
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_FlugKanone.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFlugKanone::GegnerFlugKanone(int Wert1, int Wert2, bool Light) {
@@ -27,24 +27,24 @@ GegnerFlugKanone::GegnerFlugKanone(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFlugKanone::DoKI() {
-    // Animieren
-    if (AnimEnde > 0)  // Soll überhaupt anmiert werden ?
+    // Animate
+    if (AnimEnde > 0)  // Is animation enabled?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                AnimPhase = AnimStart;  // Restart the animation
         }
-    }  // animieren
+    }  // Animate
 
-    // in Richtung Spieler fliegen
+    // Fly toward the player
     if (xPos + 30 < pAim->xpos + 35)
         xAcc = 2.5f;
     if (xPos + 30 > pAim->xpos + 35)
@@ -84,9 +84,9 @@ void GegnerFlugKanone::DoKI() {
     if ((blockr & BLOCKWERT_WAND || blockr & BLOCKWERT_GEGNERWAND) && xSpeed > 0.0f)
         xSpeed *= 1.0f;
 #if 0
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Durch die Gegend rasen
+        case GEGNER::LAUFEN:  // Race through the area
         {
         } break;
 
@@ -94,12 +94,12 @@ void GegnerFlugKanone::DoKI() {
             break;
     }  // switch
 #endif
-    // Testen, ob der Spieler die FlugKanone berührt hat
+    // Test whether the player has touched the flight cannon
     TestDamagePlayers(Timer.sync(1.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// FlugKanone explodiert
+// Flight Cannon Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerFlugKanone::GegnerExplode() {
@@ -110,7 +110,7 @@ void GegnerFlugKanone::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(65)),
                                     yPos + static_cast<float>(GetRandom(35)), LASERFUNKE2);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 150;
 }

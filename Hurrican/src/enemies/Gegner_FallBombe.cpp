@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die fallende Bombe im Fahrstuhl
+// The falling bomb in the elevator
 //
-// fällt dem Hurri von oben auf die Birne
+// The Hurrican falls on the bulb from above
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_FallBombe.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerFallBombe::GegnerFallBombe(int Wert1, int Wert2, bool Light) {
@@ -28,14 +28,14 @@ GegnerFallBombe::GegnerFallBombe(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerFallBombe::DoKI() {
     SimpleAnimation();
 
     switch (Handlung) {
-        // Stein wird "aktiviert" (über den Hurri gesetzt damit er von dort runterfallen kann)
+        // Stone is "activated" (set over the Hurrican so that it can fall from there)
         case GEGNER::NOTVISIBLE: {
             Handlung = GEGNER::FALLEN;
             yPos -= RENDERHEIGHT + 59.0f;
@@ -43,7 +43,7 @@ void GegnerFallBombe::DoKI() {
                 yPos = 0.0f;
         } break;
 
-        // Stein fällt runter
+        // The rock falls
         case GEGNER::FALLEN: {
             if (ySpeed > g_Fahrstuhl_Speed + 50.0f)
                 ySpeed = g_Fahrstuhl_Speed + 50.0f;
@@ -61,7 +61,7 @@ void GegnerFallBombe::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Stein berührt hat
+    // Test whether the player has touched the stone
     TestDamagePlayers(25.0f, true);
 
     if (yPos >= g_Fahrstuhl_yPos - 59)
@@ -69,11 +69,11 @@ void GegnerFallBombe::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// FallBombe explodiert
+// FallBomb Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerFallBombe::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
     PartikelSystem.PushPartikel(xPos - 40.0f, yPos, EXPLOSION_BIG);
 
     for (int i = 0; i < 40; i++)

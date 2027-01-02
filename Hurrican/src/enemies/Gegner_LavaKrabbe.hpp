@@ -6,15 +6,15 @@
 
 class GegnerLavaKrabbe : public GegnerClass {
   private:
-    float zPos;  // zPos da die Krabbe ja aus dem Hintergrund kommt
+    float zPos;  // zPos since the crab comes from the background
 
   public:
     GegnerLavaKrabbe(int Wert1,
-                     int Wert2,  // Konstruktor
+                     int Wert2,  // Constructor
                      bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
-    void DoDraw() override;         // Gegner individuell rendern
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
+    void DoDraw() override;         // Draw this enemy
 };
 
 #endif

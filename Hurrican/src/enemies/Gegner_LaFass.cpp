@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Das Fass
+// The barrel
 //
-// Gondelt hin und her, und lässt sich vom Spieler abschiessen
+// Gondola back and forth, and lets the player shoot
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_LaFass.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerLaFass::GegnerLaFass(int Wert1, int Wert2, bool Light) {
@@ -28,7 +28,7 @@ GegnerLaFass::GegnerLaFass(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerLaFass::DoKI() {
@@ -51,16 +51,16 @@ void GegnerLaFass::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// LaFass explodiert (nicht)
+// LaFass Explodes (Not)
 // --------------------------------------------------------------------------------------
 
 void GegnerLaFass::GegnerExplode() {
-    // wurde abgeschossen? Dann Fass fallen lassen
+    // was shot down? then barrel dropped
     //
     if (Value2 != 99) {
         WinkelUebergabe = xSpeed;
 
-        // Kettenteile
+        // Chain parts
         PartikelSystem.PushPartikel(xPos, yPos + 78.0f, KETTENTEILE);
         PartikelSystem.PushPartikel(xPos + 39.0f, yPos + 78.0f, KETTENTEILE2);
         PartikelSystem.PushPartikel(xPos + 16.0f, yPos + 43.0f, KETTENTEILE3);
@@ -69,7 +69,7 @@ void GegnerLaFass::GegnerExplode() {
             PartikelSystem.PushPartikel(xPos + 33.0f,
                                         yPos + static_cast<float>(i * 18), KETTENTEILE4);
 
-        // Fass
+        // Barrel
         Projectiles.PushProjectile(xPos + 7.0f, yPos + 90.0f, LAFASSSHOT);
     }
 }

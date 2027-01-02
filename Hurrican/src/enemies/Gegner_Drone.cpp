@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Drone
+// The drones
 //
-// Schwirrt um Hurri rum und ballert dabei
+// Swimming around Hurrican and ballooning
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Drone.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerDrone::GegnerDrone(int Wert1, int Wert2, bool Light) {
@@ -26,33 +26,33 @@ GegnerDrone::GegnerDrone(int Wert1, int Wert2, bool Light) {
 
     Value1 = Wert1;
 
-    // Aus der Spinnenmaschine ausgespuckt?
+    // Spitted out of the spinning machine?
     if (Wert1 == 99)
         ySpeed = -22.0f;
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerDrone::DoKI() {
-    // Animieren
+    // Animate
     //
-    AnimCount += Timer.getSpeedFactor();  // Animationscounter weiterzählen
+    AnimCount += Timer.getSpeedFactor();  // Advance the animation timer
     if (Handlung == GEGNER::LAUFEN) {
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                AnimPhase = AnimStart;  // Restart the animation
         }
     } else if (Handlung == GEGNER::DREHEN) {
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
             {
                 AnimCount = 0.0f;
                 Handlung = GEGNER::DREHEN2;
@@ -60,13 +60,13 @@ void GegnerDrone::DoKI() {
             }
         }
     } else if (Handlung == GEGNER::DREHEN2) {
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;       // Dann wieder auf Null setzen
-            AnimPhase--;         // Und nächste Animationsphase
-            if (AnimPhase <= 6)  // Animation von zu Ende	?
+            AnimCount = 0;       // Reset the counter
+            AnimPhase--;         // Advance to the next animation frame
+            if (AnimPhase <= 6)  // Has the animation finished?
             {
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+                AnimPhase = AnimStart;  // Restart the animation
                 AnimEnde = 7;
                 Handlung = GEGNER::LAUFEN;
                 ActionDelay = 1.0f;
@@ -74,7 +74,7 @@ void GegnerDrone::DoKI() {
         }
     }
 
-    // in Richtung Spieler fliegen
+    // Fly toward the player
     //
     if (Handlung != GEGNER::FALLEN) {
         if (xPos + 30.0f < pAim->xpos + 35.0f)
@@ -93,7 +93,7 @@ void GegnerDrone::DoKI() {
         if (ySpeed < -10.0f && Value1 != 99)
             ySpeed = -10.0f;
 
-        // An der Wand umdrehen
+        // Turning around on the wall
         //
         if ((blocko & BLOCKWERT_WAND || blocko & BLOCKWERT_GEGNERWAND) && ySpeed < 0.0f)
             ySpeed *= 1.0f;
@@ -106,7 +106,7 @@ void GegnerDrone::DoKI() {
     }
 
     switch (Handlung) {
-        // In der Luft rumdümpeln
+        // Floundering in the air
         //
         case GEGNER::LAUFEN:
             if ((xPos + 30.0f < pAim->xpos + 35.0f && BlickRichtung == DirectionEnum::LINKS) ||
@@ -142,7 +142,7 @@ void GegnerDrone::DoKI() {
             }
             break;
 
-        // Auf den Spieler ballern
+        // Balling on the player
         //
         case GEGNER::SCHIESSEN:
             if ((xPos + 30.0f < pAim->xpos + 35.0f && BlickRichtung == DirectionEnum::LINKS) ||
@@ -155,14 +155,14 @@ void GegnerDrone::DoKI() {
 
             ShotDelay -= Timer.sync(12.0f);
 
-            // Salve zuende und weiterfliegen ?
+            // End salvo and fly on?
             //
             if (ShotCount <= 0 && ShotDelay < 12.0f) {
                 ActionDelay = 10.0f;
                 Handlung = GEGNER::LAUFEN;
             }
 
-            // Schuss abgeben
+            // Delivering projectile
             //
             if (ShotDelay <= 0.0f && PlayerAbstand() < 600) {
                 SoundManager.PlayWave3D(static_cast<int>(xPos), static_cast<int>(yPos), 12000, SOUND::DRONE);
@@ -177,7 +177,7 @@ void GegnerDrone::DoKI() {
                     Projectiles.PushProjectile(xPos - 10.0f, yPos + 68.0f, DRONEBULLET2);
             }
 
-            // Flamme anzeigen
+            // Showing the flame
             //
             if (static_cast<int>(ShotDelay) >= 12) {
                 DirectGraphics.SetAdditiveMode();
@@ -195,19 +195,19 @@ void GegnerDrone::DoKI() {
             }
             break;
 
-        // Drone stürzt ab
+        // Drone crashes
         //
         case GEGNER::FALLEN: {
-            // An die Wand gekracht ?
+            // Hit a wall?
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND ||
                 blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)
                 Energy = 0.0f;
 
-            // Grenze der Fallgeschwindigkeit
+            // Maximum falling speed
             if (ySpeed > 35.0f)
                 yAcc = 0.0f;
 
-            // Drone rauchen lassen
+            // Smoking drones
             if (AnimCount >= 0.5f) {
                 AnimCount = 0.0f;
                 PartikelSystem.PushPartikel(xPos + 20 + static_cast<float>(GetRandom(30)),
@@ -218,7 +218,7 @@ void GegnerDrone::DoKI() {
         } break;
     }
 
-    // Drone stürzt ab ?
+    // Drone crashes?
     //
     if (Energy <= 0.0f && Handlung != GEGNER::FALLEN) {
         Handlung = GEGNER::FALLEN;
@@ -231,11 +231,11 @@ void GegnerDrone::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Drone explodiert
+// Drone Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerDrone::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION3);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION3);
 
     for (int i = 0; i < 5; i++) {
         PartikelSystem.PushPartikel(xPos - 30.0f + static_cast<float>(GetRandom(70)),

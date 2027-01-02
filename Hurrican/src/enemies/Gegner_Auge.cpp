@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Das Augen Extra
+// The Eyes Extra
 //
-// fliegt Sinus förmig durchs Level und hinterlässt nach Zerstörung ein Extra
-// welches Extra, das steht in Value1
+// flies sinus in shape through the level and after destruction leaves an extra which is added to value1
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Auge.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerAuge::GegnerAuge(int Wert1, int Wert2, bool Light) {
@@ -18,7 +17,7 @@ GegnerAuge::GegnerAuge(int Wert1, int Wert2, bool Light) {
     //      I discovered that GegnerExtras were being pushed with Value1 parameters that were
     //      outside their valid range, causing AnimPhase to be set to 40, when its only has
     //      13 animation frames.
-    // Powerline ist Standard
+    // Powerline is standard
     //
     if (Wert1 < 0 || Wert1 > 11)
         Wert1 = 7;
@@ -39,11 +38,11 @@ GegnerAuge::GegnerAuge(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerAuge::DoKI() {
-    // rauchen lassen
+    // Smoking
     //
     smokedelay -= Timer.sync(0.25f);
 
@@ -54,16 +53,16 @@ void GegnerAuge::DoKI() {
         else
             PartikelSystem.PushPartikel(xPos + 42.0f, yPos + 18.0f, SMOKE2);
     }
-    // Animieren (nur drehen)
+    // Animate rotation only
     //
     if (Handlung != GEGNER::STEHEN) {
-        AnimCount += Timer.getSpeedFactor();  // Animationscounter weiterzählen
+        AnimCount += Timer.getSpeedFactor();  // Advance the animation timer
         if (Handlung == GEGNER::DREHEN) {
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0;              // Dann wieder auf Null setzen
-                AnimPhase++;                // Und nächste Animationsphase
-                if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+                AnimCount = 0;              // Reset the counter
+                AnimPhase++;                // Advance to the next animation frame
+                if (AnimPhase >= AnimEnde)  // Has the animation finished?
                 {
                     AnimCount = 0.0f;
                     Handlung = GEGNER::DREHEN2;
@@ -71,13 +70,13 @@ void GegnerAuge::DoKI() {
                 }
             }
         } else if (Handlung == GEGNER::DREHEN2) {
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0;       // Dann wieder auf Null setzen
-                AnimPhase--;         // Und nächste Animationsphase
-                if (AnimPhase <= 0)  // Animation von zu Ende	?
+                AnimCount = 0;       // Reset the counter
+                AnimPhase--;         // Advance to the next animation frame
+                if (AnimPhase <= 0)  // Has the animation finished?
                 {
-                    AnimPhase = 0;  // Dann wieder von vorne beginnen
+                    AnimPhase = 0;  // Restart the animation
                     AnimEnde = 0;
                     Handlung = GEGNER::LAUFEN;
                 }
@@ -90,8 +89,7 @@ void GegnerAuge::DoKI() {
     else if (ySpeed < -12.0f)
         yAcc = 4.0f;
 
-    // An der Decke bzw dem Boden
-    // abprallen
+    // ricochet on the ceiling or floor
     //
     if (blocko & BLOCKWERT_WAND || blocko & BLOCKWERT_GEGNERWAND) {
         yAcc = -yAcc;
@@ -103,7 +101,7 @@ void GegnerAuge::DoKI() {
         ySpeed = -ySpeed;
     }
 
-    // Links oder rechts an der Wand abgeprallt ?
+    // Left or right ricochet on the wall?
     //
     if ((xSpeed < 0.0f && (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND)) ||
         (xSpeed > 0.0f && (blockr & BLOCKWERT_WAND || blockr & BLOCKWERT_GEGNERWAND))) {
@@ -114,7 +112,7 @@ void GegnerAuge::DoKI() {
         xSpeed *= -1.0f;
     }
 
-    // Spieler verletzen ?
+    // Hurt the players?
     //
     /*if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt],
                         pPlayer->xpos, pPlayer->ypos, pPlayer->CollideRect) == true)
@@ -122,7 +120,7 @@ void GegnerAuge::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Auge explodiert
+// Eye Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerAuge::GegnerExplode() {
@@ -131,7 +129,7 @@ void GegnerAuge::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 15.0f + static_cast<float>(GetRandom(20)),
                                     yPos - 15.0f + static_cast<float>(GetRandom(40)), EXPLOSION_MEDIUM2);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 100;
 

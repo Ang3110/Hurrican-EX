@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Geschützturm
+// The gun turret
 //
-// Dreht sich immer in Richtung Spieler und schiesst gerade aus
+// Always turns towards the player and shoots straight
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_GunTower.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerGunTower::GegnerGunTower(int Wert1, int Wert2, bool Light) {
@@ -29,26 +29,26 @@ GegnerGunTower::GegnerGunTower(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerGunTower::DoKI() {
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::STEHEN:  // Immer in Richtung Spieler kucken
+        case GEGNER::STEHEN:  // Always heading towards the player
         {
             if (AnimCount > 0.0f)
                 AnimCount -= Timer.getSpeedFactor();
-            else if (PlayerAbstandVert() < Value2 &&  // Schiessen, sobald der Spieler in den
-                     PlayerAbstandHoriz() < 480)      // Toleranz Bereich kommt
+            else if (PlayerAbstandVert() < Value2 &&  // Shoot as soon as the player enters
+                     PlayerAbstandHoriz() < 480)      // Tolerance range comes
             {
-                if (BlickRichtung == DirectionEnum::LINKS)  // Schuss Links
+                if (BlickRichtung == DirectionEnum::LINKS)  // Projectile Links
                 {
                     PartikelSystem.PushPartikel(xPos - 10.0f, yPos + 6.0f, SMOKE);
                     Projectiles.PushProjectile(xPos, yPos + 15.0f, CANONBALL);
-                } else  // Schuss Rechts
+                } else  // Projectile right
                 {
                     PartikelSystem.PushPartikel(xPos + 35.0f, yPos + 6.0f, SMOKE);
                     Projectiles.PushProjectile(xPos + 35.0f, yPos + 15.0f, CANONBALL2);
@@ -75,7 +75,7 @@ void GegnerGunTower::DoKI() {
 
         } break;
 
-        case GEGNER::DREHEN:  // Turm dreht sich in Richtung Spieler
+        case GEGNER::DREHEN:  // Tower turns towards the player
         {
             if (AnimPhase == AnimStart) {
                 BlickRichtung = Direction::invert(BlickRichtung);
@@ -85,15 +85,15 @@ void GegnerGunTower::DoKI() {
             }
         } break;
 
-        case GEGNER::SCHIESSEN:  // Turm schiesst auf den Spieler
+        case GEGNER::SCHIESSEN:  // Tower shoots at the player
         {
-            if (AnimPhase == AnimStart)  // Letzte Animationsphase beim schiessen ?
+            if (AnimPhase == AnimStart)  // Final animation phase when shooting?
             {
                 AnimPhase = 0;
                 AnimEnde = 0;
                 AnimStart = 0;
-                AnimCount = static_cast<float>(Value1);  // Je nach Editor-Einstellung die Reload-Sperre
-                Handlung = GEGNER::STEHEN;   // setzen
+                AnimCount = static_cast<float>(Value1);  // Depending on the editor setting, the reload lock
+                Handlung = GEGNER::STEHEN;   // set up
             }
         } break;
 
@@ -103,7 +103,7 @@ void GegnerGunTower::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerGunTower::GegnerExplode() {
@@ -112,7 +112,7 @@ void GegnerGunTower::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(60)),
                                     yPos - 40.0f + static_cast<float>(GetRandom(20)), EXPLOSION_MEDIUM2);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 200;
 }

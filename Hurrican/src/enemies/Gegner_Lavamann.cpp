@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Lavamann
+// The Lavaman
 //
-// Rennt auf den Hurri zu und explodiert dann, zieht eine Feuerspur hinter sich her
+// Run towards the Hurrican and then explode, pulling a trail of fire behind you
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Lavamann.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerLavamann::GegnerLavamann(int Wert1, int Wert2, bool Light) {
@@ -28,13 +28,13 @@ GegnerLavamann::GegnerLavamann(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerLavamann::DoDraw() {
     bool mirror =  (BlickRichtung == DirectionEnum::LINKS);
 
-    // gegner leuchtend rendern
+    // Enemy rendering
     //
     DirectGraphics.SetAdditiveMode();
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
@@ -44,13 +44,13 @@ void GegnerLavamann::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerLavamann::DoKI() {
     SimpleAnimation();
 
-    // Flammenwand entstehen lassen
+    // Create flame walls
     //
     FlameCount -= Timer.sync(1.0f);
     if (FlameCount < 0.0f) {
@@ -58,7 +58,7 @@ void GegnerLavamann::DoKI() {
         Projectiles.PushProjectile(xPos - 10.0f - xSpeed * 0.75f, yPos, FEUERFALLE_LAVAMANN);
     }
 
-    // In Richtung Spieler laufen, wenn angeschossen
+    // Run towards the player when shot
     //
     if (DamageTaken > 0) {
         if (pAim->xpos < xPos) {
@@ -70,7 +70,7 @@ void GegnerLavamann::DoKI() {
         }
     }
 
-    // runterfallen?
+    // Falling down?
     //
     const bool onSlope = blocku & (BLOCKWERT_SCHRAEGE_L | BLOCKWERT_SCHRAEGE_R);
     const bool onGround = onSlope || (blocku & (BLOCKWERT_WAND | BLOCKWERT_PLATTFORM));
@@ -85,7 +85,7 @@ void GegnerLavamann::DoKI() {
         }
 
         if (!onSlope) {
-            // Nach links bzw rechts auf Kollision prüfen und ggf umdrehen
+            // Check for collision to the left or right and, if necessary, reverse
             if (BlickRichtung == DirectionEnum::LINKS)
                 if (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND) {
                     BlickRichtung = DirectionEnum::RECHTS;
@@ -100,23 +100,23 @@ void GegnerLavamann::DoKI() {
         }
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        // Zum ersten mal im Screen?
-        // Dann Sound ausgeben
+        // For the first time on screen?
+        // And then you get the sound.
         //
         case GEGNER::INIT: {
-            SoundManager.PlayWave(100, 128, 10000 + GetRandom(1000), SOUND::FEUERFALLE);
+            SoundManager.PlayWave(100, 128, 10000 + SDL_rand(1000), SOUND::FEUERFALLE);
             Handlung = GEGNER::LAUFEN;
         } break;
 
-        case GEGNER::FALLEN:  // Normal runterfallen
+        case GEGNER::FALLEN:  // Normally falling down
         {
-            // Keine zu hohe Geschwindigkeit
+            // Not too high speed
             if (ySpeed > 25.0f)
                 ySpeed = 25.0f;
 
-            // Testen, ob der Lavamann auf den Boden kommt
+            // Testing if the lava man gets to the ground
             if (onGround) {
                 Handlung = GEGNER::LAUFEN;
                 yAcc = 0.0f;
@@ -128,13 +128,13 @@ void GegnerLavamann::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Lavamann berührt hat
+    // Test whether the player has touched the lava man
     if (Handlung != GEGNER::WATSCHELN && Handlung != GEGNER::SPRINGEN)
         TestDamagePlayers(35.0f, true);
 }
 
 // --------------------------------------------------------------------------------------
-// Lavamann explodiert
+// Lavaman Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerLavamann::GegnerExplode() {
@@ -155,7 +155,7 @@ void GegnerLavamann::GegnerExplode() {
                                     yPos - 20.0f + static_cast<float>(GetRandom(50)), MINIFLARE);
     }
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 350;
 }

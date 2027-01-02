@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------
-// Die rumfliegende Fett Drone
+// The Rumfly large Drone
 //
 // --------------------------------------------------------------------------------------
 
@@ -7,7 +7,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerBallerdrone::GegnerBallerdrone(int Wert1, int Wert2, bool Light) {
@@ -23,7 +23,7 @@ GegnerBallerdrone::GegnerBallerdrone(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerBallerdrone::DoDraw() {
@@ -34,7 +34,7 @@ void GegnerBallerdrone::DoDraw() {
         pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                                yPos - TileEngine.YOffset, AnimPhase, 0xFFFFFFFF);
 
-    // Flare rendern
+    // Flare rendering
     if (AlreadyDrawn == false) {
         DirectGraphics.SetAdditiveMode();
         Projectiles.LavaFlare.RenderSprite(xPos - TileEngine.XOffset - 15.0f,
@@ -47,7 +47,7 @@ void GegnerBallerdrone::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerBallerdrone::DoKI() {
@@ -65,17 +65,17 @@ void GegnerBallerdrone::DoKI() {
     if (ySpeed < -10.0f)
         ySpeed = -10.0f;
 
-    // Animationsphase je nach Speed festlegen
+    // Set animation phase depending on speed
     AnimPhase = 6 + static_cast<int>(xSpeed / 2.0f);
 
     AnimPhase = std::clamp(AnimPhase, 0, 12);
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        // fliegen und evtl. ballern ?
+        // Flying and possibly shooting?
         //
         case GEGNER::LAUFEN: {
-            // in Richtung Spieler fliegen
+            // Fly toward the player
             if (xPos + 45 < pAim->xpos + 35)
                 xAcc = 2.5f;
             if (xPos + 45 > pAim->xpos + 35)
@@ -101,15 +101,15 @@ void GegnerBallerdrone::DoKI() {
                     shotdelay = 15.0f;
                     Projectiles.PushProjectile(xPos + 12.0f, yPos + 50.0f, SUCHSCHUSS2);
                     Projectiles.PushProjectile(xPos + 64.0f, yPos + 50.0f, SUCHSCHUSS2);
-                    SoundManager.PlayWave(50, 128, 14000 + GetRandom(2000), SOUND::GOLEMSHOT);
+                    SoundManager.PlayWave(50, 128, 14000 + SDL_rand(2000), SOUND::GOLEMSHOT);
                 }
             }
         } break;
 
-        // rumfliegen, weil abgeschossen ?
+        // Flying around because they were shot down?
         //
         case GEGNER::FALLEN: {
-            // An Wand gestossen ?
+            // Bumbling on the wall?
             //
             if (blocko & BLOCKWERT_WAND || blocku & BLOCKWERT_WAND || blockl & BLOCKWERT_WAND ||
                 blockr & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)
@@ -129,31 +129,31 @@ void GegnerBallerdrone::DoKI() {
         } break;
     }
 
-    // Spieler berührt ?
+    // Touching the player?
     //
 
     if (Handlung != GEGNER::FALLEN)
         TestDamagePlayers(Timer.sync(4.0f));
 
-    // abgeknallt ?
-    // Dann Explosion erzeugen und lossegeln lassen ;)
+    // Caught up?
+    // Then create an explosion and let it sail ;
     //
     if (Energy <= 0.0f && Handlung != GEGNER::FALLEN) {
         Energy = 100.0f;
         Handlung = GEGNER::FALLEN;
         yAcc = 3.0f;
-        SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
         PartikelSystem.PushPartikel(xPos - 20.0f, yPos - 40.0f, EXPLOSION_BIG);
         shotdelay = 1.0f;
     }
 }
 
 // --------------------------------------------------------------------------------------
-// Ballerdrone explodiert
+// Ballerdrone Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerBallerdrone::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION3);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION3);
 
     for (int i = 0; i < 10; i++)
         PartikelSystem.PushPartikel(xPos - 30.0f + static_cast<float>(GetRandom(90)),
