@@ -24,6 +24,14 @@ Modern Linux distributions, Windows 10/11 (x86-64), and macOS (Intel and Apple S
 
 Use a C++17 compiler, CMake (3.16 or newer, subject to SDL dependency requirements), Ninja, Git, pkg-config, GLM, libepoxy and libopenmpt. The recommended build downloads and verifies pinned SDL 3.4.22, SDL_image 3.4.10 and SDL_mixer 3.2.6 source archives and links them statically. Internet access is required for the first configuration.
 
+Linux compatibility and automated verification
+
+Hurrican-EX targets modern Linux distributions with the required compiler and development libraries. Package names and availability vary by release; compatibility with every Linux distribution is not guaranteed.
+
+The Linux distribution CI workflow builds and runs CTest in Ubuntu 24.04, Fedora, Arch Linux and openSUSE Tumbleweed containers on x86-64. Fedora, Arch and openSUSE use rolling/latest container tags. A distribution is CI-verified only when its job passes for the relevant commit. These checks do not guarantee compatibility with every release, GPU, desktop environment or architecture.
+
+See https://github.com/Ang3110/Hurrican-EX/actions for current build status.
+
 Linux
 
 Install dependencies for your distribution. Package names and availability vary by release.
