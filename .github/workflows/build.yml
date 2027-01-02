@@ -1,27 +1,23 @@
 name: CI build
 
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   build:
     name: ${{ matrix.platform }} (${{ matrix.configuration }})
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        generator:
-          - Ninja
-          - Xcode
         configuration: [Debug, Release]
+        platform: [Linux, macOS]
         include:
-          - generator: Ninja
-            platform: Linux
-            os: ubuntu-latest
-          - generator: Xcode
-            platform: macOS
+          - platform: Linux
+            os: ubuntu-24.04
+          - platform: macOS
             os: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,20 +27,28 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install build-essential g++ cmake ninja-build libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libopenmpt-dev libepoxy-dev
+          sudo apt install -y git build-essential cmake ninja-build pkg-config libglm-dev \
+            libepoxy-dev libopenmpt-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+            libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+            libdecor-0-dev libdrm-dev libgbm-dev libgl-dev libegl-dev libgles-dev libudev-dev
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
         env:
           HOMEBREW_NO_ANALYTICS: 1
           HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: brew install cmake ninja glm libepoxy libopenmpt pkgconf
+      - name: Configure
+        shell: bash
         run: |
-          unset HOMEBREW_NO_INSTALL_FROM_API
-          brew update
-          brew upgrade || true
-          brew install sdl2 sdl2_image sdl2_mixer libepoxy libopenmpt
+          args=()
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            args+=("-DCMAKE_PREFIX_PATH=$(brew --prefix)")
+          fi
+          cmake -S Hurrican -B Hurrican/build-ci -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} \
+            -DHURRICAN_FETCH_SDL3=ON -DHURRICAN_BUILD_TESTS=ON "${args[@]}"
       - name: Build
-        run: |
-          mkdir Hurrican/build
-          cd Hurrican/build
-          cmake -G ${{ matrix.generator }} -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} ..
-          cmake --build .
+        run: cmake --build Hurrican/build-ci --parallel 4
+      - name: Test
+        run: ctest --test-dir Hurrican/build-ci --output-on-failure
