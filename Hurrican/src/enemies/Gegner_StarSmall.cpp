@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der kleine Stern im Flugsack level
+// The little star in the flight drone level
 //
-// Prallt von der Wand ab
+// Strikes off the wall
 // --------------------------------------------------------------------------------------
 
 #include "enemies/Gegner_StarSmall.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerStarSmall::GegnerStarSmall(int Wert1, int Wert2, bool Light) {
@@ -27,7 +27,7 @@ GegnerStarSmall::GegnerStarSmall(int Wert1, int Wert2, bool Light) {
     yAcc = 0.0f;
     xAcc = 0.0f;
 
-    // in Richtung Spieler fliegen
+    // Fly toward the player
     //
     if (pAim->xpos + 80 < xPos)
         xSpeed = -8.0f;
@@ -36,7 +36,7 @@ GegnerStarSmall::GegnerStarSmall(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerStarSmall::DoKI() {
@@ -47,11 +47,11 @@ void GegnerStarSmall::DoKI() {
 
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
         case GEGNER::LAUFEN: {
-            // An den Wänden umdrehen
+            // Turn around on the walls
             //
             if ((xSpeed < 0.0f && blockl & BLOCKWERT_WAND) || (xSpeed > 0.0f && blockr & BLOCKWERT_WAND))
                 xSpeed *= -1.0f;
@@ -67,12 +67,12 @@ void GegnerStarSmall::DoKI() {
 
     }  // switch
 
-    // Testen, ob der Spieler den Sack berührt hat
+    // Check for contact with the player
     TestDamagePlayers(Timer.sync(2.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// StarSmall explodiert
+// StarSmall Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerStarSmall::GegnerExplode() {
@@ -84,7 +84,7 @@ void GegnerStarSmall::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(40)),
                                     yPos + static_cast<float>(GetRandom(40)), LONGFUNKE);
 
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
-    Player[0].Score += 150;  // Punkte geben
+    Player[0].Score += 150;  // Award points
 }

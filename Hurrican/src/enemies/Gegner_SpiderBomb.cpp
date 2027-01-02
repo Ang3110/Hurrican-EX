@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Spinnenbombe
+// The Spider Bomb
 //
-// Läuft in Richtung Spieler und explodiert an ihm
+// Runs towards the player and explodes on him
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_SpiderBomb.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSpiderBomb::GegnerSpiderBomb(int Wert1, int Wert2, bool Light) {
@@ -23,7 +23,7 @@ GegnerSpiderBomb::GegnerSpiderBomb(int Wert1, int Wert2, bool Light) {
     ChangeLight = Light;
     Destroyable = true;
 
-    // von der Spinnenmaschine ausgespuckt? Dann erstmal rausfliegen
+    // Spitted out by the spider machine?
     if (Wert1 == 99) {
         Handlung = GEGNER::FALLEN;
         AnimPhase = 6;
@@ -39,23 +39,23 @@ GegnerSpiderBomb::GegnerSpiderBomb(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSpiderBomb::DoKI() {
     if (Handlung == GEGNER::LAUFEN)
         SimpleAnimation();
 
-    // Nach links bzw rechts auf Kollision prüfen und dann ggf umkehren
+    // Reverse direction on a wall collision
     if (BlickRichtung == DirectionEnum::LINKS)
-        if (blockl & BLOCKWERT_WAND)  // || blockl & BLOCKWERT_GEGNERWAND)
+        if (blockl & BLOCKWERT_WAND)  // || blockl & BLOCKWERT_GEGNERWAND
         {
             BlickRichtung = DirectionEnum::RECHTS;
             xSpeed = -xSpeed;
         }
 
     if (BlickRichtung == DirectionEnum::RECHTS)
-        if (blockr & BLOCKWERT_WAND)  // || blockr & BLOCKWERT_GEGNERWAND)
+        if (blockr & BLOCKWERT_WAND)  // || blockr & BLOCKWERT_GEGNERWAND
         {
             BlickRichtung = DirectionEnum::LINKS;
             xSpeed = -xSpeed;
@@ -63,18 +63,18 @@ void GegnerSpiderBomb::DoKI() {
 
     const bool onGround = blocku & (BLOCKWERT_WAND | BLOCKWERT_PLATTFORM | BLOCKWERT_SCHRAEGE_L | BLOCKWERT_SCHRAEGE_R);
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Spinne läuft rum
+        case GEGNER::LAUFEN:  // Spider running around
         {
-            // Kein Boden mehr unter den Füssen ? Dann runterfallen lassen
+            // No more ground under your feet?
             if (!onGround) {
                 Handlung = GEGNER::FALLEN;
                 yAcc = 5.0f;
                 ySpeed = 1.0f;
             }
 
-            // Spieler links von der Bombe ?
+            // Players to the left of the bomb?
             if (pAim->xpos + 35 < xPos + 25) {
                 xAcc = -4.0f;
                 BlickRichtung = DirectionEnum::LINKS;
@@ -83,7 +83,7 @@ void GegnerSpiderBomb::DoKI() {
                 BlickRichtung = DirectionEnum::RECHTS;
             }
 
-            // Speed begrenzen
+            // Limiting speed
             if (xSpeed > 10.0f) {
                 xSpeed = 10.0f;
                 xAcc = 0.0f;
@@ -94,7 +94,7 @@ void GegnerSpiderBomb::DoKI() {
                 xAcc = 0.0f;
             }
 
-            // Spieler in Reichweite? Dann in Lauerstellung gehen
+            // Players in range? Then go lurking
             if (PlayerAbstand() < 150) {
                 Handlung = GEGNER::SPECIAL;
                 AnimPhase = 5;
@@ -106,7 +106,7 @@ void GegnerSpiderBomb::DoKI() {
 
         } break;
 
-        // kurz geduckt am Boden bleiben
+        // Stay short on the ground
         case GEGNER::SPECIAL: {
             AnimCount -= Timer.sync(1.0f);
 
@@ -127,9 +127,9 @@ void GegnerSpiderBomb::DoKI() {
         case GEGNER::SPRINGEN: {
         } break;
 
-        case GEGNER::FALLEN:  // Spinne fällt runter
+        case GEGNER::FALLEN:  // Spider falls down
         {
-            // Wieder Boden unter den Füssen ? Dann wieder normal laufen
+            // Ground under your feet again? Then walk normally
             if (onGround) {
                 Handlung = GEGNER::LAUFEN;
                 ySpeed = 0.0f;
@@ -142,12 +142,12 @@ void GegnerSpiderBomb::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler die Bombe berührt hat
+    // Test whether the player has touched the bomb
     TestDamagePlayers(20.0f, true);
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerSpiderBomb::GegnerExplode() {
@@ -164,7 +164,7 @@ void GegnerSpiderBomb::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + 10.0f,
                                     yPos + 10.0f, SPLITTER);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION3);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION3);  // Play the sound
 
     Player[0].Score += 250;
 }

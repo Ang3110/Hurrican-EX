@@ -1,16 +1,16 @@
 // --------------------------------------------------------------------------------------
-// Die WandKannone im FlugSack Level
+// The WandKannone in FlugSack Level
 //
-// Hängt an der Wand und ballert regelmäsig (Value2)
-// Value1 = 0 Gegner blickt links
-// Value1 = 1 Gegner blickt rechts
+// Hangs on the wall and ballers regularly (Value2)
+// Value1 = 0 enemy looks left
+// Value1 = 1 enemy looks right
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_WandKannone.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerWandKannone::GegnerWandKannone(int Wert1, int Wert2, bool Light) {
@@ -27,36 +27,36 @@ GegnerWandKannone::GegnerWandKannone(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerWandKannone::DoKI() {
-    // Richtung setzen
+    // Setting the direction
     //
     if (Value2 == 0)
         BlickRichtung = DirectionEnum::LINKS;
     else
         BlickRichtung = DirectionEnum::RECHTS;
 
-    // Animieren
-    if (AnimEnde > 0)  // Soll überhaupt anmiert werden ?
+    // Animate
+    if (AnimEnde > 0)  // Is animation enabled?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
             {
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+                AnimPhase = AnimStart;  // Restart the animation
                 AnimEnde = 0;
                 AnimCount = static_cast<float>(Value1);
                 Handlung = GEGNER::LAUFEN;
             }
         }
-    }  // animieren
+    }  // Animate
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
         case GEGNER::LAUFEN: {
@@ -70,7 +70,7 @@ void GegnerWandKannone::DoKI() {
                 AnimStart = 0;
                 AnimPhase = 0;
 
-                // Schuss abgeben
+                // Delivering projectile
                 //
                 if (PlayerAbstand() < 600) {
                     SoundManager.PlayWave(100, 128, 22050, SOUND::LASERSHOT);
@@ -93,7 +93,7 @@ void GegnerWandKannone::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// WandKannnone explodiert
+// WallCan exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerWandKannone::GegnerExplode() {
@@ -101,7 +101,7 @@ void GegnerWandKannone::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 30.0f + static_cast<float>(GetRandom(42)),
                                     yPos - 30.0f + static_cast<float>(GetRandom(32)), EXPLOSION_MEDIUM2);
 
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
-    Player[0].Score += 150;  // Punkte geben
+    Player[0].Score += 150;  // Award points
 }

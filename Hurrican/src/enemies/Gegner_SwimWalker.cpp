@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der schwimmende Walker
+// The Floating Walker
 //
-// Schwimmt im Wasser rum und ballert Torpedos auf den Hurri
+// Swimming in the water and ballooning torpedoes on the hurri
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_SwimWalker.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSwimWalker::GegnerSwimWalker(int Wert1, int Wert2, bool Light) {
@@ -26,13 +26,13 @@ GegnerSwimWalker::GegnerSwimWalker(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSwimWalker::DoKI() {
     SimpleAnimation();
 
-    // Nach links bzw rechts auf Kollision prüfen und dann ggf umkehren
+    // Reverse direction on a wall collision
     if (BlickRichtung == DirectionEnum::LINKS)
         if (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND) {
             BlickRichtung = DirectionEnum::RECHTS;
@@ -45,17 +45,17 @@ void GegnerSwimWalker::DoKI() {
             xSpeed = -7.0f;
         }
 
-    // auf und ab schwimmen
+    // Swimming up and down
     if (ySpeed > 9.0f)
         yAcc = -2.0f;
     if (ySpeed < -9.0f)
         yAcc = 2.0f;
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Normal laufen und dabei ab und zu schiessen
+        case GEGNER::LAUFEN:  // Run normally and shoot every now and then
         {
-            // Bei bestimmten Mindestabstand schiessen lassen
+            // Shooting at a certain minimum distance
             if (PlayerAbstand() <= 250 && GetRandom(200) == 0 &&
                 ((BlickRichtung == DirectionEnum::LINKS && pAim->xpos + 45 <= xPos) ||
                  (BlickRichtung == DirectionEnum::RECHTS && pAim->xpos - 45 >= xPos))) {
@@ -79,16 +79,16 @@ void GegnerSwimWalker::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Walker berührt hat
+    // Test whether the player has touched the walker
     TestDamagePlayers(Timer.sync(4.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerSwimWalker::GegnerExplode() {
-    // blubbern
+    // Bubbers
     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(20)),
                                 yPos + static_cast<float>(GetRandom(20)), EXPLOSION_MEDIUM3);
 
@@ -99,7 +99,7 @@ void GegnerSwimWalker::GegnerExplode() {
                                     yPos - 10.0f + static_cast<float>(GetRandom(65)), BUBBLE);
     }
 
-    SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 100;
 }

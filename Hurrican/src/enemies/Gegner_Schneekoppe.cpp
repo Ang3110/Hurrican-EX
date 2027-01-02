@@ -1,7 +1,7 @@
 // --------------------------------------------------------------------------------------
-// Der Schuss des Schneekönigs
+// The Snow King's Projectile
 //
-// kann vom Spieler angeschossen werden und ändert dann die Richtung
+// can be shot by the player and then changes direction
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Schneekoppe.hpp"
@@ -9,7 +9,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchneekoppe::GegnerSchneekoppe(int Wert1, int Wert2, bool Light) {
@@ -34,11 +34,11 @@ GegnerSchneekoppe::GegnerSchneekoppe(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Drawroutine
+// Own Drawroutine
 // --------------------------------------------------------------------------------------
 
 void GegnerSchneekoppe::DoDraw() {
-    // Drehwinkel aus der Geschwindigkeit errechnen
+    // Calculate angle of rotation from speed
 
     // DKS - converted to float, optimized:
     // float w = 180.0f - static_cast<float>(atan(xSpeed / ySpeed) * 360.0f / (D3DX_PI * 2));
@@ -59,7 +59,7 @@ void GegnerSchneekoppe::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSchneekoppe::DoKI() {
@@ -70,20 +70,20 @@ void GegnerSchneekoppe::DoKI() {
     if (DamageTaken > 0.0f)
         isHit = true;
 
-    // Links oder rechts an der Wand abgeprallt ?
+    // Left or right ricochet on the wall?
     //
     if ((blockl & BLOCKWERT_WAND) || (blockr & BLOCKWERT_WAND) || (blocko & BLOCKWERT_WAND) ||
         (blocku & BLOCKWERT_WAND) || (blocku & BLOCKWERT_PLATTFORM)) {
         Energy = 0.0f;
     }
 
-    // Spieler verletzen ?
+    // Hurt the players?
     //
     TestDamagePlayers(20.0f, true);
 }
 
 // --------------------------------------------------------------------------------------
-// Auge explodiert
+// Eye Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSchneekoppe::GegnerExplode() {
@@ -91,5 +91,5 @@ void GegnerSchneekoppe::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(20)),
                                     yPos - 10.0f + static_cast<float>(GetRandom(20)), BLUE_EXPLOSION);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 }

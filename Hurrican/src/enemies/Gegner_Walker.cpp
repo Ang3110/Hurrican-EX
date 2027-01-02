@@ -1,16 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Der Walker
+// The Walker
 //
-// Läuft bis er an eine Wand kommt und kehrt dann um und schiesst, sobald er einen
-// bestimmten Abstand zum Spiel hat, geradeaus, läuft einen Schritt weiter, schiesst
-// wieder usw
+// Runs until he comes to a wall and then turns back and shoots as soon as he has a certain distance from
+// the game, straight ahead, runs one step further, shoots again etc.
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Walker.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerWalker::GegnerWalker(int Wert1, int Wert2, bool Light) {
@@ -31,13 +30,13 @@ GegnerWalker::GegnerWalker(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerWalker::DoKI() {
     SimpleAnimation();
 
-    // Nach links bzw rechts auf Kollision prüfen und dann ggf umkehren
+    // Reverse direction on a wall collision
     if (BlickRichtung == DirectionEnum::LINKS)
         if (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND) {
             BlickRichtung = DirectionEnum::RECHTS;
@@ -56,7 +55,7 @@ void GegnerWalker::DoKI() {
                 Energy = 0;
         }
 
-    // In Richtung Spieler laufen, wenn angeschossen
+    // Run towards the player when shot
     //
     if (DamageTaken > 0 && Handlung != GEGNER::WATSCHELN && Handlung != GEGNER::SPRINGEN) {
         if (pAim->xpos < xPos) {
@@ -68,22 +67,22 @@ void GegnerWalker::DoKI() {
         }
     }
 
-    // Spieler kann Walker auf die Birne hopsen
+    // Player can hop Walker on the pear
     //
     if (Handlung != GEGNER::WATSCHELN && Handlung != GEGNER::SPRINGEN)
         PlattformTest(GegnerRect[GegnerArt]);
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Normal laufen und dabei ab und zu schiessen
+        case GEGNER::LAUFEN:  // Run normally and shoot every now and then
         {
-            // Testen, ob der Walker runterfällt
+            // Check if the walker falls down
             if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
                 Handlung = GEGNER::FALLEN;
                 yAcc = 4.0f;
             }
 
-            // Bei bestimmten Mindestabstand schiessen lassen
+            // Shooting at a certain minimum distance
             if (PlayerAbstand() <= 220 && ((BlickRichtung == DirectionEnum::LINKS && pAim->xpos + 45 <= xPos) ||
                                            (BlickRichtung == DirectionEnum::RECHTS && pAim->xpos - 45 >= xPos))) {
                 ShotDelay -= Timer.sync(1.0f);
@@ -99,11 +98,11 @@ void GegnerWalker::DoKI() {
             }
         } break;
 
-        case GEGNER::SCHIESSEN:  // gegner schiesst auf den Spieler und läuft dann
+        case GEGNER::SCHIESSEN:  // Enemy shoots at the player and runs
         {
             xSpeed = 0.0f;
 
-            if (AnimPhase == AnimStart &&  // Weiterlaufen
+            if (AnimPhase == AnimStart &&  // Continue to run
                 AnimCount == 0.0f) {
                 Handlung = GEGNER::LAUFEN;
                 AnimStart = 0;
@@ -112,9 +111,9 @@ void GegnerWalker::DoKI() {
                 xSpeed = static_cast<float>(10 * Direction::asInt(BlickRichtung));
             }
 
-            // Schuss abgeben
+            // Delivering projectile
             if (AnimPhase == 17 && AnimCount == 0.0f) {
-                SoundManager.PlayWave(100, 128, 18000 + GetRandom(2000), SOUND::LASERSHOT);
+                SoundManager.PlayWave(100, 128, 18000 + SDL_rand(2000), SOUND::LASERSHOT);
 
                 if (BlickRichtung == DirectionEnum::LINKS)
                     Projectiles.PushProjectile(xPos - 18.0f, yPos + 23.0f, WALKER_LASER);
@@ -123,22 +122,22 @@ void GegnerWalker::DoKI() {
             }
         } break;
 
-        case GEGNER::WATSCHELN:  // Walker ist getroffen und haut ab
+        case GEGNER::WATSCHELN:  // Walker is hit and takes off
         {
-            // Testen, ob der Walker runterfällt
+            // Check if the walker falls down
             if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
                 Handlung = GEGNER::SPRINGEN;
                 yAcc = 3.0f;
             }
         } break;
 
-        case GEGNER::FALLEN:  // Normal runterfallen
+        case GEGNER::FALLEN:  // Normally falling down
         {
-            // Keine zu hohe Geschwindigkeit
+            // Not too high speed
             if (ySpeed > 25.0f)
                 ySpeed = 25.0f;
 
-            // Testen, ob der Walker auf den Boden kommt
+            // Check if the walker comes to the floor
             if (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM) {
                 Handlung = GEGNER::LAUFEN;
                 yAcc = 0.0f;
@@ -146,13 +145,13 @@ void GegnerWalker::DoKI() {
             }
         } break;
 
-        case GEGNER::SPRINGEN:  // Getroffen fallen
+        case GEGNER::SPRINGEN:  // Category covered
         {
-            // Keine zu hohe Geschwindigkeit
+            // Not too high speed
             if (ySpeed > 30.0f)
                 ySpeed = 30.0f;
 
-            // Testen, ob der Walker auf den Boden kommt
+            // Check if the walker comes to the floor
             if (ySpeed > 0.0f && (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)) {
                 Handlung = GEGNER::WATSCHELN;
                 yAcc = 0.0f;
@@ -165,13 +164,13 @@ void GegnerWalker::DoKI() {
             break;
     }  // switch
 
-    // Spieler kann dem Walker auf den Kopf springen
+    // Player can jump on the walker's head
     for (int i = 0; i < NUMPLAYERS; i++)
         if (Player[i].Handlung != PlayerActionEnum::RADELN &&
                 Player[i].Handlung != PlayerActionEnum::RADELN_FALL &&
                 Player[i].yspeed >= 0.0f) {
             if (Player[i].AufPlattform == this) {
-                // Spieler springen lassen
+                // Let the players jump
                 Player[i].AufPlattform = nullptr;
                 Player[i].JumpPossible = false;
                 Player[i].AnimPhase = 2;
@@ -195,13 +194,13 @@ void GegnerWalker::DoKI() {
             }
         }
 
-    // Testen, ob der Spieler den Walker berührt hat
+    // Test whether the player has touched the walker
     if (Handlung != GEGNER::WATSCHELN && Handlung != GEGNER::SPRINGEN)
         TestDamagePlayers(Timer.sync(4.0f), false);
 }
 
 // --------------------------------------------------------------------------------------
-// Walker explodiert
+// Walker Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerWalker::GegnerExplode() {
@@ -209,7 +208,7 @@ void GegnerWalker::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 20.0f + static_cast<float>(GetRandom(45)),
                                     yPos - 20.0f + static_cast<float>(GetRandom(45)), EXPLOSION_MEDIUM2);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 100;
 }

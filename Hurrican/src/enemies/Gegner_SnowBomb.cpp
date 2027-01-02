@@ -1,12 +1,12 @@
 // --------------------------------------------------------------------------------------
-// Die große Schnee Kugel
+// The Great Snow Ball
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_SnowBomb.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSnowBomb::GegnerSnowBomb(int Wert1, int Wert2, bool Light) {
@@ -22,7 +22,7 @@ GegnerSnowBomb::GegnerSnowBomb(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerSnowBomb::DoDraw() {
@@ -33,7 +33,7 @@ void GegnerSnowBomb::DoDraw() {
     else
         anim = AnimEnde - AnimPhase;
 
-    // Nur rendern, wenn die Kugel auch rollt
+    // Only render when the ball also rolls
     //
     if (Handlung != GEGNER::INIT)
         pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
@@ -41,20 +41,20 @@ void GegnerSnowBomb::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSnowBomb::DoKI() {
     PlattformTest(GegnerRect[GegnerArt]);
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
-        // Kommt zum ersten mal ins Bild? Dann an die gewünschte Position setzen (Value1/Value2)
+        // Then put it in the desired position (value1/value2)
         //
         case GEGNER::INIT: {
-            // Schneebombe losrollen lassen, wenn Spieler in der Nähe ist
+            // Release a snow bomb when the player is nearby
             //
             if (pAim->xpos > xPos)
                 xSpeed = 15.0f;
@@ -64,7 +64,7 @@ void GegnerSnowBomb::DoKI() {
             Handlung = GEGNER::LAUFEN;
         } break;
 
-        // Zur Seite kugeln
+        // Side balls
         //
         case GEGNER::LAUFEN: {
             if (!(blocku & BLOCKWERT_WAND)) {
@@ -74,7 +74,7 @@ void GegnerSnowBomb::DoKI() {
             }
         } break;
 
-        // Fallen und ggf am Boden abspringen
+        // Traps and, if necessary, jumping off the ground
         //
         case GEGNER::FALLEN: {
             if (ySpeed > 0.0f && (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)) {
@@ -85,7 +85,7 @@ void GegnerSnowBomb::DoKI() {
                     yAcc = 0.0f;
                     Handlung = GEGNER::LAUFEN;
 
-                    // Position "begradigen"
+                    // Position "straighten"
                     //
                     blocku = TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]);
                 }
@@ -94,7 +94,7 @@ void GegnerSnowBomb::DoKI() {
                     PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(50)),
                                                 yPos + static_cast<float>(GetRandom(20)) + 50, WATERFLUSH2);
 
-                SoundManager.PlayWave(100, 128, 6000 + GetRandom(2000), SOUND::LANDEN);
+                SoundManager.PlayWave(100, 128, 6000 + SDL_rand(2000), SOUND::LANDEN);
             }
 
             if (ySpeed > 30.0f)
@@ -105,18 +105,18 @@ void GegnerSnowBomb::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler die Kugel berührt hat (nur, wenn er nicht drauf steht)
+    // Test whether the player has touched the ball (only if he is not on it)
     //
     // TestDamagePlayers(Timer.sync(4.0f));
 
-    // an der Wand abprallen (und dabei Energie verlieren)
+    // bounce on the wall (and lose energy in the process)
     //
     if ((xSpeed < 0.0f && blockl & BLOCKWERT_WAND) || (xSpeed > 0.0f && blockr & BLOCKWERT_WAND)) {
         Energy -= 1.0f;
         xSpeed *= -1.0f;
     }
 
-    // Spieler seitlich verschieben, wenn auf Kugel drauf
+    // Player move sideways when on ball on it
     //
     // for (int i = 0; i < NUMPLAYERS; i++)
     //	if (Player[i].AufPlattform == this)
@@ -124,7 +124,7 @@ void GegnerSnowBomb::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// SnowBomb explodiert
+// Snow Bomb Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSnowBomb::GegnerExplode() {
@@ -136,7 +136,7 @@ void GegnerSnowBomb::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(70)),
                                     yPos - 10.0f + static_cast<float>(GetRandom(70)), SNOWFLUSH);
 
-    SoundManager.PlayWave(100, 128, 6000 + GetRandom(2000), SOUND::LANDEN);
+    SoundManager.PlayWave(100, 128, 6000 + SDL_rand(2000), SOUND::LANDEN);
 
     for (int i = 0; i < NUMPLAYERS; i++)
         if (Player[i].AufPlattform == this)

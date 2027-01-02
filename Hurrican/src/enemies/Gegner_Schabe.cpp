@@ -1,7 +1,7 @@
 // --------------------------------------------------------------------------------------
-// Die Schabe
+// The cockroach
 //
-// Krabbe an allen Wänden rum
+// Crab on all the walls
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Schabe.hpp"
@@ -10,7 +10,7 @@
 constexpr float SPEED = 5.0f;
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchabe::GegnerSchabe(int Wert1, int Wert2, bool Light) {
@@ -38,31 +38,31 @@ GegnerSchabe::GegnerSchabe(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSchabe::DoKI() {
-    // Schiessen
+    // Fire
     if (PlayerAbstand() < 600)
         ShotDelay -= Timer.sync(1.0f);
 
     if (ShotDelay < 0.0f) {
         ShotDelay = 8.0f + (4.0f - Skill) * 2;
 
-        SoundManager.PlayWave(50, 128, 10000 + GetRandom(4000), SOUND::CANON);
+        SoundManager.PlayWave(50, 128, 10000 + SDL_rand(4000), SOUND::CANON);
         Projectiles.PushProjectile(xPos + 5.0f, yPos + 5.0f, SUCHSCHUSS);
     }
 
-    // Animieren
+    // Animate
     //
     SimpleAnimation();
 
-    // An der Wand krabbeln
+    // Crawling on the wall
 
     int xl = static_cast<int>(xPos + 10.0f) / TILESIZE_X;
     int yl = static_cast<int>(yPos + 10.0f) / TILESIZE_X;
 
-    // Schabe läuft nach links
+    // The cockroach runs to the left
     if (xSpeed < 0.0f) {
         // ....
         // .o..
@@ -99,7 +99,7 @@ void GegnerSchabe::DoKI() {
         }
     }
 
-    // Schabe läuft nach rechts
+    // The cockroach runs to the right
     if (xSpeed > 0.0f) {
         // ....
         // ..o.
@@ -136,7 +136,7 @@ void GegnerSchabe::DoKI() {
         }
     }
 
-    // Schabe läuft nach oben
+    // The cockroach runs up
     if (ySpeed < 0.0f) {
         // ....
         // .o..
@@ -173,7 +173,7 @@ void GegnerSchabe::DoKI() {
         }
     }
 
-    // Schabe läuft nach unten
+    // The cockroach runs down
     if (ySpeed > 0.0f) {
         // ..xx
         // ..xx
@@ -211,7 +211,7 @@ void GegnerSchabe::DoKI() {
     }
 
     //
-    //----- An die Wand gestoßen?
+    //----- Bumped into the wall?
     //
     if ((xSpeed < 0.0f && TileEngine.TileAt(xl - 1, yl - 0).Block & BLOCKWERT_WAND) ||
 
@@ -228,7 +228,7 @@ void GegnerSchabe::DoKI() {
     }
 
     //
-    //----- An die Decke/Boden gestoßen?
+    //----- Bumped to the ceiling/floor?
     //
     else if ((ySpeed > 0.0f && TileEngine.TileAt(xl + 0, yl + 1).Block & BLOCKWERT_WAND) ||
 
@@ -245,7 +245,7 @@ void GegnerSchabe::DoKI() {
     }
 
     //
-    //----- Drehrichtung rausfinden
+    //----- Find out direction of rotation
     //
     if (ySpeed < 0.0f) {
         winkel = 90.0f;
@@ -257,7 +257,7 @@ void GegnerSchabe::DoKI() {
         else
             mirror = false;
 
-        // umdrehen?
+        // Turn around?
         if (TileEngine.TileAt(xl - 0, yl - 1).Block & BLOCKWERT_WENDEPUNKT)
             ySpeed = SPEED;
     }
@@ -272,7 +272,7 @@ void GegnerSchabe::DoKI() {
         else
             mirror = true;
 
-        // umdrehen?
+        // Turn around?
         if (TileEngine.TileAt(xl - 0, yl + 1).Block & BLOCKWERT_WENDEPUNKT)
             ySpeed = -SPEED;
     }
@@ -288,7 +288,7 @@ void GegnerSchabe::DoKI() {
             mirror = true;
         }
 
-        // umdrehen?
+        // Turn around?
         if (TileEngine.TileAt(xl + 1, yl + 0).Block & BLOCKWERT_WENDEPUNKT)
             xSpeed = -SPEED;
     } else if (xSpeed < 0.0f) {
@@ -302,7 +302,7 @@ void GegnerSchabe::DoKI() {
             mirror = false;
         }
 
-        // umdrehen?
+        // Turn around?
         if (TileEngine.TileAt(xl - 1, yl + 0).Block & BLOCKWERT_WENDEPUNKT)
             xSpeed = SPEED;
     }
@@ -311,7 +311,7 @@ void GegnerSchabe::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerSchabe::DoDraw() {
@@ -321,7 +321,7 @@ void GegnerSchabe::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Schabe explodiert
+// Cockroach Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSchabe::GegnerExplode() {
@@ -337,7 +337,7 @@ void GegnerSchabe::GegnerExplode() {
                                     yPos + 5.0f + static_cast<float>(GetRandom(10)), SPIDERSPLITTER);
     }
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 13000, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 13000, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 10;
 }

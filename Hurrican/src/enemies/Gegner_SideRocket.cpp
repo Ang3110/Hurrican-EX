@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Rakete, die am Rand hängt
+// The rocket hanging on the edge
 //
-// sobald der Hurri in die Nähe kommt, läuft der Time ab. Steht er auf null,
-// fliegt sie los
+// When the Hurrican gets close, time runs out.
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_SideRocket.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSideRocket::GegnerSideRocket(int Wert1, int Wert2, bool Light) {
@@ -21,12 +20,12 @@ GegnerSideRocket::GegnerSideRocket(int Wert1, int Wert2, bool Light) {
 
     if (Wert2 == 0)
         Value2 = 10;
-    else  // 10 = Default Wert für die Verzögerung
+    else  // 10 = Default value for the deceleration
         Value2 = Wert2;
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSideRocket::DoKI() {
@@ -36,7 +35,7 @@ void GegnerSideRocket::DoKI() {
         BlickRichtung = DirectionEnum::RECHTS;
 
     switch (Handlung) {
-        // Jaeger wird "aktiviert", sprich, der Timer wird gestartet
+        // Jaeger is "activated", i.e. the timer is started
         //
         case GEGNER::INIT: {
             AnimCount = static_cast<float>(Value2);
@@ -46,17 +45,17 @@ void GegnerSideRocket::DoKI() {
                 Handlung = GEGNER::STEHEN;
         } break;
 
-        // Timer läuft ab
+        // Timer is running out
         //
         case GEGNER::STEHEN: {
             AnimCount -= Timer.sync(1.0f);
 
-            // Timer zu ende? Dann Rakete starten
+            // Timer to end? Rocket to launch
             //
             if (AnimCount <= 0.0f) {
                 AnimCount = 0.1f;
                 Handlung = GEGNER::LAUFEN;
-                SoundManager.PlayWave(75, 128, 8000 + GetRandom(4000), SOUND::ROCKET);
+                SoundManager.PlayWave(75, 128, 8000 + SDL_rand(4000), SOUND::ROCKET);
 
                 if (Value1 == 0) {
                     xSpeed = -20.0f;
@@ -69,7 +68,7 @@ void GegnerSideRocket::DoKI() {
 
         } break;
 
-        // Rakete fliegt
+        // Rocket flies
         //
         case GEGNER::LAUFEN: {
             if (xSpeed < -30.0f)
@@ -77,7 +76,7 @@ void GegnerSideRocket::DoKI() {
             else if (xSpeed > 30.0f)
                 xSpeed = 30.0f;
 
-            // Antriebspartikel erzeugen
+            // Propulsion Particles
             //
             AnimCount -= Timer.sync(1.0f);
 
@@ -90,7 +89,7 @@ void GegnerSideRocket::DoKI() {
                     PartikelSystem.PushPartikel(xPos - 5.0f, yPos + 3.0f, ROCKETSMOKE);
             }
 
-            // Gegen die Wand geflogen? Dann explodieren lassen
+            // Flying against the wall? Then exploding
             //
             if ((Value1 == 0 && blockl & BLOCKWERT_WAND) || (Value1 == 1 && blockr & BLOCKWERT_WAND))
 
@@ -102,18 +101,18 @@ void GegnerSideRocket::DoKI() {
             break;
     }  // switch
 
-    // Spieler getroffen?
-    // Dann explodieren lassen und Energy abziehen
+    // Players hit?
+    // Then explode and pull off energy
     //
     TestDamagePlayers(25.0f, true);
 }
 
 // --------------------------------------------------------------------------------------
-// SideRocket explodiert
+// SideRocket Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSideRocket::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
     PartikelSystem.PushPartikel(xPos - 10, yPos - 20, EXPLOSION_MEDIUM2);
 

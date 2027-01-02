@@ -11,10 +11,10 @@ class GegnerSchabe : public GegnerClass {
     bool mirror;
 
   public:
-    GegnerSchabe(int Wert1, int Wert2, bool Light);  // Konstruktor
-    void GegnerExplode() override;                   // Gegner explodiert
-    void DoKI() override;                            // Gegner individuell mit seiner
-    void DoDraw() override;                          // Gegner individuell rendern eigenen kleinen KI bewegen
+    GegnerSchabe(int Wert1, int Wert2, bool Light);  // Constructor
+    void GegnerExplode() override;                   // Handle the enemy explosion
+    void DoKI() override;                            // Update movement using
+    void DoDraw() override;                          // Enemies individually render their own small AI move
 };
 
 #endif

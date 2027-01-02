@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der RoboMan1
+// The RoboMan1
 //
-// fliegt und schiesst Raketen
+// Flying and shooting rockets
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_RoboMan1.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerRoboMan1::GegnerRoboMan1(int Wert1, int Wert2, bool Light) {
@@ -26,7 +26,7 @@ GegnerRoboMan1::GegnerRoboMan1(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerRoboMan1::DoKI() {
@@ -35,15 +35,15 @@ void GegnerRoboMan1::DoKI() {
     blockl = TileEngine.BlockLinks(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt], true);
     blockr = TileEngine.BlockRechts(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt], true);
 
-    // Animieren
-    if (AnimEnde > 0)  // Soll überhaupt anmiert werden ?
+    // Animate
+    if (AnimEnde > 0)  // Is animation enabled?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
             {
                 if (AnimPhase == 14)
                     BlickRichtung = Direction::invert(BlickRichtung);
@@ -52,9 +52,9 @@ void GegnerRoboMan1::DoKI() {
                 AnimPhase = 0;
             }
         }
-    }  // animieren
+    }  // Animate
 
-    // Rauch ausgeben
+    // Smoke issuing
     SmokeCount -= Timer.sync(1.0f);
     if (SmokeCount < 0.0f) {
         SmokeCount += 0.1f;
@@ -65,7 +65,7 @@ void GegnerRoboMan1::DoKI() {
                                     yPos + 90.0f, ROBOMANSMOKE);
     }
 
-    // Immer den Spieler im Auge behalten
+    // Always keep an eye on the player
     //
     if (AnimPhase == 0 && BlickRichtung == DirectionEnum::RECHTS && pAim->xpos + 45 < xPos + 45) {
         AnimPhase = 3;
@@ -81,7 +81,7 @@ void GegnerRoboMan1::DoKI() {
         AnimSpeed = 0.5f;
     }
 
-    // Vor dem Spieler wegfliegen ?
+    // Flying away from the player?
     if (PlayerAbstand() < 200 && Handlung != GEGNER::FALLEN) {
         if (pAim->xpos + 45 > xPos + 45)
             xPos -= Timer.sync(8.0f);
@@ -89,7 +89,7 @@ void GegnerRoboMan1::DoKI() {
             xPos += Timer.sync(8.0f);
     }
 
-    // Zum Spieler hinfliegen ?
+    // Flying to the player?
     if (PlayerAbstand() > 300 && Handlung != GEGNER::FALLEN) {
         if (pAim->xpos + 45 > xPos + 45)
             xPos += Timer.sync(8.0f);
@@ -97,7 +97,7 @@ void GegnerRoboMan1::DoKI() {
             xPos -= Timer.sync(8.0f);
     }
 
-    // evtl schiessen
+    // Maybe shooting.
     if (PlayerAbstand() < 500 && PlayerAbstand() > 50 && Handlung != GEGNER::FALLEN && AnimEnde == 0) {
         ShotCount -= Timer.sync(1.0f);
 
@@ -118,7 +118,7 @@ void GegnerRoboMan1::DoKI() {
         }
     }
 
-    // yPosition mit dem Spieler angleichen
+    // yPosition with the player match
     if (Handlung != GEGNER::FALLEN) {
         if (yPos < pAim->ypos - 40)
             yAcc = 2.5f;
@@ -135,18 +135,18 @@ void GegnerRoboMan1::DoKI() {
         ySpeed *= -1.0f;
 
     switch (Handlung) {
-        // Robo stürzt ab
+        // Robo crashes
         case GEGNER::FALLEN: {
-            // An die Wand gekracht ?
+            // Hit a wall?
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND ||
                 blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)
                 Energy = 0.0f;
 
-            // Grenze der Fallgeschwindigkeit
+            // Maximum falling speed
             if (ySpeed > 35.0f)
                 yAcc = 0.0f;
 
-            // Robo rauchen lassen
+            // Smoking robo
             ShotCount -= Timer.sync(3.0f);
             if (ShotCount <= 0.0f) {
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(80)),
@@ -159,11 +159,11 @@ void GegnerRoboMan1::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Robo berührt hat
+    // Test whether the player has touched the robo
     if (Handlung != GEGNER::FALLEN)
         TestDamagePlayers(Timer.sync(4.0f));
 
-    // Soviel Energie verloren, dass der Robo abstürzt ?
+    // So much energy lost that the robo crashes?
     if (Energy <= 0.0f && Handlung != GEGNER::FALLEN) {
         Handlung = GEGNER::FALLEN;
         Energy = 60.0f;
@@ -178,11 +178,11 @@ void GegnerRoboMan1::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// RoboMan explodiert
+// RoboMan Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerRoboMan1::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION3);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION3);
 
     for (int i = 0; i < 3; i++)
         PartikelSystem.PushPartikel(xPos - 40.0f + static_cast<float>(GetRandom(70)),

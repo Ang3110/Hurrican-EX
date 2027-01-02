@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Qualle
+// The jellyfish
 //
-// Schwappt unter wasser rum und schwimmt in Richtung Spieler ;)
+// Sloshes under water and swims towards the player ;
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Qualle.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerQualle::GegnerQualle(int Wert1, int Wert2, bool Light) {
@@ -30,27 +30,27 @@ GegnerQualle::GegnerQualle(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerQualle::DoKI() {
     if (AnimPhase != AnimStart)
         SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::SPRINGEN:  // Nach oben abgestossen zum Schwimmen
+        case GEGNER::SPRINGEN:  // Rejected upwards for swimming
         {
-            // Geschwindigkeits-Begrenzung
+            // Speed limitation
             if (ySpeed > 0.0f)
                 yAcc = 0.25f;
 
             if (ySpeed > 7.0f)
                 yAcc = 0.0f;
 
-            if (AnimPhase == AnimStart)  // Animation von zu Ende	?
+            if (AnimPhase == AnimStart)  // Has the animation finished?
             {
-                // Dann absinken
+                // Then it drops.
                 AnimPhase = 16;
                 AnimStart = 16;
                 AnimEnde = 17;
@@ -59,13 +59,13 @@ void GegnerQualle::DoKI() {
             }
         } break;
 
-        case GEGNER::LAUFEN:  // Qualle sinkt ab
+        case GEGNER::LAUFEN:  // The jellyfish is falling
         {
             if (pAim->InLiquid == true && yPos - 20 > pAim->ypos) {
-                // Bläschen erzeugen
+                // Creating bubbles
                 PartikelSystem.PushPartikel(xPos + 20, yPos + 30, BUBBLE);
 
-                // rechts / links bewegen
+                // Moving to the right/left
                 if (xPos < pAim->xpos)
                     xSpeed = 1.2f;
                 else
@@ -111,26 +111,26 @@ void GegnerQualle::DoKI() {
         }
     }
 
-    // Testen, ob der Spieler die Qualle berührt hat
+    // Test whether the player has touched the jellyfish
     TestDamagePlayers(Timer.sync(2.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Qualle explodiert
+// Jellyfish Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerQualle::GegnerExplode() {
     for (int i = 0; i < 5; i++) {
-        // ein paar Luftblässchen erzeugen
+        // Create a few air bubbles
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(45)),
                                     yPos + 10.0f + static_cast<float>(GetRandom(30)), BUBBLE);
     }
 
-    // Blutwolke dazu
+    // Blood cloud for this
     PartikelSystem.PushPartikel(xPos + 2.0f,
                                 yPos - 5.0f, PIRANHABLUT);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 200;
 }

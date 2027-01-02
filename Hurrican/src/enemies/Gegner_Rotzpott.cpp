@@ -1,16 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Der hingerotzte Ballerpott
+// The crippled Ballerpott
 //
-// Schiesst genau auf den Spieler
-// Ist der Spieler unterhalb des Potts, schiesst er im Bogen
-// ansonsten schiesst er Laser wie die Zitrone
+// Shoot at the player.
+// If the player is below the pot, he shoots in the bow otherwise he shoots laser like the lemon
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Rotzpott.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerRotzpott::GegnerRotzpott(int Wert1, int Wert2, bool Light) {
@@ -26,11 +25,11 @@ GegnerRotzpott::GegnerRotzpott(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Knarre zeigt auf Hurrican
+// The gun points to Hurrican
 // --------------------------------------------------------------------------------------
 
 void GegnerRotzpott::CalcKnarreWinkel() {
-    // Gegner auf Spieler ausrichten
+    // Turn the enemy toward the player
     //
     static float dir = 0.0f;
 
@@ -46,11 +45,11 @@ void GegnerRotzpott::CalcKnarreWinkel() {
         else
             NewWinkel = dx * 0.12f - dy * 0.033f;
     } else {
-        // Abstände berechnen
+        // Compute the distances
         dx = (xPos + 27) - (pAim->xpos + 35);
         dy = (yPos + 20) - (pAim->ypos + 40);
 
-        // Division durch Null verhinden
+        // Prevent division by zero
         if (dy == 0.0f)
             dy = 0.01f;
 
@@ -72,7 +71,7 @@ void GegnerRotzpott::CalcKnarreWinkel() {
 
     clampAngle(NewWinkel);
 
-    // neue Drehrichtung festlegen
+    // Determining a new direction of rotation
     if (NewWinkel > GunWinkel) {
         if (NewWinkel - GunWinkel > 180.0f)
             dir = -30.0f;
@@ -87,7 +86,7 @@ void GegnerRotzpott::CalcKnarreWinkel() {
             dir = 30.0f;
     }
 
-    // Knarre an neuen Winkel annähern
+    // Approaching the ratchet at new angles
     if (dir < 0.0f) {
         GunWinkel += Timer.sync(dir);
 
@@ -106,12 +105,12 @@ void GegnerRotzpott::CalcKnarreWinkel() {
 // --------------------------------------------------------------------------------------
 
 void GegnerRotzpott::DoDraw() {
-    // Knarre
+    // Shots
     Gegner.DroneGun.RenderSpriteRotatedOffset(-TileEngine.XOffset + xPos + 20.0f,
                                               -TileEngine.YOffset + yPos - 28.0f,
                                               GunWinkel, 0, 0, 0xFFFFFFFF);
 
-    // Körper
+    // Body
     pGegnerGrafix[GegnerArt]->RenderSprite(-TileEngine.XOffset + xPos,
                                            -TileEngine.YOffset + yPos, 0, 0xFFFFFFFF);
 
@@ -119,20 +118,19 @@ void GegnerRotzpott::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerRotzpott::DoKI() {
-    // Knarre ausrichten
+    // Aligning the ratchet
 
-    // Testen, ob der Spieler den gegner berührt hat
+    // Test whether the player has touched the enemy
     //
     TestDamagePlayers(Timer.sync(2.0f));
 
     CalcKnarreWinkel();
 
-    // schiessen, wenn Spieler in der Nähe und Turm kurz
-    // vor finalem Winkel?
+    // Shooting when players near and tower just before final angle?
     if (PlayerAbstand() < 400 && abs(static_cast<int>(GunWinkel - NewWinkel)) < 10)
         ShotDelay -= Timer.sync(1.0f);
 
@@ -144,10 +142,10 @@ void GegnerRotzpott::DoKI() {
         PartikelSystem.PushPartikel(xPos - sin_deg(180.0f - GunWinkel) * 30.0f,
                                     yPos - 18.0f + cos_deg(180.0f - GunWinkel) * 38.0f, LASERFLAMEPHARAO);
 
-        // Wie schiesst er? Im Bogen oder direkt?
+        // How does he shoot? In the bow or directly?
         if (pAim->ypos > yPos + 30) {
             ShotDelay = 9.0f;
-            SoundManager.PlayWave(100, 128, 16000 + GetRandom(500), SOUND::LASERSHOT);
+            SoundManager.PlayWave(100, 128, 16000 + SDL_rand(500), SOUND::LASERSHOT);
             WinkelUebergabe = 360.0f - GunWinkel + (static_cast<float>(GetRandom(10) - 5)) / 2.0f;
             // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
             // Projectiles.PushProjectile(xPos + 20.0f - (float)sin((180 - GunWinkel) / 180.0f * PI) * 25.0f,
@@ -157,7 +155,7 @@ void GegnerRotzpott::DoKI() {
                                        yPos - 12.0f + cos_deg(180.0f - GunWinkel) * 20.0f, ROTZSHOT);
         } else {
             ShotDelay = 7.0f;
-            SoundManager.PlayWave(100, 128, 24000 + GetRandom(500), SOUND::LASERSHOT);
+            SoundManager.PlayWave(100, 128, 24000 + SDL_rand(500), SOUND::LASERSHOT);
             WinkelUebergabe = 360.0f - GunWinkel;
             // DKS - Support new trig sin/cos lookup table and use deg/rad versions of sin/cos:
             // Projectiles.PushProjectile(xPos + 24.0f - (float)sin((180 - GunWinkel) / 180.0f * PI) * 45.0f,
@@ -170,11 +168,11 @@ void GegnerRotzpott::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// GegnerRotzpott explodiert
+// OpponentRotzpott exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerRotzpott::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
     for (int i = 0; i < 8; i++) {
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(40)),

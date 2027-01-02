@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Wandkrabbe
+// The wall crab
 //
-// krabbelt im Fluglevel an der Wand rum und springt den Hurri an
+// Crawls around the wall at flight level and jumps on the Hurrican
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_WandKrabbe.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerWandKrabbe::GegnerWandKrabbe(int Wert1, int Wert2, bool Light) :
@@ -30,18 +30,18 @@ GegnerWandKrabbe::GegnerWandKrabbe(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerWandKrabbe::DoDraw() {
     bool mirrored = (BlickRichtung != DirectionEnum::RECHTS);
 
-    // gerade im Flug? Dann rotiert rendern
+    // Just in flight? Then rotates render
     if (Handlung == GEGNER::DREHEN || Handlung == GEGNER::FALLEN || Handlung == GEGNER::EXPLODIEREN)
         pGegnerGrafix[GegnerArt]->RenderSpriteRotated(xPos - TileEngine.XOffset,
                                                       yPos - TileEngine.YOffset, rot, AnimPhase,
                                                       0xFFFFFFFF);
-    // andernfalls normal an der Wand entlang rendern
+    // Otherwise render normally along the wall
     else {
         pGegnerGrafix[GegnerArt]->itsRect = pGegnerGrafix[GegnerArt]->itsPreCalcedRects[AnimPhase];
         pGegnerGrafix[GegnerArt]->RenderMirroredSprite(xPos - TileEngine.XOffset,
@@ -51,7 +51,7 @@ void GegnerWandKrabbe::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerWandKrabbe::DoKI() {
@@ -66,16 +66,16 @@ void GegnerWandKrabbe::DoKI() {
     else
         BlickRichtung = DirectionEnum::LINKS;
 
-    // an Wänden oben und unten umdrehen
+    // Turn around walls above and below
     if (((blocko & BLOCKWERT_WAND || blocko & BLOCKWERT_GEGNERWAND) && ySpeed < 0.0f) ||
         (((blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_GEGNERWAND) && ySpeed > 0.0f) && Handlung == GEGNER::LAUFEN))
         ySpeed *= -1.0f;
 
     switch (Handlung) {
-        // an der Wand entlang laufen
+        // Walking along the wall
         //
         case GEGNER::LAUFEN: {
-            // Gegner in Nähe des Spielers? Dann springen
+            // Enemies near the player?
             //
             if (abs(static_cast<int>(pAim->ypos - yPos)) < 100.0f) {
                 float absx = pAim->xpos + 35 - (xPos + 20);
@@ -89,7 +89,7 @@ void GegnerWandKrabbe::DoKI() {
             }
         } break;
 
-        // auf den Spieler zufliegen und sich dabei drehen
+        // Flying towards the player and turning
         //
         case GEGNER::DREHEN: {
             rot += Timer.sync(static_cast<float>(GetRandom(50) + 20));
@@ -101,7 +101,7 @@ void GegnerWandKrabbe::DoKI() {
 
         } break;
 
-        // nach "Abschütteln" runterfallen
+        // Falling down after "shaking off"
         //
         case GEGNER::FALLEN: {
             rot += Timer.sync(static_cast<float>(GetRandom(50) + 20));
@@ -121,13 +121,13 @@ void GegnerWandKrabbe::DoKI() {
             if (ySpeed > 40.0f)
                 ySpeed = 40.0f;
 
-            // an der Wand abprallen
+            // ricochet on the wall
             //
 
             if ((blockl & BLOCKWERT_WAND && xSpeed < 0.0f) || (blockr & BLOCKWERT_WAND && xSpeed > 0.0f))
                 xSpeed *= -1.0f;
 
-            // rauchen lassen
+            // Smoking
             //
             AnimCount -= Timer.sync(1.0f);
 
@@ -140,7 +140,7 @@ void GegnerWandKrabbe::DoKI() {
                                             yPos + 28.0f + static_cast<float>(GetRandom(5)), FUNKE);
             }
 
-            // bei Aufprall explodieren lassen
+            // Explosive in impact
             //
             if (blocku & BLOCKWERT_WAND)
                 Energy = 0.0f;
@@ -196,8 +196,8 @@ void GegnerWandKrabbe::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler die Krabbe berührt hat
-    // Wenn ja, dann bleibt sie an ihm hängen
+    // Test whether the player has touched the crab
+    // If so, then she will stick to him.
     if (Handlung == GEGNER::DREHEN &&
         SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], pAim->xpos, pAim->ypos, pAim->CollideRect) == true) {
         rot = 0.0f;
@@ -208,7 +208,7 @@ void GegnerWandKrabbe::DoKI() {
         AnimPhase = 0;
         AnimEnde = 0;
 
-        // Spieler Schaden zufügen
+        // Damage to players
         //
         pAim->DamagePlayer(10.0f);
 
@@ -219,7 +219,7 @@ void GegnerWandKrabbe::DoKI() {
             halfTurns = 0;
         }
 
-        // Position am Spieler merken
+        // Recognize the position of the player
         //
         Value1 = static_cast<int>(xPos - pAim->xpos);
         Value2 = static_cast<int>(yPos - pAim->ypos);
@@ -228,7 +228,7 @@ void GegnerWandKrabbe::DoKI() {
         Value2 = std::clamp(Value2, -30, 80);
     }
 
-    // Keine Energie mehr, aber noch nicht am "abschmieren"? Dann abschmieren lassen ;)
+    // No more energy, but not yet to "smear"? then let smear ;
     //
     if (Handlung != GEGNER::EXPLODIEREN && (Energy <= 0.0f || (blocku & BLOCKWERT_WAND && Handlung != GEGNER::LAUFEN))) {
         Energy = 100.0f;
@@ -251,14 +251,14 @@ void GegnerWandKrabbe::DoKI() {
         PartikelSystem.PushPartikel(xPos - 20, yPos, EXPLOSION_MEDIUM2);
     }
 
-    // untem aus dem Screen raus? Dann explodieren
+    // Out of the screen? Explode
     //
     if (yPos > TileEngine.YOffset + 550.0f)
         Energy = 0.0f;
 }
 
 // --------------------------------------------------------------------------------------
-// WandKrabbe explodiert
+// Wall crab exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerWandKrabbe::GegnerExplode() {

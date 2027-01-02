@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Schwabbelsack
+// The tailing bag
 //
-// Schwabbelt rum und ballert ab und zu Maden
+// Gossiping around and ballooning maggots every now and then
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Schwabbel.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchwabbel::GegnerSchwabbel(int Wert1, int Wert2, bool Light) {
@@ -25,24 +25,24 @@ GegnerSchwabbel::GegnerSchwabbel(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSchwabbel::DoKI() {
-    // Weniger Energie -> schneller schwabbeln
+    // Less energy -> swabble faster
     //
     AnimSpeed = Energy / 1000.0f + 0.1f;
 
-    // Animieren
-    if (Handlung == GEGNER::STEHEN)  // Soll überhaupt animiert werden ?
+    // Animate
+    if (Handlung == GEGNER::STEHEN)  // Should I be animated at all?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;  // Dann wieder auf Null setzen
-            AnimPhase++;    // Und nächste Animationsphase
+            AnimCount = 0;  // Reset the counter
+            AnimPhase++;    // Advance to the next animation frame
 
-            // Maden loskotzen
+            // Grubs off
             //
             if (AnimPhase == 14) {
                 shotdelay -= 1.0f;
@@ -55,12 +55,12 @@ void GegnerSchwabbel::DoKI() {
                 }
             }
 
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                AnimPhase = AnimStart;  // Restart the animation
         }
-    }  // animieren
+    }  // Animate
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
         case GEGNER::SCHIESSEN: {
             AnimCount -= Timer.sync(1.0f);
@@ -81,13 +81,13 @@ void GegnerSchwabbel::DoKI() {
         } break;
     }
 
-    // Spieler berührt ?
+    // Touching the player?
     //
     TestDamagePlayers(Timer.sync(2.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Schwabbel explodiert
+// Whispering Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSchwabbel::GegnerExplode() {

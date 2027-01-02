@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der große Stern im Flugsack level
+// The big star in the flight drone level
 //
-// Prallt von der Wand ab und schiesst ab und zu
+// Blow off the wall and shoot from time to time
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_StarBig.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerStarBig::GegnerStarBig(int Wert1, int Wert2, bool Light) {
@@ -28,7 +28,7 @@ GegnerStarBig::GegnerStarBig(int Wert1, int Wert2, bool Light) {
     yAcc = 0.0f;
     xAcc = 0.0f;
 
-    // in Richtung Spieler fliegen
+    // Fly toward the player
     //
     if (pAim->xpos + 80 < xPos)
         xSpeed = -12.0f;
@@ -37,7 +37,7 @@ GegnerStarBig::GegnerStarBig(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerStarBig::DoKI() {
@@ -46,32 +46,32 @@ void GegnerStarBig::DoKI() {
     else
         BlickRichtung = DirectionEnum::LINKS;
 
-    // Animieren
-    AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    // Animate
+    AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;              // Dann wieder auf Null setzen
-        AnimPhase++;                // Und nächste Animationsphase
-        if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+        AnimCount = 0;              // Reset the counter
+        AnimPhase++;                // Advance to the next animation frame
+        if (AnimPhase >= AnimEnde)  // Has the animation finished?
         {
-            AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+            AnimPhase = AnimStart;  // Restart the animation
             ShotCount++;
 
-            // Schiessen
+            // Fire
             //
             if (ShotCount > Skill + 2) {
                 ShotCount = 0;
-                SoundManager.PlayWave(100, 128, 15000 + GetRandom(4000), SOUND::CANON);
+                SoundManager.PlayWave(100, 128, 15000 + SDL_rand(4000), SOUND::CANON);
                 Projectiles.PushProjectile(xPos + 36.0f, yPos + 36.0f, SUCHSCHUSS);
             }
         }
-    }  // animieren
+    }  // Animate
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
         case GEGNER::LAUFEN: {
-            // An den Wänden umdrehen
+            // Turn around on the walls
             //
             if ((xSpeed < 0.0f && blockl & BLOCKWERT_WAND) || (xSpeed > 0.0f && blockr & BLOCKWERT_WAND))
                 xSpeed *= -1.0f;
@@ -87,12 +87,12 @@ void GegnerStarBig::DoKI() {
 
     }  // switch
 
-    // Testen, ob der Spieler den Sack berührt hat
+    // Check for contact with the player
     TestDamagePlayers(Timer.sync(2.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// StarBig explodiert
+// StarBig Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerStarBig::GegnerExplode() {
@@ -106,7 +106,7 @@ void GegnerStarBig::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(80)),
                                     yPos + static_cast<float>(GetRandom(80)), LONGFUNKE);
 
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION3);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION3);
 
-    Player[0].Score += 150;  // Punkte geben
+    Player[0].Score += 150;  // Award points
 }

@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Piranha
+// The Piranha
 //
-// Schwimmt von einer Beckenseite zur anderen und flitzt auf den Spieler zu, wenn
-// er in der Nähe ist
+// Swimming from one side of the pool to the other and flits towards the player when he is nearby
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Piranha.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Piranha Konstruktor
+// Piranha constructor
 
 GegnerPiranha::GegnerPiranha(int Wert1, int Wert2, bool Light) {
     Handlung = GEGNER::LAUFEN;
@@ -29,7 +28,7 @@ GegnerPiranha::GegnerPiranha(int Wert1, int Wert2, bool Light) {
     Value1 = Wert1;
     Value2 = Wert2;
 
-    // vom bigfish ausgespuckt
+    // Spitted by the bigfish
     if (Value1 == 98) {
         Value1 = 99;
         Value2 = 0;
@@ -51,20 +50,20 @@ GegnerPiranha::GegnerPiranha(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerPiranha::DoDraw() {
-    // Piranha rendern
+    // Piranha rendering
     //
     bool mirror = (BlickRichtung != DirectionEnum::LINKS);
 
-    // Spieler angreifen?
+    // Attacking players?
     int off;
     if (Value1 == 99)
         off = 0;
 
-    // oder nur rumschwimmen
+    // Or just swimming around.
     else
         off = 20;
 
@@ -74,13 +73,13 @@ void GegnerPiranha::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Piranha Bewegungs KI
+// Piranha movement AI
 
 void GegnerPiranha::DoKI() {
     if (Handlung != GEGNER::SPECIAL)
         SimpleAnimation();
 
-    // Nach links bzw rechts auf Kollision prüfen und dann ggf umkehren
+    // Reverse direction on a wall collision
     //
     if ((xSpeed < 0.0f && (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND)) ||
         (xSpeed > 0.0f && (blockr & BLOCKWERT_WAND || blockr & BLOCKWERT_GEGNERWAND)))
@@ -93,19 +92,19 @@ void GegnerPiranha::DoKI() {
         AnimEnde = 15;
     }
 
-    // Spieler im Wasser und in Sichtweite ? Dann verfolgen
+    // Players in the water and within sight?
     if (pAim->InLiquid == true && Value1 == 99 && (PlayerAbstand() <= 150 || Value2 == 1)) {
-        if (pAim->ypos + 4 + Value2 < yPos &&  // Spieler oberhalb oder
+        if (pAim->ypos + 4 + Value2 < yPos &&  // Players above or
             !(blocko & BLOCKWERT_WAND) && !(blocko & BLOCKWERT_GEGNERWAND) && blocko & BLOCKWERT_WASSER)
             yPos -= Timer.sync(4.0f);
 
-        if (pAim->ypos + 4 + Value2 > yPos &&  // unterhalb des Piranhas
+        if (pAim->ypos + 4 + Value2 > yPos &&  // Below the piranha
             !(TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]) & BLOCKWERT_WAND) &&
             !(TileEngine.BlockUnten(xPos, yPos, xPosOld, yPosOld, GegnerRect[GegnerArt]) & BLOCKWERT_GEGNERWAND))
-            yPos += Timer.sync(4.0f);  // Dann auf ihn zu schwimmen
+            yPos += Timer.sync(4.0f);  // Then swim on him.
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
         case GEGNER::SPECIAL: {
@@ -124,18 +123,18 @@ void GegnerPiranha::DoKI() {
 
         } break;
 
-        case GEGNER::LAUFEN:  // Piranha schwimmt rum
+        case GEGNER::LAUFEN:  // Piranha is swimming around
         {
-            if (pAim->InLiquid == true &&                                 // Spieler im Wasser und
-                Value1 == 99 && (PlayerAbstand() <= 150 || Value2 == 1))  // in Sichtweite ?
+            if (pAim->InLiquid == true &&                                 // Players in the water and
+                Value1 == 99 && (PlayerAbstand() <= 150 || Value2 == 1))  // in sight?
             {
-                if (BlickRichtung == DirectionEnum::LINKS)  // Dann schneller schwimmen
+                if (BlickRichtung == DirectionEnum::LINKS)  // Then swim faster
                     xSpeed = -14.0f;
                 else
                     xSpeed = 14.0f;
 
-                // Piranha links oder rechts am Spieler vorbei ?
-                // Dann umdrehen und weiter verfolgen
+                // Piranha left or right past the player?
+                // Then turn around and follow.
                 if (Handlung == GEGNER::LAUFEN) {
                     if ((BlickRichtung == DirectionEnum::LINKS && pAim->xpos > xPos + GegnerRect[GegnerArt].right - 20) ||
 
@@ -155,7 +154,7 @@ void GegnerPiranha::DoKI() {
             }
         } break;
 
-        case GEGNER::DREHEN:  // Piranha dreht sich um
+        case GEGNER::DREHEN:  // Piranha turns around
         {
             if (AnimPhase == AnimStart) {
                 Handlung = GEGNER::LAUFEN;
@@ -163,7 +162,7 @@ void GegnerPiranha::DoKI() {
                 AnimStart = 0;
                 AnimPhase = 0;
 
-                if (BlickRichtung == DirectionEnum::LINKS)  // Ab jetzt in die andere Richtung schwimmen
+                if (BlickRichtung == DirectionEnum::LINKS)  // Swimming in the other direction from now on
                 {
                     BlickRichtung = DirectionEnum::RECHTS;
                     xSpeed = 8.0f;
@@ -178,15 +177,15 @@ void GegnerPiranha::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Piranha berührt hat
+    // Test whether the player has touched the piranha
     TestDamagePlayers(Timer.sync(1.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Piranha explodiert
+// Piranha Explodes
 
 void GegnerPiranha::GegnerExplode() {
-    // Fetzen und Blasen erzeugen
+    // Creating shreds and bubbles
 
     for (int i = 0; i < 3; i++)
         PartikelSystem.PushPartikel(xPos - 20.0f + static_cast<float>(GetRandom(45)),
@@ -196,11 +195,11 @@ void GegnerPiranha::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(45)),
                                     yPos + 10.0f + static_cast<float>(GetRandom(30)), BUBBLE);
 
-    // Blutwolke dazu
+    // Blood cloud for this
     PartikelSystem.PushPartikel(xPos + 2.0f,
                                 yPos - 5.0f, PIRANHABLUT);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 200;
 }

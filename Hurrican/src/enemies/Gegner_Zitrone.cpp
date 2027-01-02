@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Zitrone (Zieh Drone)
+// The Lemon (draw drone)
 //
-// Zieht dem Hurrican hinterher und ballert
+// Go after the Hurrican and balloon
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Zitrone.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerZitrone::GegnerZitrone(int Wert1, int Wert2, bool Light) {
@@ -27,7 +27,7 @@ GegnerZitrone::GegnerZitrone(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Knarre zeigt auf Hurrican
+// The gun points to Hurrican
 // --------------------------------------------------------------------------------------
 
 void GegnerZitrone::CalcKnarreWinkel() {
@@ -52,7 +52,7 @@ void GegnerZitrone::CalcKnarreWinkel() {
     else if (xdiv < 0.0f && ydiv < 0.0f)
         newwinkel = 180.0f + newwinkel;
 
-    // Winkel begrenzen
+    // Limit angles
     clampAngle(newwinkel);
 
     newwinkel = std::clamp(newwinkel, 100.0f, 260.0f);
@@ -64,10 +64,10 @@ void GegnerZitrone::CalcKnarreWinkel() {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 //
-// Flares links und rechts am Antrieb werden je nach Animationsphase
-// vor oder hinter dem Gegner gerendert
+// Flares left and right on the drive are rendered in front of or behind the enemy depending on the
+// animation phase
 //
 // --------------------------------------------------------------------------------------
 
@@ -88,12 +88,12 @@ void GegnerZitrone::DoDraw() {
         DirectGraphics.SetColorKeyMode();
     }
 
-    // Knarre
+    // Shots
     Gegner.DroneGun.RenderSpriteRotatedOffset(-TileEngine.XOffset + xPos + 73.0f - static_cast<float>(a * 5),
                                               -TileEngine.YOffset + yPos + 48.0f + yoff, KnarreWinkel, 0, 0,
                                               0xFFFFFFFF);
 
-    // Körper
+    // Body
     pGegnerGrafix[GegnerArt]->RenderSprite(-TileEngine.XOffset + xPos,
                                            -TileEngine.YOffset + yPos + yoff, AnimPhase,
                                            0xFFFFFFFF);
@@ -114,7 +114,7 @@ void GegnerZitrone::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerZitrone::DoKI() {
@@ -125,13 +125,12 @@ void GegnerZitrone::DoKI() {
 
     CalcKnarreWinkel();
 
-    // Wackeln lassen
+    // Leave wobbles
     WackelOffset += Timer.sync(0.25f);
     while (WackelOffset > TWO_PI)
         WackelOffset -= TWO_PI;
 
-    // Richtige Animationsphase setzen
-    // abhängig von der Position zum Spieler
+    // Proper animation phase depending on the position to the player
     //
     float dummy = (pAim->xpos + 35) - (xPos + 57);
     dummy /= 50.0f;
@@ -147,17 +146,17 @@ void GegnerZitrone::DoKI() {
         ySpeed = 0.0f;
 
     switch (Handlung) {
-        // In der Luft rumdümpeln
+        // Floundering in the air
         //
         case GEGNER::STEHEN: {
-            // Abstand zu groß?
-            // Oder getroffen?
-            // Dann gleich hinterherflitzen
+            // Too far away?
+            // Or hit?
+            // And then they will follow suit.
             if (PlayerAbstand() > 300)  // ||
                                         //				DamageTaken > 0.0f)
                 FollowCount = 0.0f;
 
-            // neuen punkt aussuchen?
+            // Choosing a new point?
             //
             FollowCount -= Timer.sync(1.0f);
 
@@ -184,7 +183,7 @@ void GegnerZitrone::DoKI() {
                 Handlung = GEGNER::LAUFEN;
             }
 
-            // Schiessen
+            // Fire
             ShotDelay -= Timer.sync(1.0f);
 
             if (ShotDelay < 0.0f) {
@@ -200,18 +199,18 @@ void GegnerZitrone::DoKI() {
                                                static_cast<float>(sin(WackelOffset) * 10.0f),
                                            FLUGLASER);
 
-                SoundManager.PlayWave(100, 128, 24000 + GetRandom(500), SOUND::LASERSHOT);
+                SoundManager.PlayWave(100, 128, 24000 + SDL_rand(500), SOUND::LASERSHOT);
             }
         } break;
 
-        // Zu neuem Punkt hinfliegen
+        // Flying to a new point
         //
         case GEGNER::LAUFEN: {
-            // speed begrenzen
+            // Limiting speed
             xSpeed = std::clamp(xSpeed, -20.0f, 20.0f);
             ySpeed = std::clamp(ySpeed, -20.0f, 20.0f);
 
-            // xpunkt erreicht?
+            // Is xpoint reached?
             if (xSpeed < 0.0f && xPos < NewX) {
                 xAcc = 0.0f;
 
@@ -228,7 +227,7 @@ void GegnerZitrone::DoKI() {
                     xSpeed = 0.0f;
             }
 
-            // ypunkt erreicht?
+            // Ypoint reached?
             if (ySpeed < 0.0f && yPos < NewY) {
                 yAcc = 0.0f;
 
@@ -245,7 +244,7 @@ void GegnerZitrone::DoKI() {
                     ySpeed = 0.0f;
             }
 
-            // Punkt komplett erreicht?
+            // Completely reached point?
             if (xSpeed == 0.0f && ySpeed == 0.0f) {
                 Handlung = GEGNER::STEHEN;
                 FollowCount = 20.0f;
@@ -253,19 +252,19 @@ void GegnerZitrone::DoKI() {
             }
         } break;
 
-        // Drone stürzt ab
+        // Drone crashes
         //
         case GEGNER::FALLEN: {
-            // An die Wand gekracht ?
+            // Hit a wall?
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND ||
                 blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)
                 Energy = 0.0f;
 
-            // Grenze der Fallgeschwindigkeit
+            // Maximum falling speed
             if (ySpeed > 35.0f)
                 yAcc = 0.0f;
 
-            // Drone rauchen lassen
+            // Smoking drones
             SmokeDelay -= Timer.sync(1.0f);
             if (SmokeDelay <= 0.0f) {
                 SmokeDelay = 0.1f;
@@ -277,7 +276,7 @@ void GegnerZitrone::DoKI() {
         } break;
     }
 
-    // Drone stürzt ab ?
+    // Drone crashes?
     //
     if (Energy <= 0.0f && Handlung != GEGNER::FALLEN) {
         Handlung = GEGNER::FALLEN;
@@ -291,7 +290,7 @@ void GegnerZitrone::DoKI() {
         if (GetRandom(2) == 0)
             xSpeed *= -1;
 
-        SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION4);
+        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION4);
 
         for (int i = 0; i < 8; i++) {
             PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(80)),
@@ -303,11 +302,11 @@ void GegnerZitrone::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Drone explodiert
+// Drone Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerZitrone::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION4);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION4);
 
     for (int i = 0; i < 12; i++) {
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(80)),

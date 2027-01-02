@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die kleine Wespe
+// The little wasp
 //
-// fliegt ein wenig verwirrter durch die Gegend als die Wespe
+// flies a little more confused through the area than the wasp
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_SmallWespe.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSmallWespe::GegnerSmallWespe(int Wert1, int Wert2, bool Light) {
@@ -21,14 +21,14 @@ GegnerSmallWespe::GegnerSmallWespe(int Wert1, int Wert2, bool Light) {
     xAcc = 0.0f;
     yAcc = 0.0f;
     Energy = 50;
-    Value1 = static_cast<int>(pAim->xpos) - 100 + GetRandom(200);  // Flugziel zufällig in Richtung Spieler
-    Value2 = static_cast<int>(pAim->ypos) - 100 + GetRandom(50);   // setzen mit etwas Variation
+    Value1 = static_cast<int>(pAim->xpos) - 100 + GetRandom(200);  // Pick a random destination toward the player
+    Value2 = static_cast<int>(pAim->ypos) - 100 + GetRandom(50);   // with a small random offset
     ChangeLight = Light;
     Destroyable = true;
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSmallWespe::DoKI() {
@@ -36,21 +36,21 @@ void GegnerSmallWespe::DoKI() {
 
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Warten bis der Spieler nahe genug rankommt
+        case GEGNER::LAUFEN:  // Wait until the player gets close enough
         {
             if (PlayerAbstand() < 500) {
                 Value1 =
-                    static_cast<int>(pAim->xpos) + 35 - 50 + GetRandom(100);  // Flugziel zufällig in Richtung Spieler
-                Value2 = static_cast<int>(pAim->ypos) + 40 - 50 + GetRandom(30);  // setzen mit etwas Variation
+                    static_cast<int>(pAim->xpos) + 35 - 50 + GetRandom(100);  // Pick a random destination toward the player
+                Value2 = static_cast<int>(pAim->ypos) + 40 - 50 + GetRandom(30);  // with a small random offset
                 Handlung = GEGNER::VERFOLGEN;
             }
         } break;
 
-        case GEGNER::VERFOLGEN:  // Wespe verfolgt den Spieler
+        case GEGNER::VERFOLGEN:  // Wasp tracks the player
         {
-            // Punkt links von der Wespe
+            // Point to the left of the wasp
             if (Value1 < xPos) {
                 if (!(blockl & BLOCKWERT_WAND)) {
                     xAcc = -3.0;
@@ -58,7 +58,7 @@ void GegnerSmallWespe::DoKI() {
                 }
             }
 
-            // Punkt rechts von der Wespe
+            // Point to the right of the wasp
             if (Value1 > xPos) {
                 if (!(blockr & BLOCKWERT_WAND)) {
                     xAcc = 3.0;
@@ -66,7 +66,7 @@ void GegnerSmallWespe::DoKI() {
                 }
             }
 
-            // Punkt oben von der Wespe
+            // Point above the wasp
             if (Value2 < yPos) {
                 if (!(blocko & BLOCKWERT_WAND))
                     yAcc = -3.0;
@@ -76,7 +76,7 @@ void GegnerSmallWespe::DoKI() {
                 }
             }
 
-            // Punkt unterhalb von der Wespe
+            // Point below the wasp
             if (Value2 > yPos) {
                 if (!(blocku & BLOCKWERT_WAND))
                     yAcc = 3.0;
@@ -92,41 +92,41 @@ void GegnerSmallWespe::DoKI() {
             int dx = abs(static_cast<int>(xPos) - Value1);
             int dy = abs(static_cast<int>(yPos) - Value2);
 
-            // nah am Spieler "zuschlagen" ?
+            // Close to the player "strike"?
             if (PlayerAbstand() < 200)
                 MAXSPEED = 20.0f;
             else
                 MAXSPEED = 8.0f;
 
-            // Punkt erreicht oder Abstand zu groß ? Dann neues Ziel setzen
+            // Point reached or distance too large? then set new goal
             if (PlayerAbstand() > 400 || (dx * dx + dy * dy) < 20 * 20)
 
             {
-                Value1 = static_cast<int>(pAim->xpos) - 50 + GetRandom(100);  // Flugziel zufällig in Richtung Spieler
-                Value2 = static_cast<int>(pAim->ypos) - 50 + GetRandom(100);  // setzen mit etwas Variation
+                Value1 = static_cast<int>(pAim->xpos) - 50 + GetRandom(100);  // Pick a random destination toward the player
+                Value2 = static_cast<int>(pAim->ypos) - 50 + GetRandom(100);  // with a small random offset
             }
 
-            // An die Wand gekommen ? Dann auch neues Ziel setzen
+            // Come to the wall? Then also set a new goal
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND ||
                 blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM) {
                 Value1 =
-                    static_cast<int>(pAim->xpos) + 35 - 50 + GetRandom(100);  // Flugziel zufällig in Richtung Spieler
-                Value2 = static_cast<int>(pAim->ypos) + 40 - 50 + GetRandom(30);  // setzen mit etwas Variation
+                    static_cast<int>(pAim->xpos) + 35 - 50 + GetRandom(100);  // Pick a random destination toward the player
+                Value2 = static_cast<int>(pAim->ypos) + 40 - 50 + GetRandom(30);  // with a small random offset
             }
         } break;
 
-        // Wespe stürzt ab
+        // Wasp crashes
         case GEGNER::FALLEN: {
-            // An die Wand gekracht ?
+            // Hit a wall?
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND ||
                 blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)
                 Energy = 0.0f;
 
-            // Grenze der Fallgeschwindigkeit
+            // Maximum falling speed
             if (ySpeed > 35.0f)
                 yAcc = 0.0f;
 
-            // Wespe rauchen lassen
+            // Smoke the wasp
             if (AnimCount == 0.0f && AnimPhase % 2 == 0)
                 PartikelSystem.PushPartikel(xPos + 12, yPos + 5, SMOKE);
         } break;
@@ -135,7 +135,7 @@ void GegnerSmallWespe::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob die Wespe einen Spieler berührt hat. Wenn ja, dann prallt sie ab und wirft den Spieler etwas zurück
+    // Test if the wasp has touched a player, and if it does, it bounces off and throws the player back a little.
     if (Handlung != GEGNER::FALLEN)
         for (int p = 0; p < NUMPLAYERS; p++)
             if (SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos,
@@ -150,12 +150,12 @@ void GegnerSmallWespe::DoKI() {
                 }
             }
 
-    // beim Abstürzen rot
+    // When falling red
     //
     if (Handlung == GEGNER::FALLEN)
         DamageTaken = 192.0f;
 
-    // Soviel Energie verloren, dass die Wespe abstürzt ?
+    // Lost so much energy that the wasp crashes?
     if (Energy <= 0.0f && Handlung != GEGNER::FALLEN) {
         Handlung = GEGNER::FALLEN;
         Energy = 30.0f;
@@ -178,18 +178,18 @@ void GegnerSmallWespe::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerSmallWespe::GegnerExplode() {
     // Explosion
     PartikelSystem.PushPartikel(xPos + 2.0f, yPos - 10.0f, EXPLOSION_MEDIUM);
 
-    // Rauchende Splitter
+    // Smoking splitters
     for (int i = 0; i < 3; i++)
         PartikelSystem.PushPartikel(xPos + 15.0f, yPos + 20.0f, SPLITTER);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 200;
 }

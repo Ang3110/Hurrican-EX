@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Das SchienenViech
+// The rail enemy
 //
-// Läuft auf Schienen entlang auf den Hurri zu
+// Runs along rails towards the Hurrican
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_SchienenViech.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchienenViech::GegnerSchienenViech(int Wert1, int Wert2, bool Light) {
@@ -24,14 +24,14 @@ GegnerSchienenViech::GegnerSchienenViech(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Drawfunktion
+// Own draw function
 // --------------------------------------------------------------------------------------
 
 void GegnerSchienenViech::DoDraw() {
 
     D3DCOLOR col = 0xFFCCCCCC;
 
-    // Draw kommt jetzt erst hier, damit der Gegner über allen Leveltiles gerendert wird
+    // Draw comes here only now so that the enemy is rendered over all level tiles
     pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                            yPos - TileEngine.YOffset, AnimPhase, col);
 
@@ -39,12 +39,12 @@ void GegnerSchienenViech::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSchienenViech::DoKI() {
-    // temporäre position für Gegnerwand Check (Wandcheck komplett rausgenmommen, damit er nicht in der
-    // Schiene stecken bleibt ;)
+    // temporary position for enemy wall check (wallcheck completely momming out so that he is not in the
+    // The rail is stuck ;
     //
     float x = xPos;
     float y = yPos;
@@ -58,20 +58,20 @@ void GegnerSchienenViech::DoKI() {
         xAcc *= -1.0f;
     }
 
-    AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;  // Dann wieder auf Null setzen
+        AnimCount = 0;  // Reset the counter
 
-        // Vorwärts oder rückwärts animieren, je nachdem, in welche Richtung das Viech gerade fährt
+        // Animate forwards or backwards, depending on which direction the creep is heading
         //
         if (xSpeed < 0.0f) {
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
             {
-                AnimPhase = AnimStart;  // Dann wieder von vorne beginnen
+                AnimPhase = AnimStart;  // Restart the animation
 
-                // Schiessen
+                // Fire
                 //
                 if (pAim->ypos < yPos)
                     Projectiles.PushProjectile(xPos + 18.0f, yPos - 8.0f, STRAIGHTSCHUSS);
@@ -79,12 +79,12 @@ void GegnerSchienenViech::DoKI() {
                     Projectiles.PushProjectile(xPos + 18.0f, yPos + 48.0f, STRAIGHTSCHUSS2);
             }
         } else {
-            AnimPhase--;                // Und vorherige Animationsphase
-            if (AnimPhase < AnimStart)  // Animation von zu Ende	?
+            AnimPhase--;                // Go back one animation frame
+            if (AnimPhase < AnimStart)  // Has the animation finished?
             {
-                AnimPhase = AnimEnde;  // Dann wieder von hinten her beginnen
+                AnimPhase = AnimEnde;  // Restart from the last frame
 
-                // Schiessen
+                // Fire
                 //
                 if (pAim->ypos < yPos)
                     Projectiles.PushProjectile(xPos + 18.0f, yPos - 8.0f, STRAIGHTSCHUSS);
@@ -92,18 +92,18 @@ void GegnerSchienenViech::DoKI() {
                     Projectiles.PushProjectile(xPos + 18.0f, yPos + 48.0f, STRAIGHTSCHUSS2);
             }
         }
-    }  // animieren
+    }  // Animate
 
     switch (Handlung) {
-        // Spieler nicht verfolgen
+        // Not tracking players
         case GEGNER::LAUFEN: {
-            // Spieler in Fahrtrichtung gesehen? Dann wieder verfolgen
+            // Players seen in the direction of travel? Then pursue again
             if ((xSpeed > 0.0f && pAim->xpos + 35 > xPos + 24) || (xSpeed < 0.0f && pAim->xpos + 35 < xPos + 24))
                 Handlung = GEGNER::VERFOLGEN;
 
         } break;
 
-        // Spieler verfolgen
+        // Follow the player
         case GEGNER::VERFOLGEN: {
             if (PlayerAbstandHoriz() < 250) {
                 if (pAim->xpos + 35 > xPos + 24)
@@ -114,11 +114,11 @@ void GegnerSchienenViech::DoKI() {
         } break;
     }
 
-    // Verfolgungsspeed begrenzen wenn er auf den Spieler zufährt
+    // Limit tracking speed when approaching the player
     //
     xSpeed = std::clamp(xSpeed, -20.0f, 20.0f);
 
-    // ansonten Verfolgungsspeed begrenzen wenn er am Spieler dran ist
+    // Limit the tracking speed when it is on the player
     //
     if (PlayerAbstandHoriz() < 60) {
         if (xSpeed > 15.0f) {
@@ -133,11 +133,11 @@ void GegnerSchienenViech::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// SchienenViech explodiert
+// RailsExplode
 // --------------------------------------------------------------------------------------
 
 void GegnerSchienenViech::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION3);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION3);
 
     for (int i = 0; i < 5; i++)
         PartikelSystem.PushPartikel(xPos - 30.0f + static_cast<float>(GetRandom(30)),

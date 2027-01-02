@@ -1,16 +1,16 @@
 // --------------------------------------------------------------------------------------
-// Der Alien Schleimboller
+// The alien slimeboller
 //
-// Hängt nur in der Gegend rum als KanonenFutter
-// Besitzt evtl einen Pointer auf seinen Spawner, damit der
-// Spawner weiss, wieviele children er gespawnt hat
+// Hangs only around the area as cannon feed
+// Possibly has a pointer on his spawner so that the
+// Spawner knows how many children he has spawned
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_SchleimAlien.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchleimAlien::GegnerSchleimAlien(int Wert1, int Wert2, bool Light) {
@@ -26,21 +26,21 @@ GegnerSchleimAlien::GegnerSchleimAlien(int Wert1, int Wert2, bool Light) {
     AnimEnde = 15;
     OwnDraw = true;
 
-    // Hängt nur im Level rum? Dann schon Maximal Größe
+    // Only hangs around in level? then already maximum size
     if (Wert1 == 0)
         Size = 60.0f;
 
-    // ansonsten langsam wachsen
+    // Otherwise grow slowly
     else
         Size = static_cast<float>(Wert1);
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleimAlien::DoDraw() {
-    // Je nach Größe anders gestrecht rendern
+    // render differently depending on size
     //
     pGegnerGrafix[GegnerArt]->RenderSpriteScaled(xPos - TileEngine.XOffset + 30.0f - Size / 2.0f,
                                                  yPos - TileEngine.YOffset + 30.0f - Size / 2.0f,
@@ -48,13 +48,13 @@ void GegnerSchleimAlien::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleimAlien::DoKI() {
     SimpleAnimation();
 
-    // Wachsen lassen
+    // Allowing to grow
     if (Size < 60.0f) {
         DamageTaken = 0.0f;
         Energy = 2.0f;
@@ -80,12 +80,12 @@ void GegnerSchleimAlien::DoKI() {
                 Wegschieben(GegnerRect[GegnerArt], 0.0f);
     }
 
-    // Energie anziehen
+    // Attracting Energy
     TestDamagePlayers(Timer.sync(4.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Alien SchleimBoller explodiert
+// Alien MucusBoller Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleimAlien::GegnerExplode() {
@@ -99,7 +99,7 @@ void GegnerSchleimAlien::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + 15.0f + static_cast<float>(GetRandom(20)),
                                     yPos + 15.0f + static_cast<float>(GetRandom(20)), SCHLEIM2);
 
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::SCHLEIM);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::SCHLEIM);  // Play the sound
 
     Player[0].Score += 120;
 }

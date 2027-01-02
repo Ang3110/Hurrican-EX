@@ -1,15 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Raketenwerfer
+// The Rocket Launcher
 //
-// Befindet sich an der Decke oder am Boden und schiesst Raketen wenn der Spieler zu
-// nahe kommt
+// Located on the ceiling or floor and shoots rockets when the player gets too close
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Raketenwerfer.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerRaketenwerfer::GegnerRaketenwerfer(int Wert1, int Wert2, bool Light) {
@@ -25,36 +24,36 @@ GegnerRaketenwerfer::GegnerRaketenwerfer(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerRaketenwerfer::DoKI() {
-    // animieren wenn der Spieler in der Nähe ist
+    // Animate when the player is nearby
 
     if (PlayerAbstand() < 600 && pAim->ypos > yPos)
-        AnimCount += Timer.getSpeedFactor();  // Animationscounter weiterzählen
+        AnimCount += Timer.getSpeedFactor();  // Advance the animation timer
 
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;  // Dann wieder auf Null setzen
-        AnimPhase++;    // Und nächste Animationsphase
+        AnimCount = 0;  // Reset the counter
+        AnimPhase++;    // Advance to the next animation frame
 
-        // Rakete schiessen
+        // Rocket shooting
         if (AnimPhase == 6) {
             SoundManager.PlayWave(100, 128, 11025, SOUND::GRANATE);
             Projectiles.PushProjectile(xPos + 2.0f, yPos + 5.0f, ROCKETWERFER, pAim);
         }
 
-        if (AnimPhase > AnimEnde)  // Animation von Vorne ?
+        if (AnimPhase > AnimEnde)  // Animation from the front?
         {
-            AnimPhase = AnimStart;  // dann von vorne
-            AnimCount = -2.0f;      // und kurze Pause
+            AnimPhase = AnimStart;  // Then from the front
+            AnimCount = -2.0f;      // and a short break
         }
     }
 }
 
 // --------------------------------------------------------------------------------------
-// Raketenwerfer explodiert
+// Rocket Launcher Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerRaketenwerfer::GegnerExplode() {
@@ -65,7 +64,7 @@ void GegnerRaketenwerfer::GegnerExplode() {
                                     yPos - 8.0f + static_cast<float>(GetRandom(20)), SMOKE);
     }
 
-    SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::EXPLOSION4);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::EXPLOSION4);  // Play the sound
 
     Player[0].Score += 400;
 }

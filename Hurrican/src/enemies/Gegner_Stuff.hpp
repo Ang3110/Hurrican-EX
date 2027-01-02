@@ -5,171 +5,171 @@
 // Defines
 // --------------------------------------------------------------------------------------
 
-//----- Gegner/Objekt-Defines
+//---- - Enemy/object definitions
 
 enum Enemy {
-  EXTRAS = 0,            // Alle Extras in einer Grafik
-  ONEUP = 1,             // Extra-Leben
-  DIAMANT = 2,           // Diamant für Punkte und Extralaben
-  POWERBLOCK = 3,        // Block mit Extras
-  SPITTER = 4,           // Kleiner "Spitter" Gegner
-  WALKER = 5,            // Typischer Walker
-  GUNTOWER = 6,          // Geschützturm
-  SPIDERBOMB = 7,        // Spinnenbombe
-  PIRANHA = 8,           // Piranha
-  STAHLMUECKE = 9,       // Stahlmücke
-  DECKENTURM = 10,       // Geschützturm an der Decke
-  KUGELKLEIN = 11,       // Kleine   Stachel-Kugel
-  KUGELMEDIUM = 12,      // Mittlere Stachel-Kugel
-  KUGELGROSS = 13,       // Große    Stachel-Kugel
-  KUGELRIESIG = 14,      // Riesige  Stachel-Kugel
-  KRABBLEROBEN = 15,     // Decken Krabbler
-  KRABBLERLINKS = 16,    // Wand Krabbler
-  KRABBLERRECHTS = 17,   // Wand Krabbler
-  AUGE = 18,             // Fliegendes Extra Auge
-  QUALLE = 19,           // Die kleine Qualle
-  FALLINGROCK = 20,      // Fallender   Felsblock
-  BROCKELROCK = 21,      // Bröckelnder Felsblock
-  ROBORAUPE = 22,        // Robo Raupe
-  STALAGTIT = 23,        // Stalagtit
-  RAKETENWERFER = 24,    // Raketenwerfer der auf und zuklappt
-  SWIMWALKER = 25,       // Schwimmender Walker
-  FLUGSACK = 26,         // Der fliegende Fettsack =)
-  REITFLUGSACK = 27,     // Der Fettsack, auf dem der Hurri später reitet
-  EISSTACHEL = 28,       // Sich drehender Eisstachel
-  SKIWALKER = 29,        // Walker auf Ski
-  FLUGKANONE = 30,       // Fliegende Kanone
-  SNOWBOMBE = 31,        // SchneeBomben Emitter
-  ROBOMAN1 = 32,         // Robo fliegend mit Raketen
-  BOULDER = 33,          // Runterfallender blauer Stein
-  STELZSACK = 34,        // Runterfallender StelzSack
-  FALLBOMBE = 35,        // Fallende Bombe im Fahrstuhl
-  POKENUKE = 36,         // Riesen Poke Nuke
-  LAVAKRABBE = 37,       // Anfliegende Lava Krabbe
-  LAVABALLSPAWNER = 38,  // Lava Ball Spawner, der Lava Bälle erzeugt
+  EXTRAS = 0,            // All the extras in one graph
+  ONEUP = 1,             // Extra life
+  DIAMANT = 2,           // Diamond for points and extralabes
+  POWERBLOCK = 3,        // Block with Extras
+  SPITTER = 4,           // Small "Spitter" enemy
+  WALKER = 5,            // Typical Walker
+  GUNTOWER = 6,          // Gun tower
+  SPIDERBOMB = 7,        // Spider bomb
+  PIRANHA = 8,           // Piranha’
+  STAHLMUECKE = 9,       // Steel mice
+  DECKENTURM = 10,       // Turret on the ceiling
+  KUGELKLEIN = 11,       // Small spiked ball
+  KUGELMEDIUM = 12,      // Medium spiked ball
+  KUGELGROSS = 13,       // Great spiked ball
+  KUGELRIESIG = 14,      // Huge spiked ball
+  KRABBLEROBEN = 15,     // Blankets of crawlers
+  KRABBLERLINKS = 16,    // Wall crawlers
+  KRABBLERRECHTS = 17,   // Wall crawlers
+  AUGE = 18,             // Flying Extra Eye
+  QUALLE = 19,           // The little jellyfish
+  FALLINGROCK = 20,      // Falling boulder
+  BROCKELROCK = 21,      // Rocky rock
+  ROBORAUPE = 22,        // Robo caterpillar
+  STALAGTIT = 23,        // stalagtite
+  RAKETENWERFER = 24,    // Rocket launcher that folds up and down
+  SWIMWALKER = 25,       // Swimming walker
+  FLUGSACK = 26,         // The Flying large Bag =
+  REITFLUGSACK = 27,     // The large Bag on which the Hurrican later rides
+  EISSTACHEL = 28,       // Rotating ice spike
+  SKIWALKER = 29,        // Walkers on Ski
+  FLUGKANONE = 30,       // Flying cannon
+  SNOWBOMBE = 31,        // Snow Bombs Emitter
+  ROBOMAN1 = 32,         // Robo flying with rockets
+  BOULDER = 33,          // Falling blue stone
+  STELZSACK = 34,        // Falling StelzSack
+  FALLBOMBE = 35,        // Falling Bomb in the Elevator
+  POKENUKE = 36,         // Giant Poke Nuke
+  LAVAKRABBE = 37,       // Approaching lava crab
+  LAVABALLSPAWNER = 38,  // Lava Ball Spawner That Creates Lava Balls
   LAVABALL = 39,         // Lava Ball
-  FETTESPINNE = 40,      // Die fiese fette Spinne
-  EIERMANN = 41,         // Der Spinnen-Eiermann, der Eier legt
-  WANDKANNONE = 42,      // Kannone an der Wand (Flugsack Level)
-  STARSMALL = 43,        // Kleiner Stern (Flugsack Level)
-  STARBIG = 44,          // Großer  Stern (Flugsack Level)
-  MADE = 45,             // Made, die der Alienboss spuckt
+  FETTESPINNE = 40,      // The nasty large spider
+  EIERMANN = 41,         // The Spider-Egg Man Who Lays Eggs
+  WANDKANNONE = 42,      // Kannone on the wall (flight drone level)
+  STARSMALL = 43,        // Small star (flight drone level)
+  STARBIG = 44,          // Big star (flight drone level)
+  MADE = 45,             // Made that the alien boss spits
   DRONE = 46,            // Drone
-  NEUFISCH = 47,         // Großer Fisch
-  PFLANZE = 48,          // Feuerball spuckende Pflanze
-  SPITTERBOMBE = 49,     // Bombe, aus der der Spitter rauskommt
-  NEST = 50,             // Wespennest
-  SCHIENENVIECH = 51,    // Die Schienendrone
-  WASSERMINE = 52,       // Wassermine
-  FLEDERMAUS = 53,       // Fledermaus
-  CLIMBSPIDER = 54,      // Kletterspinne
-  FIRESPIDER = 55,       // Feuerspinne
-  BALLERDRONE = 56,      // Die fliegende fette Drone
-  SCHWABBEL = 57,        // Der Madenkotzende Schwabbel
-  BIGROCKET = 58,        // Die fette Rakete im Flugsack Level
-  EISZAPFEN = 59,        // Runterfallender Eiszapfen
-  WANDKRABBE = 60,       // An der Wand krabbelnde Krabbe
-  JAEGER = 61,           // Abfangjäger im Flugsacklevel
-  SIDEROCKET = 62,       // Seitliche Rakete an der Wand
-  FIESEDRONE = 63,       // Die kleine fiese Drone im Space Level (und anderswo)
-  SCHLEIMBOLLER = 64,    // Der grüne Schleimbollen
-  SCHLEIMALIEN = 65,     // Der Schleimbollen im Alien Level
-  SCHLEIMMAUL = 66,      // Der Schleimbollen mit Maul dran
-  FIESERWALKER = 67,     // Der fiese Walker mit dem Laser
-  FIESERWALKER2 = 68,    // Der fiese Walker mit dem Flammenwerfer
-  MITTELSPINNE = 69,     // Mittelgroße Spinne beim Wuxe Spinnenangriff
-  SMALLWESPE = 70,       // Kleine Wespe
-  DECKENKRABBE = 71,     // Krabbe an der Decke
-  STAMPFSTEIN = 72,      // Der stampfende Stein
-  LAVAMANN = 73,         // Der Lavamann
-  LAFASS = 74,           // Das Fass
-  GESCHUETZ = 75,        // Deckengeschuetz
-  FETTERAKETE = 76,      // Fette Spinnenrakete
-  SCHABE = 77,           // Wandschabe
-  MINIDRAGON = 78,       // Mini Drache
-  SCHNEEKOPPE = 79,      // Schuss des Schneekönigs
-  ZITRONE = 80,          // Die Zieh Drone
-  ROTZPOTT = 81,         // Rotzi
-  STACHELBEERE = 82,     // Die aufklappende Stachelbeere
-  MINIROCKET = 83,       // Kleine Rakete der Stachelbeere
-  MUTANT = 84,           // Der rumspringende Mutant aus der Röhre
+  NEUFISCH = 47,         // Large fish
+  PFLANZE = 48,          // Fireball spitting plant
+  SPITTERBOMBE = 49,     // Bomb from which the sparrow comes out
+  NEST = 50,             // Wasp nest
+  SCHIENENVIECH = 51,    // The rail drones
+  WASSERMINE = 52,       // Water mine
+  FLEDERMAUS = 53,       // Bat
+  CLIMBSPIDER = 54,      // Climbing spider
+  FIRESPIDER = 55,       // Fire spiders
+  BALLERDRONE = 56,      // The Flying large Drone
+  SCHWABBEL = 57,        // The maggot-puking tail
+  BIGROCKET = 58,        // The large Rocket in the flight drone Level
+  EISZAPFEN = 59,        // Falling icicle
+  WANDKRABBE = 60,       // Crawling on the wall crab
+  JAEGER = 61,           // Interceptors in flight drone level
+  SIDEROCKET = 62,       // Lateral rocket on the wall
+  FIESEDRONE = 63,       // The Little Nasty Drone at Space Level (and Elsewhere)
+  SCHLEIMBOLLER = 64,    // The Green Mucus
+  SCHLEIMALIEN = 65,     // The slimeballs at the alien level
+  SCHLEIMMAUL = 66,      // The slime ball with its mouth on
+  FIESERWALKER = 67,     // The nasty walker with the laser
+  FIESERWALKER2 = 68,    // The nasty walker with the flamethrower
+  MITTELSPINNE = 69,     // Medium-sized spider in the Wuxe Spider Attack
+  SMALLWESPE = 70,       // Small wasp
+  DECKENKRABBE = 71,     // Crab on the ceiling
+  STAMPFSTEIN = 72,      // The Stomping Stone
+  LAVAMANN = 73,         // The Lavaman
+  LAFASS = 74,           // The barrel
+  GESCHUETZ = 75,        // Ceiling shelters
+  FETTERAKETE = 76,      // large spider rocket
+  SCHABE = 77,           // Wall cockroach
+  MINIDRAGON = 78,       // Mini Dragon
+  SCHNEEKOPPE = 79,      // Projectile of the Snow King
+  ZITRONE = 80,          // The Draw Drone
+  ROTZPOTT = 81,         // Redfish
+  STACHELBEERE = 82,     // The open gooseberry
+  MINIROCKET = 83,       // Small Rocket of Gooseberry
+  MUTANT = 84,           // The roaring mutant from the tube
 
-  PUNISHER = 99,         // Der Punisher, der kommt, wenn der Spieler keine Zeit mehr hat
+  PUNISHER = 99,         // The Punisher who comes when the player runs out of time
 
-  // Viertel Bosse
-  RIESENPIRANHA = 100,    // Der riesige grüne Piranha
-  RIESENQUALLE = 101,     // Die riesige fette Qualle
-  RIESENRAUPE = 102,      // Die riesige Robo Raupe
-  RIESENWASP = 103,       // Die riesige Robo Wespe
+  // Quarter bosses
+  RIESENPIRANHA = 100,    // The Giant Green Piranha
+  RIESENQUALLE = 101,     // The Giant large Jellyfish
+  RIESENRAUPE = 102,      // The Giant Robo Caterpillar
+  RIESENWASP = 103,       // The Giant Robo Wasp
 
-  // Ziwschen und Endbosse
-  STAHLFAUST = 120,       // Riesige  Stahlfaust
-  PHARAOKOPF = 121,       // Riesiger Pharao Kopf
-  RIESENSPINNE = 122,     // Die fiese ecklige Riesenspinne
-  EVILHURRI = 123,        // Böser Hurrican
-  UFO = 124,              // Das Ufo
-  FAHRSTUHLBOSS = 125,    // Boss im Fahrstuhl
-  FLUGBOSS = 126,         // Boss im Flugsack Level
-  BRATKLOPS = 127,        // Boss im Alien Level
-  GEGNERSTURM = 128,      // Ansturm von vielen fiesen Gegnern
-  METALHEAD = 129,        // Roboter Metall Kopf
-  EISFAUST = 130,         // Stahlfaust Boss im Eis
-  WUXESPINNEN = 131,      // Spinnenansturm vom Wuxe
-  GOLEM = 132,            // Golem Boss im Lava Level
-  SPINNENMASCHINE = 133,  // Spinnenmaschine in der Spiderfactory
-  DRACHE = 134,           // Der Drache im Turmlevel
-  ROLLMOPS = 135,         // Der Rollmops im Eislevel
-  SCHNEEKOENIG = 136,     // Der Rollmops im Eislevel
-  BIGFISH = 137,          // Der riesen Piranha
+  // Zivs and end bosses
+  STAHLFAUST = 120,       // Huge steel fist
+  PHARAOKOPF = 121,       // Huge Pharaoh's Head
+  RIESENSPINNE = 122,     // The nasty giant spider
+  EVILHURRI = 123,        // Bad Hurrican's
+  UFO = 124,              // The UFO
+  FAHRSTUHLBOSS = 125,    // Boss in the Elevator
+  FLUGBOSS = 126,         // Boss in the flight drone level
+  BRATKLOPS = 127,        // Boss at the Alien Level
+  GEGNERSTURM = 128,      // The onslaught of many nasty enemies
+  METALHEAD = 129,        // Robotic metal head
+  EISFAUST = 130,         // Steel-fist boss in the ice
+  WUXESPINNEN = 131,      // Spider-Assault from the Wuxe
+  GOLEM = 132,            // Golem Boss at Lava Level
+  SPINNENMASCHINE = 133,  // Spider Machine in the Spiderfactory
+  DRACHE = 134,           // The Dragon in the Tower Level
+  ROLLMOPS = 135,         // The Rollmop at the ice level
+  SCHNEEKOENIG = 136,     // The Rollmop at the ice level
+  BIGFISH = 137,          // The Giant Piranha
   SKELETOR = 138,         // Skeletor
-  THEWALL = 139,          // Die Endbosswand
+  THEWALL = 139,          // The end-bosswand
 
-  // Trigger und andere Objekte
-  PARTIKELSPAWN = 140,   // Partikel-Erzeuger (Regen, Schnee etc)
-  FAHRSTUHL = 141,       // Fahrstuhl
-  FASS = 142,            // Fass explodiert bei Schuss in Splitter
-  FEUERSPUCKER = 143,    // Erzeugt die Feuerfalle
+  // Triggers and other objects
+  PARTIKELSPAWN = 140,   // Particle generators (rain, snow etc.)
+  FAHRSTUHL = 141,       // Elevator
+  FASS = 142,            // Fass Explodes at Projektil in Splitter
+  FEUERSPUCKER = 143,    // Creates the fire trap
   FADEMUSIC = 144,       // Music Fade Trigger
-  ENDLEVEL = 145,        // Level Ende Position
-  PLATTFORM = 146,       // Fliegende Plattform
-  PRESSE = 147,          // Stahlpresse
-  SHRINE = 148,          // Schrein mit Manfred drin =)
-  BRUECKE = 149,         // Hängebrücke
-  FLOATING = 150,        // kleine schwebe Plattform
-  FLOATING2 = 151,       // mittlere schwebe Plattform
-  FLOATING3 = 152,       // große schwebe Plattform
+  ENDLEVEL = 145,        // Level End Position
+  PLATTFORM = 146,       // Flying platform
+  PRESSE = 147,          // Steel press
+  SHRINE = 148,          // Shrine with Manfred in it =
+  BRUECKE = 149,         // Suspension bridge
+  FLOATING = 150,        // Small floating platform
+  FLOATING2 = 151,       // Medium floating platform
+  FLOATING3 = 152,       // Large floating platform
 
-  SURFBRETT = 153,       // Surfbrett Gegner =)
-  SHOOTBUTTON = 154,     // Schwebe Plattform Button (wird im Editor nicht gesetzt, nur vom Game)
-  SHOOTPLATTFORM = 155,  // Schwebe Plattform (durch Button aufzulösen)
-  GLUBSCHI = 156,        // Glubschauge, das dem Hurri hinterherkuckt
-  GLUBSCHI2 = 157,       // Glubschauge von der Decke
-  COLUMN = 158,          // Die Säule, die umfällt, und das ganze Level schräg stellt
-  LIFT = 159,            // Lift mit Countdown, der explodiert
-  COLUMN2 = 160,         // Die Säule, die umfällt, und das ganze Level wieder aufstellt
-  SCHLEUSEH = 161,       // Horizontale Schleuse
-  SCHLEUSEV = 162,       // Vertikale Schleuse
-  SWITCH = 163,          // Schalter (zum Türen öffnen)
-  WARNING = 164,         // Warnungs Schild
+  SURFBRETT = 153,       // Surfboard enemies =
+  SHOOTBUTTON = 154,     // Floating platform button (not set in the editor, only from the game)
+  SHOOTPLATTFORM = 155,  // Floating platform (resolve by button)
+  GLUBSCHI = 156,        // The glory that is following the Hurrican
+  GLUBSCHI2 = 157,       // Glowing from the ceiling
+  COLUMN = 158,          // The column that falls over and sets the whole level obliquely
+  LIFT = 159,            // Lift with Countdown that Explodes
+  COLUMN2 = 160,         // The pillar that falls over and re-establishes the whole level
+  SCHLEUSEH = 161,       // Horizontal lock
+  SCHLEUSEV = 162,       // Vertical lock
+  SWITCH = 163,          // Door switch
+  WARNING = 164,         // Warning sign
   SOUNDTRIGGER = 165,    // Sound Trigger
-  LUEFTER_GROSS = 166,   // Großer Luefter
-  LUEFTER_KLEIN = 167,   // Kleiner Leufter = 1,
-  LUEFTER_KLEIN2 = 168,  // Kleiner Leufter = 2,
-  TUTORIALTEXT = 169,    // Textbox für Tutorial
-  LIGHTFLARE = 170,      // Wie der Name schon sagt ;)
-  SECRET = 171,          // Secret Area im Level
-  MUSHROOM = 172,        // Pilzkopf-Trampolin =)
-  PRESSWURST = 173,      // Die Spinnen Presswurst
-  LAFASSSPAWNER = 174,   // Der Trigger für das Fass, das an der Decke entlang fährt
-  SPIKELIFT = 175,       // Lift mit Stacheln
-  TUBE = 176,            // Glasröhre
+  LUEFTER_GROSS = 166,   // Great luefter
+  LUEFTER_KLEIN = 167,   // Lesser Leufter = 1,
+  LUEFTER_KLEIN2 = 168,  // Lesser Leufter = 2,
+  TUTORIALTEXT = 169,    // Textbox for tutorial
+  LIGHTFLARE = 170,      // As the name suggests ;
+  SECRET = 171,          // Secret Area in the Level
+  MUSHROOM = 172,        // Mushroom head trampoline =
+  PRESSWURST = 173,      // The spiders press sausage
+  LAFASSSPAWNER = 174,   // The trigger for the barrel driving along the ceiling
+  SPIKELIFT = 175,       // Lift with spikes
+  TUBE = 176,            // Glass tube
 
-  // Objekte, die nicht im Editor auftauchen
-  KETTENGLIED = 190,     // Kettenglied z.B. vom Rollmops
-  SKULL = 191            // Schädel vom Skeletor
+  // Objects that do not appear in the editor
+  KETTENGLIED = 190,     // Chain link, e.g. from the rollmops
+  SKULL = 191            // Skull from the skeletor
 };
 
-//----- Handlungen der Gegner
+//----- Actions of enemies
 
 namespace GEGNER {
 
@@ -182,34 +182,34 @@ enum EnemyAction {
   SCHIESSEN = 5,
   SPRINGEN = 6,
   FALLEN = 7,
-  WATSCHELN = 8,      // Für Walker
-  DREHEN = 9,         // Für Geschützturm
-  DREHEN2 = 10,       // Für Stelzsack
-  VERFOLGEN = 11,     // Für Stahlmücke
-  UNVERWUNDBAR = 12,  // Für Deckenturm
-  OEFFNEN = 13,       // Für Deckenturm nochmal
-  SCHLIESSEN = 14,    // Für Deckenturm (einmal noch :P )
+  WATSCHELN = 8,      // For walkers
+  DREHEN = 9,         // For turret
+  DREHEN2 = 10,       // For Stelzsack
+  VERFOLGEN = 11,     // For steel mosquitoes
+  UNVERWUNDBAR = 12,  // For ceiling tower
+  OEFFNEN = 13,       // For ceiling tower again
+  SCHLIESSEN = 14,    // For ceiling tower (once again :P )
   NOTVISIBLE = 99,
 };
 
-// Zwischenbosse
+// Intermediate bosses
 
 enum {
-  INIT = 30,            // Warten bis der Screen zentriert wurde
-  EINFLIEGEN = 31,      // Gegner erscheint am Screen
-  CRUSHEN = 32,         // Stahlfaust/Pharao zerquetscht den Hurri
-  CRUSHEN2 = 33,        // Stahlfaust/Pharao zerquetscht den Hurri
-  CRUSHENERHOLEN = 34,  // Stahlfaust fliegt nach dem Crushen hoch
-  SPECIAL = 35,         // Special Move  (Pharao Steine rieseln lassen etc)
-  SPECIAL2 = 36,        // Special Move2 (Bratklops Fettboller usw)
-  SPECIAL3 = 37,        // Special Move3 (Bratklops Laser usw)
-  ABSENKEN = 38,        // Spinne senkt sich ab
-  ABSENKENZWEI = 39,    // Spinne senkt sich ab und schiesst fetten laser
-  AUFRICHTEN = 40,      // Spinne richtet sich wieder auf
-  AUFRICHTENZWEI = 41,  // Spinne richtet sich wieder auf und schiesst fetten laser =)
-  AUSSPUCKEN = 42,      // Spinne spuckt kleine Spinnen Bomben aus
+  INIT = 30,            // Wait for the camera to center on the arena
+  EINFLIEGEN = 31,      // Enemies appear on the screen
+  CRUSHEN = 32,         // The Pharaoh is squeezing the hurri.
+  CRUSHEN2 = 33,        // The Pharaoh is squeezing the hurri.
+  CRUSHENERHOLEN = 34,  // Stahlfist flies high after crushing
+  SPECIAL = 35,         // Special Move (Pharaoh's stones trickle etc.)
+  SPECIAL2 = 36,        // Special Move2 (Bratklops Fettboller, etc.)
+  SPECIAL3 = 37,        // Special Move3 (Bratklops Laser, etc.)
+  ABSENKEN = 38,        // Spider lowers down
+  ABSENKENZWEI = 39,    // Spider descends and shoots large laser
+  AUFRICHTEN = 40,      // Spider aligns again
+  AUFRICHTENZWEI = 41,  // Spider straightens up again and shoots large laser =
+  AUSSPUCKEN = 42,      // Spider spits out small spider bombs
   AUSSPUCKENZWEI = 43,
-  BOMBARDIEREN = 44,  // Spinne wirft Granaten
+  BOMBARDIEREN = 44,  // Spider throws grenades
 
   INIT2 = 45,
   INIT3 = 46,
@@ -228,23 +228,23 @@ enum {
 
   AUSWAHL = 56,
 
-  EXPLODIEREN = 80,  // Endboss fliegt in die Luft
+  EXPLODIEREN = 80,  // final boss flies into the air
 };
 
 } // namespace
 
-//----- Sonstiges
+//----- Other
 
-constexpr int MAX_GEGNER = 2048;    // Maximale Zahl Gegner pro Level
-constexpr int MAX_GEGNERGFX = 200;  // Maximale Grafiken der Gegner
+constexpr int MAX_GEGNER = 2048;    // Maximum number of enemies per level
+constexpr int MAX_GEGNERGFX = 200;  // Maximum graphics of enemies
 
 //----- Externals
 
 extern GegnerListClass Gegner;
-extern DirectGraphicsSprite *pGegnerGrafix[MAX_GEGNERGFX];  // Grafiken der Gegner
-extern RECT_struct GegnerRect[MAX_GEGNERGFX];                      // Rechtecke für Kollision
-extern float g_Fahrstuhl_yPos;                              // yPosition des Fahrstuhls
-extern float g_Fahrstuhl_Offset;                            // Scrollposition relativ zum Farhstuhl
-extern float g_Fahrstuhl_Speed;                             // Fahrstuhl Geschwindigkeit
+extern DirectGraphicsSprite *pGegnerGrafix[MAX_GEGNERGFX];  // Graphics of enemies
+extern RECT_struct GegnerRect[MAX_GEGNERGFX];                      // Rectangles for collision
+extern float g_Fahrstuhl_yPos;                              // yPosition of the elevator
+extern float g_Fahrstuhl_Offset;                            // Scrolling position relative to the Farhstuhl
+extern float g_Fahrstuhl_Speed;                             // Elevator speed
 
 #endif

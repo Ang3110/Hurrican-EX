@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die WasserMine
+// The WaterMine
 //
-// Dümpelt im Wasser rum und wartet auf eine Kollision ;)
+// flounders in the water and waits for a collision ;
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_WasserMine.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerWasserMine::GegnerWasserMine(int Wert1, int Wert2, bool Light) {
@@ -23,18 +23,18 @@ GegnerWasserMine::GegnerWasserMine(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerWasserMine::DoKI() {
     SimpleAnimation();
 
-    // Spieler berührt ?
+    // Touching the player?
     TestDamagePlayers(50.0f, true);
 }
 
 // --------------------------------------------------------------------------------------
-// WasserMine explodiert
+// Watermine Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerWasserMine::GegnerExplode() {

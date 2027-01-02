@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Luke ... SkiWalker
+// The Luke... SkiWalker
 //
-// Rast auf Skiern durch die Gegend
+// Stop on skis through the area
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_SkiWalker.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSkiWalker::GegnerSkiWalker(int Wert1, int Wert2, bool Light) {
@@ -27,13 +27,13 @@ GegnerSkiWalker::GegnerSkiWalker(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSkiWalker::DoKI() {
     SimpleAnimation();
 
-    // And der Wand jeweils umdrehen
+    // And turn the wall around.
     if ((blockr & BLOCKWERT_WAND || blockr & BLOCKWERT_GEGNERWAND) && xSpeed > 0.0f) {
         if (Handlung == GEGNER::WATSCHELN && blockr & BLOCKWERT_WAND)
             Energy = 0;
@@ -50,17 +50,17 @@ void GegnerSkiWalker::DoKI() {
         xSpeed = -xSpeed;
     }
 
-    // Als Plattform dienen da man ja draufhopfen kann (man kann sogar darauf 'reiten')
+    // Serve as a platform because you can hop on it (you can even 'ride' on it)
     PlattformTest(GegnerRect[GegnerArt]);
 
-    // Spieler draufgehüpft ?
+    // Players jumped on it?
     for (int i = 0; i < NUMPLAYERS; i++)
         if (Player[i].AufPlattform == this && (Handlung == GEGNER::LAUFEN || Handlung == GEGNER::FALLEN) &&
                 Player[i].Handlung != PlayerActionEnum::RADELN &&
                 Player[i].Handlung != PlayerActionEnum::RADELN_FALL &&
                 Player[i].Handlung != PlayerActionEnum::SACKREITEN &&
                 Player[i].Handlung != PlayerActionEnum::DREHEN && Player[i].yspeed > 0.0f) {
-            // Spieler springen lassen
+            // Let the players jump
             Player[i].JumpPossible = false;
             Player[i].AnimPhase = 0;
             Player[i].Handlung = PlayerActionEnum::SPRINGEN;
@@ -78,25 +78,25 @@ void GegnerSkiWalker::DoKI() {
             SoundManager.PlayWave(100, 128, 11025, SOUND::WALKERGIGGLE);
         }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Durch die Gegend rasen
+        case GEGNER::LAUFEN:  // Race through the area
         {
-            // Runterfallen
+            // Falling down
             if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
                 yAcc = 5.0f;
                 yPos--;
                 Handlung = GEGNER::FALLEN;
             }
 
-            // Bei bestimmten Mindestabstand schiessen lassen
+            // Shooting at a certain minimum distance
             if (PlayerAbstand() <= 220 && ((BlickRichtung == DirectionEnum::LINKS && pAim->xpos + 45 <= xPos) ||
                                            (BlickRichtung == DirectionEnum::RECHTS && pAim->xpos - 45 >= xPos))) {
                 ShotDelay -= Timer.sync(1.0f);
 
                 if (ShotDelay <= 0.0f) {
                     ShotDelay = static_cast<float>(10 + GetRandom(5));
-                    SoundManager.PlayWave(100, 128, 18000 + GetRandom(2000), SOUND::LASERSHOT);
+                    SoundManager.PlayWave(100, 128, 18000 + SDL_rand(2000), SOUND::LASERSHOT);
 
                     if (BlickRichtung == DirectionEnum::LINKS)
                         Projectiles.PushProjectile(xPos - 18.0f, yPos + 9.0f, WALKER_LASER);
@@ -107,7 +107,7 @@ void GegnerSkiWalker::DoKI() {
         } break;
 
         case GEGNER::FALLEN: {
-            // Gelandet
+            // Landed
             if (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM) {
                 if (ySpeed > 0.0f)
                     ySpeed = -ySpeed / 2;
@@ -119,13 +119,13 @@ void GegnerSkiWalker::DoKI() {
             }
         } break;
 
-        case GEGNER::SPRINGEN:  // Getroffen fallen
+        case GEGNER::SPRINGEN:  // Category covered
         {
-            // Keine zu hohe Geschwindigkeit
+            // Not too high speed
             if (ySpeed > 38.0f)
                 ySpeed = 38.0f;
 
-            // Testen, ob der Walker auf den Boden kommt
+            // Check if the walker comes to the floor
             if (ySpeed > 0.0f && (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)) {
                 Handlung = GEGNER::WATSCHELN;
                 yAcc = 0.0f;
@@ -134,7 +134,7 @@ void GegnerSkiWalker::DoKI() {
             }
         } break;
 
-        case GEGNER::WATSCHELN:  // Walker ist getroffen und haut ab
+        case GEGNER::WATSCHELN:  // Walker is hit and takes off
         {
             if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
                 yAcc = 1.6f;
@@ -146,13 +146,13 @@ void GegnerSkiWalker::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Walker berührt hat
+    // Test whether the player has touched the walker
     if (Handlung != GEGNER::WATSCHELN && Handlung != GEGNER::SPRINGEN)
         TestDamagePlayers(Timer.sync(4.0f), false);
 }
 
 // --------------------------------------------------------------------------------------
-// SkiWalker explodiert
+// SkiWalker Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSkiWalker::GegnerExplode() {
@@ -160,7 +160,7 @@ void GegnerSkiWalker::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 20.0f + static_cast<float>(GetRandom(45)),
                                     yPos - 20.0f + static_cast<float>(GetRandom(45)), EXPLOSION_MEDIUM2);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 100;
 

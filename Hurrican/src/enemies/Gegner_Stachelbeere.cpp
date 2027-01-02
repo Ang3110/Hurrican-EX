@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Stachelbeere
+// Gooseberry
 //
-// Rollt durch den Cave und klappt manchmal auf, um zu ballern =)
+// Rolls through the cave and sometimes works up to ball =
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Stachelbeere.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerStachelbeere::GegnerStachelbeere(int Wert1, int Wert2, bool Light) :
@@ -28,7 +28,7 @@ GegnerStachelbeere::GegnerStachelbeere(int Wert1, int Wert2, bool Light) :
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Drawroutine
+// Own Drawroutine
 // --------------------------------------------------------------------------------------
 
 void GegnerStachelbeere::DoDraw() {
@@ -64,15 +64,15 @@ void GegnerStachelbeere::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerStachelbeere::DoKI() {
-    // Runterfallen?
+    // Falling down?
     if (!(blocku & (BLOCKWERT_WAND | BLOCKWERT_PLATTFORM | BLOCKWERT_SCHRAEGE_L | BLOCKWERT_SCHRAEGE_R)))
         yAcc = 8.0f;
 
-    // AnimSpeed passend zur Bewegugnsgeschwindigkeit setzen
+    // AnimSpeed to match the speed of movement
     if (Handlung == GEGNER::LAUFEN || Handlung == GEGNER::LAUFEN2) {
 
         float temp = xSpeed;
@@ -86,9 +86,9 @@ void GegnerStachelbeere::DoKI() {
         if (ySpeed > 40.0f)
             ySpeed = 40.0f;
 
-        // am Boden abhopsen?
+        // Taking off on the ground?
         if (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM) {
-            // Partikel erzeugen
+            // Particles are produced
             // int i = 0;
             for (int i = 0; i < 10; i++)
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(60)),
@@ -98,7 +98,7 @@ void GegnerStachelbeere::DoKI() {
                 PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(40)),
                                             yPos + 40.0f, SMOKE);
 
-            // Geschwindigkeit umdrehen
+            // Reversing speed
             ySpeed *= -0.5f;
 
             if (ySpeed > -5.0f) {
@@ -108,10 +108,10 @@ void GegnerStachelbeere::DoKI() {
         }
     }
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     //
     switch (Handlung) {
-        case GEGNER::OEFFNEN:  // Kugel klappt auf
+        case GEGNER::OEFFNEN:  // Ball opens
         {
             SimpleAnimation();
 
@@ -125,7 +125,7 @@ void GegnerStachelbeere::DoKI() {
             }
         } break;
 
-        case GEGNER::SCHIESSEN:  // Kugel ballert
+        case GEGNER::SCHIESSEN:  // Ball ball
         {
             RollCount -= Timer.sync(1.0f);
 
@@ -135,7 +135,7 @@ void GegnerStachelbeere::DoKI() {
                 if (BlickRichtung == DirectionEnum::LINKS)
                     off = -60;
 
-                SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::GRANATE);
+                SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::GRANATE);
 
                 Gegner.PushGegner(xPos + static_cast<float>(ShotCount * 15 + off),
                                   yPos + 10.0f, MINIROCKET, 0, 99, false, false);
@@ -149,7 +149,7 @@ void GegnerStachelbeere::DoKI() {
             }
         } break;
 
-        case GEGNER::SCHLIESSEN:  // Kugel klappt wieder zu
+        case GEGNER::SCHLIESSEN:  // The ball closes again
         {
             SimpleAnimation(true);
 
@@ -162,12 +162,12 @@ void GegnerStachelbeere::DoKI() {
             }
         } break;
 
-        // abbremsen
+        // Braking
         case GEGNER::LAUFEN2: {
             SimpleAnimation();
             bool stop = false;
 
-            // abbremsen
+            // Braking
             if (xSpeed > 0.0f) {
                 xSpeed -= Timer.sync(1.0f);
 
@@ -181,7 +181,7 @@ void GegnerStachelbeere::DoKI() {
             } else
                 stop = true;
 
-            // angehalten?
+            // Stopped?
             if (stop) {
                 xSpeed = 0.0f;
                 Handlung = GEGNER::OEFFNEN;
@@ -189,11 +189,11 @@ void GegnerStachelbeere::DoKI() {
                 AnimPhase = 0;
                 AnimEnde = 16;
                 AnimSpeed = 1.0f;
-                SoundManager.PlayWave(50, 128, 12000 + GetRandom(1000), SOUND::STEAM);
+                SoundManager.PlayWave(50, 128, 12000 + SDL_rand(1000), SOUND::STEAM);
             }
         } break;
 
-        case GEGNER::LAUFEN:  // Kugel hüpft im Gang rum
+        case GEGNER::LAUFEN:  // Ball bouncing along the corridor
         {
             if (RollCount > 0.0f)
                 RollCount -= Timer.sync(1.0f);
@@ -207,8 +207,7 @@ void GegnerStachelbeere::DoKI() {
 
             xSpeed = std::clamp(xSpeed, -10.0f, 10.0f);
 
-            // an der Wand umdrehen
-            // oder am Screenrand, wenn der Screen gelockt ist
+            // Turn around on the wall or at the edge of the screen when the screen is curled
             const auto arena = TileEngine.HorizontalPlayfieldAt(TileEngine.XOffset, TileEngine.HasWideBossArena());
             if ((TileEngine.Zustand == TileStateEnum::LOCKED && BlickRichtung == DirectionEnum::LINKS && xPos < arena.left) ||
 
@@ -233,13 +232,13 @@ void GegnerStachelbeere::DoKI() {
             break;
     }  // switch
 
-    // Berührt die Kugel den Spieler ?
+    // Does the ball touch the player?
     //
     Wegschieben(GegnerRect[GegnerArt], 4.0f);
 }
 
 // --------------------------------------------------------------------------------------
-// Stachelkugel explodiert
+// Spiked ball explosion
 // --------------------------------------------------------------------------------------
 
 void GegnerStachelbeere::GegnerExplode() {
@@ -251,11 +250,11 @@ void GegnerStachelbeere::GegnerExplode() {
     PartikelSystem.PushPartikel(xPos - 15.0f,
                                 yPos - 15.0f, EXPLOSION_BIG);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION4);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION4);  // Play the sound
 
     Player[0].Score += 300;
 
-    // noch einm paar Raketen spawnen
+    // Spawning a few more rockets
     Gegner.PushGegner(xPos + 15.0f, yPos + 35.0f, MINIROCKET, 0, 99, false, false);
 
     Gegner.PushGegner(xPos + 45.0f, yPos + 35.0f, MINIROCKET, 0, 99, false, false);

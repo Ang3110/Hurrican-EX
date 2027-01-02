@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der StelzSack
+// The StelzSack
 //
-// fällt in den Fahrstuhl rein und ballert dann los
+// falls into the elevator and then balloons
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_StelzSack.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerStelzSack::GegnerStelzSack(int Wert1, int Wert2, bool Light) {
@@ -26,7 +26,7 @@ GegnerStelzSack::GegnerStelzSack(int Wert1, int Wert2, bool Light) {
     ySpeed = g_Fahrstuhl_Speed;
     yAcc = 10.0f;
 
-    // Spieler ankucken
+    // Players coughing up
     if (xPos + 50 > pAim->xpos + 35)
         BlickRichtung = DirectionEnum::LINKS;
     else
@@ -36,16 +36,16 @@ GegnerStelzSack::GegnerStelzSack(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerStelzSack::DoKI() {
-    // y-Position auf Höhe des Fahrstuhls setzen
+    // Setting y position at elevator height
     if (Handlung != GEGNER::INIT && Handlung != GEGNER::FALLEN)
         yPos = g_Fahrstuhl_yPos - 147;
 
     switch (Handlung) {
-        // Sack wird "aktiviert" (über den Hurri gesetzt damit er von dort runterfallen kann)
+        // Bag is "activated" (set over the Hurrican so that it can fall from there)
         case GEGNER::NOTVISIBLE: {
             Handlung = GEGNER::FALLEN;
             yPos -= RENDERHEIGHT + 160.0f;
@@ -53,7 +53,7 @@ void GegnerStelzSack::DoKI() {
                 yPos = 0.0f;
         } break;
 
-        // Sack fällt runter
+        // The sack falls down
         case GEGNER::FALLEN: {
             if (ySpeed > 80.0f + g_Fahrstuhl_Speed) {
                 ySpeed = 80.0f + g_Fahrstuhl_Speed;
@@ -71,14 +71,14 @@ void GegnerStelzSack::DoKI() {
             }
         } break;
 
-        case GEGNER::STEHEN:  // Aufkommen und abfedern
+        case GEGNER::STEHEN:  // Commodities and cushions
         {
-            AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0;       // Dann wieder auf Null setzen
-                AnimPhase++;         // Und nächste Animationsphase
-                if (AnimPhase >= 9)  // Animation von zu Ende	?
+                AnimCount = 0;       // Reset the counter
+                AnimPhase++;         // Advance to the next animation frame
+                if (AnimPhase >= 9)  // Has the animation finished?
                 {
                     AnimPhase = 9;
                     AnimEnde = 0;
@@ -88,15 +88,15 @@ void GegnerStelzSack::DoKI() {
             }
         } break;
 
-        case GEGNER::LAUFEN:  // rumstehen und ballern oder drehen
+        case GEGNER::LAUFEN:  // standing around and balling or spinning
         {
-            // Schiessen ?
+            // Fire now?
             AnimCount += Timer.sync(1.0f);
 
             if (AnimCount >= 12.0f) {
                 AnimCount = 0.0f;
 
-                SoundManager.PlayWave(100, 128, 18000 + GetRandom(4000), SOUND::LASERSHOT);
+                SoundManager.PlayWave(100, 128, 18000 + SDL_rand(4000), SOUND::LASERSHOT);
 
                 if (BlickRichtung == DirectionEnum::LINKS) {
                     PartikelSystem.PushPartikel(xPos - 50.0f, yPos, STELZFLARE);
@@ -107,7 +107,7 @@ void GegnerStelzSack::DoKI() {
                 }
             }
 
-            // Rumdrehen ?
+            // Turning around?
             if ((BlickRichtung == DirectionEnum::LINKS && xPos + 50 < pAim->xpos + 35) ||
                 (BlickRichtung == DirectionEnum::RECHTS && xPos + 50 > pAim->xpos + 35)) {
                 Handlung = GEGNER::DREHEN;
@@ -115,14 +115,14 @@ void GegnerStelzSack::DoKI() {
             }
         } break;
 
-        case GEGNER::DREHEN:  // rumdrehen
+        case GEGNER::DREHEN:  // Turning around
         {
-            AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0.0f;     // Dann wieder auf Null setzen
-                AnimPhase++;          // Und nächste Animationsphase
-                if (AnimPhase >= 15)  // Animation von zu Ende	?
+                AnimCount = 0.0f;     // Reset the counter
+                AnimPhase++;          // Advance to the next animation frame
+                if (AnimPhase >= 15)  // Has the animation finished?
                 {
                     AnimPhase = 13;
                     AnimCount = 0.0f;
@@ -132,14 +132,14 @@ void GegnerStelzSack::DoKI() {
             }
         } break;
 
-        case GEGNER::DREHEN2:  // von der Mitte aus fertig rumdrehen
+        case GEGNER::DREHEN2:  // From the centre, turn around
         {
-            AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-            if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+            AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+            if (AnimCount > AnimSpeed)  // Reached the limit?
             {
-                AnimCount = 0.0f;    // Dann wieder auf Null setzen
-                AnimPhase--;         // Und nächste Animationsphase
-                if (AnimPhase <= 9)  // Animation von zu Ende	?
+                AnimCount = 0.0f;    // Reset the counter
+                AnimPhase--;         // Advance to the next animation frame
+                if (AnimPhase <= 9)  // Has the animation finished?
                 {
                     AnimPhase = 9;
                     AnimCount = 0.0f;
@@ -152,12 +152,12 @@ void GegnerStelzSack::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Stelzsack berührt hat
+    // Test whether the player has touched the stilt walker
     TestDamagePlayers(Timer.sync(5.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// StelzSack explodiert
+// StelzSack Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerStelzSack::GegnerExplode() {
@@ -166,7 +166,7 @@ void GegnerStelzSack::GegnerExplode() {
     PartikelSystem.PushPartikel(xPos - 20.0f, yPos - 10.0f, STELZE);
     PartikelSystem.PushPartikel(xPos + 20.0f, yPos - 20.0f, STELZE);
 
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION4);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION4);
 
-    Player[0].Score += 500;  // Punkte geben
+    Player[0].Score += 500;  // Award points
 }

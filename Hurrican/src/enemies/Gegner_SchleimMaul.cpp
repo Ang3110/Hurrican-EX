@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Der Schleimboller mit Maul
+// The slimebolter with mouth
 //
-// Hängt in der Gegend rum und spawnt maximal 6 Baby Alien-Schleimboller
+// Hangs around the area and spawns a maximum of 6 baby alien slimebolts
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_SchleimMaul.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchleimMaul::GegnerSchleimMaul(float x, float y, int Wert1, int Wert2, bool Light) {
@@ -30,7 +30,7 @@ GegnerSchleimMaul::GegnerSchleimMaul(float x, float y, int Wert1, int Wert2, boo
     for (int i = 0; i < 8; i++) {
         pChildren[i] = nullptr;
 
-        // Zufallspunkt um die Mama rum
+        // Random point around mommy
         //
         float r = static_cast<float>(GetRandom(360));
 
@@ -39,35 +39,36 @@ GegnerSchleimMaul::GegnerSchleimMaul(float x, float y, int Wert1, int Wert2, boo
 
         // DKS - Obvious bug I am fixing here: passing a value between 0-359 to sin()/cos(), which take
         //      radian inputs, while also adding support of deg/rad cos/sin w/ lookup table support:
-        // Gegner.PushGegner (x + static_cast<float>(sin(r)) * r1, y + static_cast<float>(cos(r)) * r2, SCHLEIMALIEN, 0,
+        // Enemy.PushOpponents (x + static_cast<float>(sin(r)) * r1, y + static_cast<float>(cos(r)) * r2,
+        // SLEIMALS, 0,
         // 0, ChangeLight);
         pChildren[i] = Gegner.PushGegner(x + sin_deg(r) * r1, y + cos_deg(r) * r2, SCHLEIMALIEN, 0, 0, ChangeLight);
     }
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleimMaul::DoDraw() {
-    // etwas durchsichtig rendern
+    // rendering something transparent
     //
     pGegnerGrafix[GegnerArt]->RenderSprite(static_cast<float>(xPos - TileEngine.XOffset),
                                            static_cast<float>(yPos - TileEngine.YOffset), AnimPhase, 0xAAFFFFFF);
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleimMaul::DoKI() {
     SimpleAnimation();
 
-    // Ein Child weg? Dann neu spawnen
+    // A child gone? then spawn again
     for (int i = 0; i < 8; i++) {
         if (pChildren[i]->Energy <= 0.0f) {
 
-            // Zufallspunkt um die Mama rum
+            // Random point around mommy
             //
             float r = static_cast<float>(GetRandom(360));
 
@@ -76,7 +77,8 @@ void GegnerSchleimMaul::DoKI() {
 
             // DKS - Obvious bug I am fixing here: passing a value between 0-359 to sin()/cos(), which take
             //      radian inputs, while also adding support of deg/rad cos/sin w/ lookup table support:
-            // Gegner.PushGegner (xPos + static_cast<float>(sin(r)) * r1, yPos + static_cast<float>(cos(r)) * r2,
+            // Enemy.PushOpponent (xPos + static_cast<float>(sin(r)) * r1, yPos +
+            // static_cast<float>(cos(r)) * r2,
             // SCHLEIMALIEN, 20, 0, ChangeLight);
             pChildren[i] = Gegner.PushGegner(xPos + sin_deg(r) * r1, yPos + cos_deg(r) * r2, SCHLEIMALIEN, 20, 0, ChangeLight);
         }
@@ -94,7 +96,7 @@ void GegnerSchleimMaul::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// SchleimMaul explodiert
+// Slime mouth explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleimMaul::GegnerExplode() {
@@ -104,7 +106,7 @@ void GegnerSchleimMaul::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + 15.0f + static_cast<float>(GetRandom(20)),
                                     yPos + 15.0f + static_cast<float>(GetRandom(20)), SCHLEIM2);
 
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::SCHLEIM);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::SCHLEIM);  // Play the sound
 
     Player[0].Score += 120;
 }

@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Die Stahlmuecke
+// The Stahlmecke
 //
-// Fliegt auf den Spieler zu, sobald sie ins Bild kommt
-// Ist sie getroffen, stürzt sie rauchend ab und explodiert an der nächsten Wand/Boden
+// Fly towards the player as soon as she enters the picture
+// If hit, it crashes smoking and explodes on the next wall/floor
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Stahlmuecke.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerStahlmuecke::GegnerStahlmuecke(int Wert1, int Wert2, bool Light) {
@@ -22,15 +22,15 @@ GegnerStahlmuecke::GegnerStahlmuecke(int Wert1, int Wert2, bool Light) {
     xAcc = 0.0f;
     yAcc = 0.0f;
     Energy = 10;
-    Value1 = static_cast<int>(pAim->xpos) - 100 + GetRandom(200);  // Flugziel zufällig in Richtung Spieler
-    Value2 = static_cast<int>(pAim->ypos) - 100 + GetRandom(200);  // setzen mit etwas Variation
+    Value1 = static_cast<int>(pAim->xpos) - 100 + GetRandom(200);  // Pick a random destination toward the player
+    Value2 = static_cast<int>(pAim->ypos) - 100 + GetRandom(200);  // with a small random offset
     ChangeLight = Light;
     Destroyable = true;
     OwnDraw = true;
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerStahlmuecke::DoDraw() {
@@ -47,30 +47,30 @@ void GegnerStahlmuecke::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerStahlmuecke::DoKI() {
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Warten bis der Spieler nahe genug rankommt
+        case GEGNER::LAUFEN:  // Wait until the player gets close enough
         {
             if ((xSpeed < 0.0f && blockl & BLOCKWERT_WAND) || (xSpeed > 0.0f && blockr & BLOCKWERT_WAND))
                 xSpeed *= -1.0f;
 
             if (PlayerAbstand() < 500) {
                 Value1 =
-                    static_cast<int>(pAim->xpos) + 35 - 50 + GetRandom(100);  // Flugziel zufällig in Richtung Spieler
-                Value2 = static_cast<int>(pAim->ypos) + 40 - 50 + GetRandom(100);  // setzen mit etwas Variation
+                    static_cast<int>(pAim->xpos) + 35 - 50 + GetRandom(100);  // Pick a random destination toward the player
+                Value2 = static_cast<int>(pAim->ypos) + 40 - 50 + GetRandom(100);  // with a small random offset
                 Handlung = GEGNER::VERFOLGEN;
             }
         } break;
 
-        case GEGNER::VERFOLGEN:  // Mücke verfolgt den Spieler
+        case GEGNER::VERFOLGEN:  // Mosquitoes chasing the player
         {
-            // Punkt links von der Mücke
+            // Point left of the mosquito
             if (Value1 < xPos) {
                 if (!(blockl & BLOCKWERT_WAND)) {
                     xAcc = -3.0;
@@ -78,7 +78,7 @@ void GegnerStahlmuecke::DoKI() {
                 }
             }
 
-            // Punkt rechts von der Mücke
+            // Point to the right of the mosquito
             if (Value1 > xPos) {
                 if (!(blockr & BLOCKWERT_WAND)) {
                     xAcc = 3.0;
@@ -86,7 +86,7 @@ void GegnerStahlmuecke::DoKI() {
                 }
             }
 
-            // Punkt oben von der Mücke
+            // Point above the mosquito
             if (Value2 < yPos) {
                 if (!(blocko & BLOCKWERT_WAND))
                     yAcc = -3.0;
@@ -96,7 +96,7 @@ void GegnerStahlmuecke::DoKI() {
                 }
             }
 
-            // Punkt unterhalb von der Mücke
+            // Point below the mosquito
             if (Value2 > yPos) {
                 if (!(blocku & BLOCKWERT_WAND))
                     yAcc = 3.0;
@@ -112,23 +112,23 @@ void GegnerStahlmuecke::DoKI() {
             int dx = abs(static_cast<int>(xPos) - Value1);
             int dy = abs(static_cast<int>(yPos) - Value2);
 
-            // Punkt erreicht oder Abstand zu groß ? Dann neues Ziel setzen
+            // Point reached or distance too large? then set new goal
             if (PlayerAbstand() > 400 || (dx * dx + dy * dy) < 20 * 20)
 
             {
-                Value1 = static_cast<int>(pAim->xpos) - 50 + GetRandom(100);  // Flugziel zufällig in Richtung Spieler
-                Value2 = static_cast<int>(pAim->ypos) - 50 + GetRandom(100);  // setzen mit etwas Variation
+                Value1 = static_cast<int>(pAim->xpos) - 50 + GetRandom(100);  // Pick a random destination toward the player
+                Value2 = static_cast<int>(pAim->ypos) - 50 + GetRandom(100);  // with a small random offset
             }
 
-            // An die Wand gekommen ? Dann auch neues Ziel setzen
+            // Come to the wall? Then also set a new goal
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND ||
                 blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM) {
                 Value1 =
-                    static_cast<int>(pAim->xpos) + 35 - 50 + GetRandom(100);  // Flugziel zufällig in Richtung Spieler
-                Value2 = static_cast<int>(pAim->ypos) + 40 - 50 + GetRandom(100);  // setzen mit etwas Variation
+                    static_cast<int>(pAim->xpos) + 35 - 50 + GetRandom(100);  // Pick a random destination toward the player
+                Value2 = static_cast<int>(pAim->ypos) + 40 - 50 + GetRandom(100);  // with a small random offset
             }
 
-            // Nicht ins Wasser fliegen
+            // Do not fly into the water
             if (blockl & BLOCKWERT_WASSER || blockr & BLOCKWERT_WASSER || blocko & BLOCKWERT_WASSER ||
                 blocku & BLOCKWERT_WASSER) {
                 Handlung = GEGNER::LAUFEN;
@@ -141,18 +141,18 @@ void GegnerStahlmuecke::DoKI() {
             }
         } break;
 
-        // Mücke stürzt ab
+        // Mosquito crashes
         case GEGNER::FALLEN: {
-            // An die Wand gekracht ?
+            // Hit a wall?
             if (blockl & BLOCKWERT_WAND || blockr & BLOCKWERT_WAND || blocko & BLOCKWERT_WAND ||
                 blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)
                 Energy = 0.0f;
 
-            // Grenze der Fallgeschwindigkeit
+            // Maximum falling speed
             if (ySpeed > 35.0f)
                 yAcc = 0.0f;
 
-            // Mücke rauchen lassen
+            // Smoking mosquitoes
             if (AnimCount == 0.0f && AnimPhase % 2 == 0)
                 PartikelSystem.PushPartikel(xPos + 12, yPos + 5, SMOKE);
         } break;
@@ -161,11 +161,11 @@ void GegnerStahlmuecke::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler die Mücke berührt hat
+    // Test whether the player has touched the mosquito
     if (Handlung != GEGNER::FALLEN)
         TestDamagePlayers(Timer.sync(1.5f));
 
-    // Soviel Energie verloren, dass die Mücke abstürzt ?
+    // So much energy lost that the mosquito crashes?
     if (Energy <= 0.0f && Handlung != GEGNER::FALLEN) {
         Handlung = GEGNER::FALLEN;
         Energy = 30.0f;
@@ -187,18 +187,18 @@ void GegnerStahlmuecke::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerStahlmuecke::GegnerExplode() {
     // Explosion
     PartikelSystem.PushPartikel(xPos + 2.0f, yPos - 10.0f, EXPLOSION_MEDIUM3);
 
-    // Rauchende Splitter
+    // Smoking splitters
     for (int i = 0; i < 3; i++)
         PartikelSystem.PushPartikel(xPos + 15.0f, yPos + 20.0f, SPLITTER);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 
     Player[0].Score += 200;
 }

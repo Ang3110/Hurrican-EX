@@ -1,18 +1,18 @@
 // --------------------------------------------------------------------------------------
-// Der Schleimboller
+// The slime-bolster
 //
-// Springt auf den Spieler zu
-// Wird er zerstört, so teilt er sich in zwei kleinere Bollen auf
-// Value1 gibt die größe an (0 - 60)
-// Value2 gibt die neue xSpeed an
-// Ist ein Bollen kleiner als 30, so teilt er sich nicht mehr.
+// Jumping towards the player
+// If it is destroyed, it will be divided into two smaller balls.
+// Value1 indicates the size (0 - 60)
+// Value2 specifies the new xSpeed
+// If a bolt is less than 30, it does not divide anymore.
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_SchleimBoller.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSchleimBoller::GegnerSchleimBoller(int Wert1, int Wert2, bool Light) {
@@ -45,17 +45,17 @@ GegnerSchleimBoller::GegnerSchleimBoller(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleimBoller::DoDraw() {
-    // Je nach Größe anders gestrecht rendern
+    // render differently depending on size
     //
     pGegnerGrafix[GegnerArt]->RenderSpriteScaled(xPos - TileEngine.XOffset + static_cast<float>(30 - Size / 2),
                                                  yPos - TileEngine.YOffset + static_cast<float>(60 - Size), Size,
                                                  Size, AnimPhase, 0xFFFFFFFF);
 
-    // Leuchten noch dazurendern?
+    // Do the lights still shine?
     //
     if (!AlreadyDrawn && options_Detail >= DETAIL_HIGH && Size > 0)
         Projectiles.QueueLight(Projectiles.LavaFlare, xPos - TileEngine.XOffset + 30 - Size,
@@ -65,7 +65,7 @@ void GegnerSchleimBoller::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleimBoller::DoKI() {
@@ -74,15 +74,15 @@ void GegnerSchleimBoller::DoKI() {
     if (Handlung == GEGNER::FALLEN)
         SimpleAnimation();
 
-    // nach Animation am Boden wieder abspringen
+    // After animation on the ground, jump off again
     //
     else {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;              // Dann wieder auf Null setzen
-            AnimPhase++;                // Und nächste Animationsphase
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+            AnimCount = 0;              // Reset the counter
+            AnimPhase++;                // Advance to the next animation frame
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
             {
                 Handlung = GEGNER::FALLEN;
                 ySpeed = -static_cast<float>(GetRandom(10) + 30);
@@ -100,7 +100,7 @@ void GegnerSchleimBoller::DoKI() {
     }
 
     switch (Handlung) {
-        // rumhopsen
+        // Rumhops
         //
         case GEGNER::FALLEN: {
             if (ySpeed > 50.0f) {
@@ -108,7 +108,7 @@ void GegnerSchleimBoller::DoKI() {
                 yAcc = 0.0f;
             }
 
-            // am Boden abhopfen?
+            // Dropped on the ground?
             //
             if (ySpeed > 0.0f && (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)) {
                 Handlung = GEGNER::STEHEN;
@@ -119,7 +119,7 @@ void GegnerSchleimBoller::DoKI() {
                 xSpeed = 0.0f;
             }
 
-            // an der Decke abprallen
+            // bounce off the ceiling
             if (ySpeed < 0.0f && (blocko & BLOCKWERT_WAND || blocko & BLOCKWERT_GEGNERWAND))
                 ySpeed *= -1;
 
@@ -129,13 +129,13 @@ void GegnerSchleimBoller::DoKI() {
         } break;
     }
 
-    // Testen, ob der Spieler den SchleimBoller berührt hat
+    // Test whether the player has touched the MucusBoller
     TestDamagePlayers(Timer.sync(2.0f));
     Wegschieben(GegnerRect[GegnerArt], 2.0f);
 }
 
 // --------------------------------------------------------------------------------------
-// SchleimBoller explodiert
+// Mucus bollards exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerSchleimBoller::GegnerExplode() {
@@ -147,11 +147,11 @@ void GegnerSchleimBoller::GegnerExplode() {
 
     // DKS - Added function WaveIsPlaying() to SoundManagerClass:
     if (!SoundManager.WaveIsPlaying(SOUND::SCHLEIM))
-        SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::SCHLEIM);  // Sound ausgeben
+        SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::SCHLEIM);  // Play the sound
 
     Player[0].Score += 150;
 
-    // Zwei kleinere Bobbel spawnen, wenn noch groß genug
+    // Two smaller bobbels spawn if still big enough
     //
     if (Size >= 30) {
         int mul = 1;

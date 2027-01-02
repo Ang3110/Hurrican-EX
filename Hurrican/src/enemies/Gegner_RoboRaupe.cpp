@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die Roboter Raupe
+// The robot caterpillar
 //
-// kriecht auf den Spieler zu und schiesst in regelmässigen Abständen 3 Feuerbälle
+// Crawls towards the player and shoots 3 fireballs at regular intervals
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_RoboRaupe.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerRoboRaupe::GegnerRoboRaupe(int Wert1, int Wert2, bool Light) {
@@ -24,27 +24,27 @@ GegnerRoboRaupe::GegnerRoboRaupe(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Bewegungs KI
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerRoboRaupe::DoKI() {
-    // animieren
-    AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    // Animate
+    AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;             // Dann wieder auf Null setzen
-        AnimPhase++;               // Und nächste Animationsphase
-        if (AnimPhase > AnimEnde)  // Animation von zu Ende	?
+        AnimCount = 0;             // Reset the counter
+        AnimPhase++;               // Advance to the next animation frame
+        if (AnimPhase > AnimEnde)  // Has the animation finished?
             AnimPhase = AnimStart;
 
-        if (AnimPhase == 5)  // Bewegen
+        if (AnimPhase == 5)  // Moving
         {
             if (BlickRichtung == DirectionEnum::LINKS)
                 xPos -= 18.0f;
             else
                 xPos += 18.0f;
 
-            // evtl schiessen wenn Spieler zu nahe
+            // Shooting if players are too close
             if (PlayerAbstand(true) < 200 && GetRandom(2) == 0) {
                 if (BlickRichtung == DirectionEnum::RECHTS) {
                     Projectiles.PushProjectile(xPos + 31.0f, yPos + 10.0f, ARCSHOT);
@@ -65,7 +65,7 @@ void GegnerRoboRaupe::DoKI() {
         }
     }
 
-    // runterfallen ?
+    // Falling down?
     if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
         yAcc = 3.0f;
 
@@ -76,22 +76,22 @@ void GegnerRoboRaupe::DoKI() {
         yAcc = 0.0f;
     }
 
-    // umdrehen ?
+    // Turn around?
     if (blockl & BLOCKWERT_WAND || blockl & BLOCKWERT_GEGNERWAND)
         BlickRichtung = DirectionEnum::RECHTS;
     if (blockr & BLOCKWERT_WAND || blockr & BLOCKWERT_GEGNERWAND)
         BlickRichtung = DirectionEnum::LINKS;
 
-    // Testen, ob der Spieler die Raupe berührt hat
+    // Test whether the player has touched the caterpillar
     TestDamagePlayers(Timer.sync(5.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Explodieren
+// Explode
 // --------------------------------------------------------------------------------------
 
 void GegnerRoboRaupe::GegnerExplode() {
-    // blaue Explosionen erzeugen
+    // Creating blue explosions
     for (int i = 0; i < 50; i++)
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(90)),
                                     yPos - 10.0f + static_cast<float>(GetRandom(40)), BLUE_EXPLOSION);
@@ -100,7 +100,7 @@ void GegnerRoboRaupe::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos - 10.0f + static_cast<float>(GetRandom(90)),
                                     yPos + 5.0f + static_cast<float>(GetRandom(25)), ROCKETSMOKEBLUE);
 
-    SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::EXPLOSION3);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::EXPLOSION3);  // Play the sound
 
     Player[0].Score += 250;
 }

@@ -6,22 +6,22 @@
 
 class GegnerPowerBlock : public GegnerClass {
   public:
-    // Typ des Extras merken
-    // Ist der Typ == 0, werden Extras per Zufall gespawnt
+    // Note the type of extra
+    // If the type == 0, extras are spawned by chance
     int ExtraType;
 
   private:
-    // Maximal "Anzahl Spieler" Waffen Powerup spawnen
+    // Maximum "Number of Players" Weapons to spawn Powerup
     int WeaponSpawned;
     bool AlreadySpawned[16];
 
   public:
     GegnerPowerBlock(int Wert1,
-                     int Wert2,  // Konstruktor
+                     int Wert2,  // Constructor
                      bool Light);
-    void GegnerExplode() override;  // Gegner explodiert
-    void DoKI() override;           // Gegner individuell mit seiner eigenen kleinen KI bewegen
-    void DoDraw() override;         // Gegner individuell rendern
+    void GegnerExplode() override;  // Handle the enemy explosion
+    void DoKI() override;           // Update this enemy's movement and attacks
+    void DoDraw() override;         // Draw this enemy
 };
 
 #endif

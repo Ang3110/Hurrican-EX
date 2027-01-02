@@ -1,14 +1,14 @@
 // --------------------------------------------------------------------------------------
-// Die riesen Poke Nuke
+// The Big Poke Nuke
 //
-// kracht am Fahrstuhl auseinander und fetzt den Hurri wenn er nicht ganz am Rand steht
+// Crushes apart at the elevator and shreds the Hurrican when it is not quite on the edge
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_PokeNuke.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerPokeNuke::GegnerPokeNuke(int Wert1, int Wert2, bool Light) {
@@ -23,7 +23,7 @@ GegnerPokeNuke::GegnerPokeNuke(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerPokeNuke::DoKI() {
@@ -35,7 +35,7 @@ void GegnerPokeNuke::DoKI() {
             yPos -= RENDERHEIGHT + 217.0f;
         } break;
 
-        // Stein fällt runter
+        // The rock falls
         case GEGNER::FALLEN: {
             if (yPos > g_Fahrstuhl_yPos - 217.0f)
                 Energy = 0.0f;
@@ -52,16 +52,16 @@ void GegnerPokeNuke::DoKI() {
             break;
     }  // switch
 
-    // Testen, ob der Spieler den Stein berührt hat
+    // Test whether the player has touched the stone
     TestDamagePlayers(100.0f, true);
 }
 
 // --------------------------------------------------------------------------------------
-// PokeNuke explodiert
+// PokeNuke Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerPokeNuke::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION2);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION2);
     ShakeAtCenter(7);
 
     pAim = &Player[0];

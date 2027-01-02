@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Die Spitter Bombe
+// The Spitter Bomb
 //
-// Bombe, aus der der Spitter rauskommt.
-// geile Erklärung, oder ? ;)
+// Bomb from which the sparrow comes out.
+// Great explanation, right? ;
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Spitterbombe.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSpitterbombe::GegnerSpitterbombe(int Wert1, int Wert2, bool Light) {
@@ -23,29 +23,29 @@ GegnerSpitterbombe::GegnerSpitterbombe(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSpitterbombe::DoKI() {
-    // Animieren
+    // Animate
     //
-    AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-    if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+    AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+    if (AnimCount > AnimSpeed)  // Reached the limit?
     {
-        AnimCount = 0;  // Dann wieder auf Null setzen
-        AnimPhase++;    // Und nächste Animationsphase
+        AnimCount = 0;  // Reset the counter
+        AnimPhase++;    // Advance to the next animation frame
 
         PartikelSystem.PushPartikel(xPos - 5 + GetRandom(10), yPos, SMOKE);
 
-        if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
+        if (AnimPhase >= AnimEnde)  // Has the animation finished?
             AnimPhase = AnimStart;
     }
 
-    // Testen, ob der Spieler die Bombe berührt hat
+    // Test whether the player has touched the bomb
     //
     TestDamagePlayers(Timer.sync(1.0f));
 
-    // Auf den Boden aufgekommen ? Dann Spitter rauslassen
+    // Come up on the floor? Then let sparrows out
     if ((blocku & BLOCKWERT_WAND) || (blocku & BLOCKWERT_PLATTFORM)) {
         Energy = 0.0f;
         Gegner.PushGegner(xPos + 4.0f, yPos + 20.0f, SPITTER, 0, 0, false);
@@ -53,11 +53,11 @@ void GegnerSpitterbombe::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Bombe explodiert
+// Bomb Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerSpitterbombe::GegnerExplode() {
-    SoundManager.PlayWave(100, 128, 8000 + GetRandom(4000), SOUND::EXPLOSION1);
+    SoundManager.PlayWave(100, 128, 8000 + SDL_rand(4000), SOUND::EXPLOSION1);
 
     for (int i = 0; i < 5; i++)
         PartikelSystem.PushPartikel(xPos - 25.0f + static_cast<float>(GetRandom(20)),
@@ -67,7 +67,7 @@ void GegnerSpitterbombe::GegnerExplode() {
         PartikelSystem.PushPartikel(xPos + static_cast<float>(GetRandom(20)),
                                     yPos + static_cast<float>(GetRandom(40)), SPIDERSPLITTER);
 
-    // Nicht am Boden explodiert ? Dann wurde er abgeschossen
+    // Not exploded on the ground? Then he was shot down
     if (!(blocku & BLOCKWERT_WAND) && !(blocku & BLOCKWERT_PLATTFORM)) {
         Projectiles.PushProjectile(xPos + 10.0f, yPos + 30.0f, SPITTERBOMBESHOTLO);
         Projectiles.PushProjectile(xPos + 10.0f, yPos + 30.0f, SPITTERBOMBESHOTLM);

@@ -1,16 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Der fliegende ReitFettsack
+// The Flying Riding large Bag
 //
-// Fliegt rum bis der Hurri ihn abknallt, dann stürzt er ab und bleibt liegen, bis der
-// Hurri auf ihn draufhopst. Dann geht das Fluglevel los und der Fettsack trägt
-// den Hurri dabei Huckepack ;)
+// Fly around until the Hurrican kicks him off, then he crashes and stays there until the
+// Then the flight level starts and the large bag carries the Hurrican piggyback ;
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_ReitFlugsack.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerReitFlugsack::GegnerReitFlugsack(int Wert1, int Wert2, bool Light) {
@@ -32,7 +31,7 @@ GegnerReitFlugsack::GegnerReitFlugsack(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Rendern
+// Render
 // --------------------------------------------------------------------------------------
 
 void GegnerReitFlugsack::DoDraw() {
@@ -55,22 +54,22 @@ void GegnerReitFlugsack::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerReitFlugsack::DoKI() {
     SimpleAnimation();
 
-    // Je nach Handlung richtig verhalten
+    // Update the current action
     switch (Handlung) {
-        case GEGNER::LAUFEN:  // Normal fliegen und dabei ab und zu schiessen
+        case GEGNER::LAUFEN:  // Fly normally and shoot every now and then
         {
             if (pAim->xpos + 45 <= xPos + 40)
                 BlickRichtung = DirectionEnum::LINKS;
             else
                 BlickRichtung = DirectionEnum::RECHTS;
 
-            // umherfliegen
+            // Flying around
             if (ySpeed > 6.0f)
                 yAcc = -2.0f;
             if (ySpeed < -6.0f)
@@ -80,7 +79,7 @@ void GegnerReitFlugsack::DoKI() {
             if (xSpeed < -5.0f)
                 xAcc = 2.0f;
 
-            // Spieler verfolgen
+            // Follow the player
             if (pAim->ypos + 45 < yPos + 45 && !(blocko & BLOCKWERT_WAND))
                 yPos -= Timer.sync(4.0f);
             if (pAim->ypos + 45 > yPos + 45 && !(blocku & BLOCKWERT_WAND))
@@ -95,7 +94,7 @@ void GegnerReitFlugsack::DoKI() {
             if (blockr & BLOCKWERT_WAND || blockr & BLOCKWERT_GEGNERWAND)
                 xSpeed = -4.0f;
 
-            // Rauch ausgeben
+            // Smoke issuing
             SmokeCount -= Timer.sync(1.0f);
             if (SmokeCount < 0.0f) {
                 SmokeCount += 0.1f;
@@ -107,26 +106,26 @@ void GegnerReitFlugsack::DoKI() {
             }
         } break;
 
-        // Sack stürzt ab
+        // The sack falls
         case GEGNER::FALLEN: {
-            // Am Boden abhopfen ?
+            // Taking off on the ground?
             if (ySpeed > 0.0f && (blocku & BLOCKWERT_WAND || blocku & BLOCKWERT_PLATTFORM)) {
                 ySpeed *= -0.3f;
 
-                // nicht mehr abhopfen ?
+                // No more dropping off?
                 if (ySpeed > -1.0f) {
                     ySpeed = 0.0f;
                     yAcc = 0.0f;
-                    Handlung = GEGNER::SPECIAL;  // Warten dass der Hurri draufhopst
+                    Handlung = GEGNER::SPECIAL;  // Wait for the Hurrican to jump
                     ArrowCount = 2.0f;
                 }
             }
 
-            // Grenze der Fallgeschwindigkeit
+            // Maximum falling speed
             if (ySpeed > 35.0f)
                 ySpeed = 35.0f;
 
-            // FlugSack rauchen lassen
+            // Smoking a flight drone
             if (AnimCount == 0.0f) {
                 PartikelSystem.PushPartikel(xPos + 20.0f + static_cast<float>(GetRandom(40)),
                                             yPos + 20.0f + static_cast<float>(GetRandom(30)), SMOKE);
@@ -134,22 +133,22 @@ void GegnerReitFlugsack::DoKI() {
 
             if (AnimCount == 0.0f && AnimPhase % 2 == 0 && GetRandom(2) == 0) {
                 PartikelSystem.PushPartikel(xPos + GetRandom(80) - 30, yPos + GetRandom(70) - 30, EXPLOSION_MEDIUM2);
-                SoundManager.PlayWave(100, 128, 11025 + GetRandom(2000), SOUND::EXPLOSION1);
+                SoundManager.PlayWave(100, 128, 11025 + SDL_rand(2000), SOUND::EXPLOSION1);
             }
 
         } break;
 
         case GEGNER::SPECIAL: {
-            // FlugSack rauchen lassen
+            // Smoking a flight drone
             if (AnimCount == 0.0f) {
                 PartikelSystem.PushPartikel(xPos + 20.0f + static_cast<float>(GetRandom(40)),
                                             yPos + 20.0f + static_cast<float>(GetRandom(30)), SMOKE);
             }
 
-            // Testen, ob der Spieler den Sack berührt hat
+            // Check for contact with the player
             PlattformTest(GegnerRect[GegnerArt]);
 
-            // Spieler steht drauf ?
+            // The player is on it?
             for (int i = 0; i < NUMPLAYERS; i++)
                 if (Player[i].AufPlattform == this && !Player[i].OnDrone()) {
                     Player[i].BoardDrone(xPos, yPos);
@@ -164,7 +163,7 @@ void GegnerReitFlugsack::DoKI() {
             break;
     }  // switch
 
-    // Soviel Energie verloren, dass der Spacko abstürzt ?
+    // So much energy lost that the Spacko crashes?
     if (Energy <= 0.0f && Handlung != GEGNER::FALLEN && Handlung != GEGNER::SPECIAL) {
         Destroyable = false;
         Handlung = GEGNER::FALLEN;
@@ -178,7 +177,7 @@ void GegnerReitFlugsack::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Flugsack explodiert (ohne viel tamm tamm *g*)
+// flight drone explodes (without much tamm tamm *g*)
 // --------------------------------------------------------------------------------------
 
 void GegnerReitFlugsack::GegnerExplode() {}

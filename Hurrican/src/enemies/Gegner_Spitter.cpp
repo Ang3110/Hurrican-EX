@@ -1,15 +1,15 @@
 // --------------------------------------------------------------------------------------
-// Der Spitter
+// The sparrow
 //
-// Bewegt sich nur von links nach rechts und dreht um, wenn er an eine Wand gelangt
-// und schiesst in regelmässigen Abständen senkrecht nach oben
+// Moves only from left to right and turns around when it reaches a wall and shoots vertically upward at
+// regular intervals
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Spitter.hpp"
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerSpitter::GegnerSpitter(int Wert1, int Wert2, bool Light) {
@@ -24,30 +24,30 @@ GegnerSpitter::GegnerSpitter(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerSpitter::DoKI() {
-    // Animieren
-    if (AnimEnde > 0)  // Soll überhaupt anmiert werden ?
+    // Animate
+    if (AnimEnde > 0)  // Is animation enabled?
     {
-        AnimCount += Timer.getSpeedFactor();   // Animationscounter weiterzählen
-        if (AnimCount > AnimSpeed)  // Grenze überschritten ?
+        AnimCount += Timer.getSpeedFactor();   // Advance the animation timer
+        if (AnimCount > AnimSpeed)  // Reached the limit?
         {
-            AnimCount = 0;  // Dann wieder auf Null setzen
-            AnimPhase++;    // Und nächste Animationsphase
+            AnimCount = 0;  // Reset the counter
+            AnimPhase++;    // Advance to the next animation frame
 
             if (AnimPhase == 2) {
                 Projectiles.PushProjectile(xPos + 8.0f, yPos, STRAIGHTSCHUSS);
                 PartikelSystem.PushPartikel(xPos, yPos - 8.0f, SMOKE);
             }
 
-            if (AnimPhase >= AnimEnde)  // Animation von zu Ende	?
-                AnimPhase = 0;          // Dann wieder von vorne beginnen
+            if (AnimPhase >= AnimEnde)  // Has the animation finished?
+                AnimPhase = 0;          // Restart the animation
         }
-    }  // animieren
+    }  // Animate
 
-    // Spieler verfolgen
+    // Follow the player
     //
 
     if (PlayerAbstand() > 100) {
@@ -79,7 +79,7 @@ void GegnerSpitter::DoKI() {
         yAcc = 3.0f;
     }
 
-    // An der Wand umdrehen
+    // Turning around on the wall
     //
 
     if (xSpeed < 0.0f) {
@@ -92,13 +92,13 @@ void GegnerSpitter::DoKI() {
             xSpeed *= -1.0f;
     }
 
-    // Testen, ob der Spieler den Spitter berührt hat
+    // Test whether the player has touched the sparrow
     //
     TestDamagePlayers(Timer.sync(1.0f));
 }
 
 // --------------------------------------------------------------------------------------
-// Spitter explodiert
+// Spinner exploded
 // --------------------------------------------------------------------------------------
 
 void GegnerSpitter::GegnerExplode() {
@@ -106,5 +106,5 @@ void GegnerSpitter::GegnerExplode() {
 
     PartikelSystem.PushPartikel(xPos - 10.0f, yPos - 10.0f, EXPLOSION_MEDIUM);
 
-    SoundManager.PlayWave(100, 128, -GetRandom(2000) + 11025, SOUND::EXPLOSION1);  // Sound ausgeben
+    SoundManager.PlayWave(100, 128, -SDL_rand(2000) + 11025, SOUND::EXPLOSION1);  // Play the sound
 }

@@ -1,12 +1,12 @@
 // --------------------------------------------------------------------------------------
-// Der Punisher
+// The Punisher
 //
-// Erscheint, wenn die Zeit abgelaufen ist.
-// Der Punisher verfolgt den Spieler ständig, dafür recht langsam.
-// Er ist nahezu unbesiegbar, und bei Berührung verliert der Spieler ein Leben und alle
-// Waffen-Powerups, erhält dafür aber wieder volle Zeit
-// Besiegt der Spieler den Punisher, so erhält er dafür ein Extraleben, voll Zeit
-// und massenhaft Extras (muss ich mir noch ausdenken, welche)
+// Appears when the time has expired.
+// The Punisher is constantly chasing the player, but rather slowly.
+// He is almost invincible, and when touched the player loses a life and all
+// Weapons Powerups, but gets full time for it again
+// If the player defeats the Punisher, he gets an extra life, full of time and masses of extras (I still
+// have to think of which ones)
 // --------------------------------------------------------------------------------------
 
 #include "Gegner_Punisher.hpp"
@@ -14,7 +14,7 @@
 #include "stdafx.hpp"
 
 // --------------------------------------------------------------------------------------
-// Konstruktor
+// Constructor
 // --------------------------------------------------------------------------------------
 
 GegnerPunisher::GegnerPunisher(int Wert1, int Wert2, bool Light) {
@@ -36,14 +36,14 @@ GegnerPunisher::GegnerPunisher(int Wert1, int Wert2, bool Light) {
 }
 
 // --------------------------------------------------------------------------------------
-// Eigene Draw Funktion
+// Custom rendering
 // --------------------------------------------------------------------------------------
 
 void GegnerPunisher::DoDraw() {
-    // Je nach Handlung entsprechend anders rendern
+    // render differently depending on the action
     //
     switch (Handlung) {
-        // in Schwabbelstreifen rendern
+        // rendering in wandering strips
         case GEGNER::INIT2:
         case GEGNER::SPECIAL: {
             for (int i = 0; i < 170; i++) {
@@ -56,7 +56,7 @@ void GegnerPunisher::DoDraw() {
             }
         } break;
 
-        // normal rendern
+        // Normal rendering
         case GEGNER::LAUFEN: {
             pGegnerGrafix[GegnerArt]->RenderSprite(xPos - TileEngine.XOffset,
                                                    yPos - TileEngine.YOffset, AnimPhase,
@@ -66,7 +66,7 @@ void GegnerPunisher::DoDraw() {
 }
 
 // --------------------------------------------------------------------------------------
-// Spieler verfolgen
+// Follow the player
 // --------------------------------------------------------------------------------------
 
 void GegnerPunisher::FollowPlayer() {
@@ -85,7 +85,7 @@ void GegnerPunisher::FollowPlayer() {
 }
 
 // --------------------------------------------------------------------------------------
-// "Bewegungs KI"
+// Movement logic
 // --------------------------------------------------------------------------------------
 
 void GegnerPunisher::DoKI() {
@@ -99,9 +99,9 @@ void GegnerPunisher::DoKI() {
     }
 
     switch (Handlung) {
-        // initialisieren
+        // Initialize
         case GEGNER::INIT: {
-            // zentrieren
+            // Centering
             xPos = static_cast<float>(TileEngine.XOffset + 320.0f - 100.0f / 2.0f);
             yPos = static_cast<float>(TileEngine.YOffset + 240.0f - 95.0f / 2.0f);
 
@@ -117,9 +117,9 @@ void GegnerPunisher::DoKI() {
 
         } break;
 
-        // einfaden
+        // Fade in
         case GEGNER::INIT2: {
-            // einfaden
+            // Fade in
             alpha += Timer.sync(5.0f);
 
             if (alpha > 255.0f) {
@@ -130,21 +130,21 @@ void GegnerPunisher::DoKI() {
 
         } break;
 
-        // Spieler verfolgen
+        // Follow the player
         case GEGNER::LAUFEN: {
-            // Spieler verfolgen
+            // Follow the player
             FollowPlayer();
 
-            // Testen, ob der Spieler den Punisher berührt hat
+            // Test whether the player has touched the Punisher
             bool caught = false;
             for (int p = 0; p < NUMPLAYERS; p++)
                 if (Player[p].TimedOut() &&
                     SpriteCollision(xPos, yPos, GegnerRect[GegnerArt], Player[p].xpos, Player[p].ypos,
                                     Player[p].CollideRect) == true) {
-                    // Spieler stirbt
+                    // The player dies
                     Player[p].Energy = 0.0f;
 
-                    // und verliert Waffen
+                    // and loses weapons
                     for (int i = 0; i < 4; i++)
                         if (Player[p].CurrentWeaponLevel[i] > 1)
                             Player[p].CurrentWeaponLevel[i]--;
@@ -159,7 +159,7 @@ void GegnerPunisher::DoKI() {
                 Energy = 0.0f;
             }
 
-            // Animphase setzen
+            // Setting the animation phase
             if (xAcc < 0.0f) {
                 if (AnimCount > 20.0f)
                     AnimCount = 20.0f;
@@ -177,14 +177,14 @@ void GegnerPunisher::DoKI() {
             AnimPhase = static_cast<int>(AnimCount);
         } break;
 
-        // ausfaden
+        // Fade out
         case GEGNER::SPECIAL: {
             xAcc = 0.0f;
             yAcc = 0.0f;
             xSpeed = 0.0f;
             ySpeed = 0.0f;
 
-            // ausfaden
+            // Fade out
             alpha -= Timer.sync(5.0f);
 
             if (alpha < 0.0f) {
@@ -198,7 +198,7 @@ void GegnerPunisher::DoKI() {
             break;
     }  // switch
 
-    // Boss oder SummaryScreen ? Dann verschwinden
+    // Boss or SummaryScreen? then disappear
     if (HUD.isBossHUDActive() || ShowSummary == true)
         Energy = 0.0f;
 
@@ -207,7 +207,7 @@ void GegnerPunisher::DoKI() {
 }
 
 // --------------------------------------------------------------------------------------
-// Punisher verschwindet
+// Punisher is disappearing
 // --------------------------------------------------------------------------------------
 
 void GegnerPunisher::Vanish() {
@@ -222,7 +222,7 @@ void GegnerPunisher::Vanish() {
 }
 
 // --------------------------------------------------------------------------------------
-// Punisher explodiert
+// Punisher Explodes
 // --------------------------------------------------------------------------------------
 
 void GegnerPunisher::GegnerExplode() {
